@@ -13,6 +13,7 @@
 | D-009 | Mengurangi kemiripan `이` dengan huruf Latin "d" | Approved | Disetujui varian `B2` (batang 11, jarak 2, cincin duduk di alas, alas pas tanpa tepi) |
 | D-010 | Ikon dua cincin dan avatar manhwa 2D | Deprecated | Arsipkan di `assets/_archive_deprecated/`, jangan hapus |
 | D-011 | Batas MVP produk | Open | Belum diputuskan |
+| D-012 | Sprite avatar per layer (`512×512`, urutan z `base → outfit → expression → hair → accessory`, skema `schema_version: 1`) | Approved | Disetujui pengguna di Checkpoint C2: layer dirender dengan occluder masking agar menumpuk tanpa offset/tembus; varian warna menunggu keputusan lanjutan |
 
 ## Hasil Checkpoint
 

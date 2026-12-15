@@ -244,6 +244,50 @@
       "status": "Approved"
     },
     {
+      "id": "characters.avatar_accessory_beanie_01",
+      "category": "characters",
+      "path": "assets/characters/avatar/accessory/avatar_accessory_beanie_01.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 6876,
+      "status": "Approved"
+    },
+    {
+      "id": "characters.avatar_accessory_glasses_01",
+      "category": "characters",
+      "path": "assets/characters/avatar/accessory/avatar_accessory_glasses_01.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 3608,
+      "status": "Approved"
+    },
+    {
+      "id": "characters.avatar_accessory_headphones_01",
+      "category": "characters",
+      "path": "assets/characters/avatar/accessory/avatar_accessory_headphones_01.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 5002,
+      "status": "Approved"
+    },
+    {
+      "id": "characters.avatar_accessory_scarf_01",
+      "category": "characters",
+      "path": "assets/characters/avatar/accessory/avatar_accessory_scarf_01.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 3818,
+      "status": "Approved"
+    },
+    {
       "id": "characters.avatar_base_default",
       "category": "characters",
       "path": "assets/characters/avatar/base/avatar_base_default.webp",
@@ -251,7 +295,7 @@
       "width": 512,
       "height": 512,
       "transparent": true,
-      "size_bytes": 13512,
+      "size_bytes": 12312,
       "status": "Approved"
     },
     {
@@ -285,6 +329,204 @@
       "height": 512,
       "transparent": true,
       "size_bytes": 15336,
+      "status": "Approved"
+    },
+    {
+      "id": "characters.avatar_expression_happy",
+      "category": "characters",
+      "path": "assets/characters/avatar/expression/avatar_expression_happy.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 3738,
+      "status": "Approved"
+    },
+    {
+      "id": "characters.avatar_expression_neutral",
+      "category": "characters",
+      "path": "assets/characters/avatar/expression/avatar_expression_neutral.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 1816,
+      "status": "Approved"
+    },
+    {
+      "id": "characters.avatar_expression_proud",
+      "category": "characters",
+      "path": "assets/characters/avatar/expression/avatar_expression_proud.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 3628,
+      "status": "Approved"
+    },
+    {
+      "id": "characters.avatar_expression_surprised",
+      "category": "characters",
+      "path": "assets/characters/avatar/expression/avatar_expression_surprised.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 1838,
+      "status": "Approved"
+    },
+    {
+      "id": "characters.avatar_expression_thinking",
+      "category": "characters",
+      "path": "assets/characters/avatar/expression/avatar_expression_thinking.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 2468,
+      "status": "Approved"
+    },
+    {
+      "id": "characters.avatar_hair_bob_01",
+      "category": "characters",
+      "path": "assets/characters/avatar/hair/avatar_hair_bob_01.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 4916,
+      "status": "Approved"
+    },
+    {
+      "id": "characters.avatar_hair_bun_01",
+      "category": "characters",
+      "path": "assets/characters/avatar/hair/avatar_hair_bun_01.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 4664,
+      "status": "Approved"
+    },
+    {
+      "id": "characters.avatar_hair_parted_01",
+      "category": "characters",
+      "path": "assets/characters/avatar/hair/avatar_hair_parted_01.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 4468,
+      "status": "Approved"
+    },
+    {
+      "id": "characters.avatar_hair_short_01",
+      "category": "characters",
+      "path": "assets/characters/avatar/hair/avatar_hair_short_01.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 4314,
+      "status": "Approved"
+    },
+    {
+      "id": "characters.avatar_outfit_cardigan_01",
+      "category": "characters",
+      "path": "assets/characters/avatar/outfit/avatar_outfit_cardigan_01.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 3978,
+      "status": "Approved"
+    },
+    {
+      "id": "characters.avatar_outfit_casual_01",
+      "category": "characters",
+      "path": "assets/characters/avatar/outfit/avatar_outfit_casual_01.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 4582,
+      "status": "Approved"
+    },
+    {
+      "id": "characters.avatar_outfit_hanbok_01",
+      "category": "characters",
+      "path": "assets/characters/avatar/outfit/avatar_outfit_hanbok_01.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 4960,
+      "status": "Approved"
+    },
+    {
+      "id": "characters.avatar_outfit_hoodie_01",
+      "category": "characters",
+      "path": "assets/characters/avatar/outfit/avatar_outfit_hoodie_01.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 4224,
+      "status": "Approved"
+    },
+    {
+      "id": "characters.tutor_expression_happy",
+      "category": "characters",
+      "path": "assets/characters/tutor/tutor_expression_happy.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 13974,
+      "status": "Approved"
+    },
+    {
+      "id": "characters.tutor_expression_neutral",
+      "category": "characters",
+      "path": "assets/characters/tutor/tutor_expression_neutral.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 13658,
+      "status": "Approved"
+    },
+    {
+      "id": "characters.tutor_expression_proud",
+      "category": "characters",
+      "path": "assets/characters/tutor/tutor_expression_proud.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 13936,
+      "status": "Approved"
+    },
+    {
+      "id": "characters.tutor_expression_surprised",
+      "category": "characters",
+      "path": "assets/characters/tutor/tutor_expression_surprised.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 13658,
+      "status": "Approved"
+    },
+    {
+      "id": "characters.tutor_expression_thinking",
+      "category": "characters",
+      "path": "assets/characters/tutor/tutor_expression_thinking.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 13876,
       "status": "Approved"
     },
     {

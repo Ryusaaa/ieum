@@ -41,7 +41,9 @@ def save_layer_set(output_dir: Path) -> dict[str, dict[str, Image.Image]]:
     base_img = render_base_layer()
     base_img.save(avatar_dir / "base" / "avatar_base_default.png", optimize=True)
     for preset in AVATAR_PRESETS:
-        render_character(preset).save(avatar_dir / "base" / f"avatar_{preset.name}.png", optimize=True)
+        render_character(preset).save(
+            avatar_dir / "base" / f"avatar_{preset.name}.png", optimize=True
+        )
 
     hairs = {k: render_hair_layer(k) for k in HAIR_BUILDERS}
     for k, img in hairs.items():
@@ -123,11 +125,7 @@ def save_combinations_sheet(output_dir: Path, layers: dict[str, dict[str, Image.
                     layers["outfit"][p.outfit],
                     layers["expression"][p.expression],
                     layers["hair"][p.hair],
-                    *(
-                        [layers["accessory"][p.accessory]]
-                        if p.accessory != "none"
-                        else []
-                    ),
+                    *([layers["accessory"][p.accessory]] if p.accessory != "none" else []),
                 ]
             ),
         )

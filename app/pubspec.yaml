@@ -1,0 +1,35 @@
+name: ieum_app
+description: Ieum Korean learning and TOPIK preparation mobile app.
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^2.6.1
+  go_router: ^14.6.2
+
+dev_dependencies:
+  flutter_lints: ^5.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/characters/avatar/accessory/
+    - assets/characters/avatar/base/
+    - assets/characters/avatar/expression/
+    - assets/characters/avatar/hair/
+    - assets/characters/avatar/outfit/
+    - assets/characters/tutor/
+    - assets/world/hangul/
+    - assets/world/learning_objects/
+    - assets/world/topik_objects/
+  fonts:
+    - family: Do Hyeon
+      fonts:
+        - asset: assets/fonts/DoHyeon-Regular.ttf

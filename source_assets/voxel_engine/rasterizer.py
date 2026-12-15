@@ -113,7 +113,9 @@ def render_masked_voxels(
     width = max(1, int(edge_width(camera, settings) * voxel_scale))
     for voxel in painter_order(combined, camera, voxel_scale):
         if voxel not in scene:
-            draw_voxel_faces(draw, combined, voxel, camera, voxel_scale, width, TRANSPARENT, TRANSPARENT)
+            draw_voxel_faces(
+                draw, combined, voxel, camera, voxel_scale, width, TRANSPARENT, TRANSPARENT
+            )
             continue
         material = palette[scene[voxel]]
         for normal, corners in exposed_faces(combined, voxel, camera):

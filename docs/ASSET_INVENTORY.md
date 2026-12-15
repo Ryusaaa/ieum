@@ -15,18 +15,27 @@ Status dokumen: In Progress. Hanya aset yang benar-benar ada di repositori yang 
 | `brand.wordmark.cream` | Wordmark `이음` (krem untuk latar gelap) | Brand | `assets/brand/wordmark/ieum_wordmark_cream.png` | PNG | 620×338 | ya | Approved | Splash, Tentang |
 | `brand.wordmark.preview` | Preview wordmark `이음` | Brand | `assets/brand/wordmark/ieum_wordmark_preview.png` | PNG | 668×748 | tidak | In Progress | Review |
 
-## Aset karakter & avatar (Tahap C — menunggu Checkpoint C)
+## Aset karakter & avatar (Tahap C & C2 — Approved di Checkpoint C2)
 
 | ID | Nama aset | Kategori | File path | Format | Ukuran | Transparan | Status | Digunakan di |
 |---|---|---|---|---|---|---|---|---|
-| `char.avatar.base` | Model dasar avatar | Characters | `assets/characters/avatar/base/avatar_base_default.png` | PNG | 512×512 | ya | In Progress | Avatar editor |
-| `char.avatar.preset_01` | Preset karakter 1 | Characters | `assets/characters/avatar/base/avatar_preset_01.png` | PNG | 512×512 | ya | In Progress | Onboarding, profil |
-| `char.avatar.preset_02` | Preset karakter 2 | Characters | `assets/characters/avatar/base/avatar_preset_02.png` | PNG | 512×512 | ya | In Progress | Onboarding, profil |
-| `char.avatar.preset_03` | Preset karakter 3 | Characters | `assets/characters/avatar/base/avatar_preset_03.png` | PNG | 512×512 | ya | In Progress | Onboarding, profil |
-| `char.tutor.happy` | Tutor Ieum (senang) | Characters | `assets/characters/tutor/tutor_ieum_happy.png` | PNG | 512×512 | ya | In Progress | AI tutor |
-| `char.tutor.neutral` | Tutor Ieum (netral) | Characters | `assets/characters/tutor/tutor_ieum_neutral.png` | PNG | 512×512 | ya | In Progress | AI tutor |
-| `char.avatar.parts_sheet` | Contact sheet bagian avatar | Characters | `assets/characters/avatar/avatar_stage_c_parts_contact_sheet.png` | PNG | 1220×1286 | tidak | In Progress | Review Checkpoint C |
-| `char.avatar.combos_sheet` | Contact sheet preset & tutor | Characters | `assets/characters/avatar/avatar_stage_c_combinations_contact_sheet.png` | PNG | 1220×690 | tidak | In Progress | Review Checkpoint C |
+| `char.avatar.base` | Layer badan dasar avatar (tanpa rambut/pakaian/aksesori) | Characters | `assets/characters/avatar/base/avatar_base_default.{webp,png}` | WebP/PNG | 512×512 | ya | Approved | Avatar editor |
+| `char.avatar.preset_01` | Preset karakter 1 (komposit) | Characters | `assets/characters/avatar/base/avatar_preset_01.{webp,png}` | WebP/PNG | 512×512 | ya | Approved | Onboarding, profil |
+| `char.avatar.preset_02` | Preset karakter 2 (komposit) | Characters | `assets/characters/avatar/base/avatar_preset_02.{webp,png}` | WebP/PNG | 512×512 | ya | Approved | Onboarding, profil |
+| `char.avatar.preset_03` | Preset karakter 3 (komposit) | Characters | `assets/characters/avatar/base/avatar_preset_03.{webp,png}` | WebP/PNG | 512×512 | ya | Approved | Onboarding, profil |
+| `char.avatar.hair` | 4 layer rambut (`short_01`, `bob_01`, `bun_01`, `parted_01`) | Characters | `assets/characters/avatar/hair/avatar_hair_<id>.{webp,png}` | WebP/PNG | 512×512 | ya | Approved | Avatar editor |
+| `char.avatar.outfit` | 4 layer pakaian (`casual_01`, `hoodie_01`, `cardigan_01`, `hanbok_01`) | Characters | `assets/characters/avatar/outfit/avatar_outfit_<id>.{webp,png}` | WebP/PNG | 512×512 | ya | Approved | Avatar editor |
+| `char.avatar.accessory` | 4 layer aksesori (`glasses_01`, `beanie_01`, `headphones_01`, `scarf_01`) | Characters | `assets/characters/avatar/accessory/avatar_accessory_<id>.{webp,png}` | WebP/PNG | 512×512 | ya | Approved | Avatar editor |
+| `char.avatar.expression` | 5 layer ekspresi avatar (`neutral`, `happy`, `thinking`, `surprised`, `proud`) | Characters | `assets/characters/avatar/expression/avatar_expression_<id>.{webp,png}` | WebP/PNG | 512×512 | ya | Approved | Avatar editor |
+| `char.tutor.expressions` | 5 ekspresi Tutor Ieum (`neutral`, `happy`, `thinking`, `surprised`, `proud`) | Characters | `assets/characters/tutor/tutor_expression_<id>.{webp,png}` | WebP/PNG | 512×512 | ya | Approved | AI tutor |
+| `char.tutor.happy` | Tutor Ieum (senang, legacy Stage E) | Characters | `assets/characters/tutor/tutor_ieum_happy.{webp,png}` | WebP/PNG | 512×512 | ya | Approved | AI tutor |
+| `char.tutor.neutral` | Tutor Ieum (netral, legacy Stage E) | Characters | `assets/characters/tutor/tutor_ieum_neutral.{webp,png}` | WebP/PNG | 512×512 | ya | Approved | AI tutor |
+| `char.avatar.schema_json` | Skema bagian, z-order, dan aturan kompatibilitas (`schema_version: 1`) | Characters | `assets/characters/avatar/avatar_parts_schema.json` | JSON | — | — | Approved | Kontrak avatar |
+| `char.avatar.c2_layers_sheet` | Contact sheet semua layer Checkpoint C2 | Characters | `assets/characters/avatar/avatar_stage_c2_layers_contact_sheet.png` | PNG | 1220×1584 | tidak | In Progress | Review Checkpoint C2 |
+| `char.avatar.c2_combos_sheet` | Contact sheet 18 kombinasi kompatibel & pratinjau kecil | Characters | `assets/characters/avatar/avatar_stage_c2_combinations_contact_sheet.png` | PNG | 1220×1584 | tidak | In Progress | Review Checkpoint C2 |
+| `char.avatar.c2_expr_sheet` | Contact sheet 5 ekspresi avatar & tutor + pratinjau kecil | Characters | `assets/characters/avatar/avatar_stage_c2_expressions_contact_sheet.png` | PNG | 1220×988 | tidak | In Progress | Review Checkpoint C2 |
+| `char.avatar.parts_sheet` | Contact sheet bagian avatar (Tahap C awal) | Characters | `assets/characters/avatar/avatar_stage_c_parts_contact_sheet.png` | PNG | 1220×1286 | tidak | In Progress | Review Tahap C |
+| `char.avatar.combos_sheet` | Contact sheet preset & tutor (Tahap C awal) | Characters | `assets/characters/avatar/avatar_stage_c_combinations_contact_sheet.png` | PNG | 1220×690 | tidak | In Progress | Review Tahap C |
 | `char.avatar.presets_json` | Contoh serialisasi preset & tutor | Characters | `assets/characters/avatar/avatar_presets_preview.json` | JSON | — | — | In Progress | Referensi konfigurasi |
 
 ## Aset dunia belajar (Tahap D & E — master PNG & runtime WebP `512×512`)
