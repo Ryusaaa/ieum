@@ -6,6 +6,8 @@ Salin sebagai `CLAUDE.md` jika agent Anda membaca nama itu. Baca file ini lebih 
 
 Membangun identitas visual dan sistem aset voxel untuk Ieum (이음), aplikasi belajar bahasa Korea / persiapan TOPIK. **Fase ini hanya aset dan dokumentasi.** Jangan mengerjakan backend (Go), database, atau fitur Flutter sampai pengguna meminta.
 
+Catatan fase aplikasi: aturan pembangunan Flutter, Go, PostgreSQL, dan Docker berada di [docs/TECH_AGENTS.md](docs/TECH_AGENTS.md) dan [docs/GIT_AND_TESTING_RULES.md](docs/GIT_AND_TESTING_RULES.md).
+
 ## Urutan baca
 
 1. `docs/DESIGN_DECISIONS.md` — apa yang sudah final dan apa yang masih terbuka

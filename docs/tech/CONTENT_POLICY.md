@@ -1,6 +1,6 @@
 # Content and Reference Book Policy
 
-Status dokumen: Proposed (menunggu persetujuan pengguna di Checkpoint T0).
+Status dokumen: Approved (dipilih pengguna di Checkpoint T0: **konten buatan sendiri / impor pribadi**).
 
 ## 1. Status `assets/components-book-reference/`
 
@@ -29,4 +29,4 @@ Folder `assets/components-book-reference/` berisi 9 berkas PDF referensi (~390 M
 |---|---|---|---|---|
 | **NIKL Korean Learners' Dictionary** (`krdict.korean.go.kr`) | Kosakata dasar–menengah, definisi, contoh teks | **CC BY-SA 2.0 KR** (untuk data teks) | Wajib mencantumkan atribusi National Institute of Korean Language & tautan sumber; turunan mengikuti ShareAlike; file audio/multimedia dikecualikan dari CC BY-SA | Proposed |
 | **Kengdic** (`github.com/garfieldnate/kengdic`) | Entri kamus Korea–Inggris (`kengdic_2011.tsv`) | **Dual: MPL 2.0 atau LGPL-2.0+** | Pilih salah satu lisensi dan sertakan teks lisensi di repo jika dipakai sebagai seed | Proposed |
-| **Konten buatan sendiri / impor pribadi** | Kalimat contoh, catatan tata bahasa, latihan TOPIK buatan sendiri | Milik pengguna sendiri | Aman penuh tanpa kewajiban atribusi pihak ketiga | Proposed |
+| **Konten buatan sendiri / impor pribadi** | Kalimat contoh, catatan tata bahasa, latihan TOPIK buatan sendiri | Milik pengguna sendiri | Aman penuh tanpa kewajiban atribusi pihak ketiga | Approved |
