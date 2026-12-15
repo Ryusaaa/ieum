@@ -13,6 +13,7 @@ import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/stagger_in.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_tutor.dart';
+import 'package:ieum_app/features/quests/daily_quest_controller.dart';
 import 'package:ieum_app/features/settings/settings_controller.dart';
 import 'package:ieum_app/routing/app_router.dart';
 import 'package:ieum_app/state/session_controller.dart';
@@ -59,6 +60,7 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
       _inputController.clear();
     }
     await ref.read(tutorProvider.notifier).sendMessage(text);
+    ref.read(dailyQuestProvider.notifier).increment(DailyQuestKind.tutorChat);
     if (!mounted) {
       return;
     }

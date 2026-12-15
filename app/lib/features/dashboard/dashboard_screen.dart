@@ -17,6 +17,8 @@ import 'package:ieum_app/core/widgets/voxel_button.dart';
 import 'package:ieum_app/domain/readiness_calculator.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_avatar.dart';
+import 'package:ieum_app/features/quests/daily_quest_controller.dart';
+import 'package:ieum_app/features/rewards/celebration_dialog.dart';
 import 'package:ieum_app/models/profile_models.dart';
 import 'package:ieum_app/routing/app_router.dart';
 import 'package:ieum_app/state/session_controller.dart';
@@ -154,10 +156,90 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   ),
                 ),
             ],
+            const SizedBox(height: IeumSpace.l),
+            _buildDailyQuestsCard(profile, l10n, textTheme),
           ],
         ),
       ),
       bottomNavigationBar: IeumBottomNav(currentIndex: 0, l10n: l10n),
+    );
+  }
+
+  Widget _buildDailyQuestsCard(
+    UserProfile profile,
+    IeumL10n l10n,
+    TextTheme textTheme,
+  ) {
+    final questState = ref.watch(dailyQuestProvider);
+    String labelFor(DailyQuestKind kind) => switch (kind) {
+          DailyQuestKind.reviewCards => l10n.questReview5,
+          DailyQuestKind.tutorChat => l10n.questTutor1,
+          DailyQuestKind.drillPractice => l10n.questPractice1,
+        };
+    return PressableBlock(
+      padding: const EdgeInsets.all(IeumSpace.m),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(l10n.dailyQuestTitle, style: textTheme.titleMedium),
+              if (questState.allCompleted && !questState.rewardClaimed)
+                VoxelButton(
+                  label: l10n.claimChestCta,
+                  variant: VoxelButtonVariant.primary,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: IeumSpace.m,
+                    vertical: IeumSpace.xs + 2,
+                  ),
+                  onTap: () {
+                    ref.read(dailyQuestProvider.notifier).claimReward();
+                    showCelebrationMoment(
+                      context: context,
+                      kind: CelebrationKind.rewardChest,
+                      profile: profile,
+                      l10n: l10n,
+                      onChestOpened: () =>
+                          ref.read(profileProvider.notifier).addExp(25),
+                    );
+                  },
+                )
+              else if (questState.rewardClaimed)
+                Text(
+                  l10n.questClaimedLabel,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: IeumColors.sageDark,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: IeumSpace.s),
+          for (final q in questState.quests) ...[
+            Row(
+              children: [
+                Expanded(
+                    child: Text(labelFor(q.kind), style: textTheme.bodySmall)),
+                Text(
+                  '${q.progress}/${q.target}',
+                  style: textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: IeumColors.indigoDeep,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: IeumSpace.xs),
+            BlockProgress(
+              value: q.target == 0 ? 1 : q.progress / q.target,
+              totalBlocks: q.target,
+              height: 8,
+            ),
+            const SizedBox(height: IeumSpace.xs),
+          ],
+        ],
+      ),
     );
   }
 

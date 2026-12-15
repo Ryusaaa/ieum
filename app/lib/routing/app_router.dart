@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:ieum_app/core/routing/ieum_page_route.dart';
 import 'package:ieum_app/features/debug/avatar_debug_screen.dart';
 import 'package:ieum_app/features/debug/widget_gallery_screen.dart';
+import 'package:ieum_app/features/room/voxel_room_screen.dart';
 import 'package:ieum_app/features/settings/settings_screen.dart';
 import 'package:ieum_app/screens/flashcard_screen.dart';
 import 'package:ieum_app/screens/hangul_screen.dart';
@@ -24,6 +25,7 @@ class IeumRoutes {
   static const String tutor = '/tutor';
   static const String stats = '/stats';
   static const String settings = '/settings';
+  static const String voxelRoom = '/room';
   static const String widgetGallery = '/debug/gallery';
   static const String widgetGalleryDetail = '/debug/gallery/detail';
   static const String avatarDebug = '/debug/avatar';
@@ -95,6 +97,13 @@ GoRouter buildAppRouter() {
         pageBuilder: (_, state) => buildIeumTransitionPage(
           state: state,
           child: const SettingsScreen(),
+        ),
+      ),
+      GoRoute(
+        path: IeumRoutes.voxelRoom,
+        pageBuilder: (_, state) => buildIeumTransitionPage(
+          state: state,
+          child: const VoxelRoomScreen(),
         ),
       ),
       GoRoute(

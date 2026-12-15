@@ -320,4 +320,29 @@ class IeumL10n {
         'Opened! +25 Bonus EXP',
         '열림! +25 보너스 EXP',
       );
+
+  String get dailyQuestTitle => _pick('Misi Harian', 'Daily Quests', '오늘의 미션');
+  String get questReview5 =>
+      _pick('Review 5 kartu', 'Review 5 cards', '카드 5장 복습');
+  String get questTutor1 =>
+      _pick('1× Ngobrol Tutor', '1× Tutor chat', '튜터와 1회 대화');
+  String get questPractice1 => _pick(
+      '1× Latihan Hangul/TOPIK', '1× Hangul/TOPIK drill', '한글/TOPIK 1회 연습');
+  String get claimChestCta => _pick('Klaim Peti', 'Claim Chest', '보상 받기');
+  String get questClaimedLabel =>
+      _pick('Hadiah diklaim', 'Reward claimed', '보상 완료');
+
+  String get voxelRoomTitle =>
+      _pick('Ruang Voxel Saya', 'My Voxel Room', '나의 복셀 방');
+  String get voxelRoomHint => _pick(
+        'Pilih objek lalu ketuk ubin lantai untuk menata ruangan.',
+        'Select an object, then tap a floor tile to place it.',
+        '오브젝트를 선택하고 바닥 타일을 눌러 배치하세요.',
+      );
+  String get clearTile => _pick('Kosongkan Ubin', 'Clear Tile', '타일 비우기');
+
+  String get pronunciationCheckCta =>
+      _pick('Uji Pelafalan (Mic)', 'Pronunciation Check', '발음 테스트');
+  String pronunciationScoreLabel(int pct) =>
+      _pick('Skor Pelafalan: $pct%', 'Pronunciation: $pct%', '발음 점수: $pct%');
 }

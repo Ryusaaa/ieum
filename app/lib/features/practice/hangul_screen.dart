@@ -11,6 +11,7 @@ import 'package:ieum_app/core/widgets/voxel_button.dart';
 import 'package:ieum_app/domain/hangul_catalog.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_avatar.dart';
+import 'package:ieum_app/features/quests/daily_quest_controller.dart';
 import 'package:ieum_app/features/settings/settings_controller.dart';
 import 'package:ieum_app/routing/app_router.dart';
 import 'package:ieum_app/state/session_controller.dart';
@@ -53,6 +54,9 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
     }
     IeumFeedback.play(FeedbackType.correct);
     ref.read(profileProvider.notifier).addExp(5);
+    ref
+        .read(dailyQuestProvider.notifier)
+        .increment(DailyQuestKind.drillPractice);
     setState(() {
       _avatarState = IeumCharacterState.cheer;
       _strokeFeedback = '${l10n.correctBanner} +5 EXP';

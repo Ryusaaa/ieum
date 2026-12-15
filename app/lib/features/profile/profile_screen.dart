@@ -318,6 +318,13 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
         ),
         const SizedBox(height: IeumSpace.s),
         VoxelButton(
+          label: l10n.voxelRoomTitle,
+          variant: VoxelButtonVariant.primary,
+          expand: true,
+          onTap: () => context.push(IeumRoutes.voxelRoom),
+        ),
+        const SizedBox(height: IeumSpace.s),
+        VoxelButton(
           label: l10n.statsTitle,
           variant: VoxelButtonVariant.surface,
           expand: true,

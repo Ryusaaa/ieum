@@ -16,6 +16,8 @@ import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_avatar.dart';
+import 'package:ieum_app/features/practice/pronunciation_scorer.dart';
+import 'package:ieum_app/features/quests/daily_quest_controller.dart';
 import 'package:ieum_app/features/rewards/celebration_dialog.dart';
 import 'package:ieum_app/features/settings/settings_controller.dart';
 import 'package:ieum_app/models/profile_models.dart';
@@ -38,6 +40,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
   bool _slowVoice = false;
   int? _selectedOption;
   bool? _answerCorrect;
+  PronunciationEvaluation? _pronunciation;
   IeumCharacterState _avatarState = IeumCharacterState.idle;
   late final AnimationController _shakeController;
 
@@ -62,6 +65,27 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
     super.dispose();
   }
 
+  Future<void> _runPronunciationCheck(String target) async {
+    IeumFeedback.play(FeedbackType.micOn);
+    final captured = StringBuffer();
+    final started = await ref.read(speechCaptureProvider).startListening(
+          onResult: (words) {
+            captured.clear();
+            captured.write(words);
+          },
+          onSoundLevel: (_) {},
+        );
+    final recognized =
+        started && captured.isNotEmpty ? captured.toString() : '';
+    final eval = PronunciationScorer.evaluate(
+      target: target,
+      recognized: recognized,
+    );
+    if (mounted) {
+      setState(() => _pronunciation = eval);
+    }
+  }
+
   void _speakCard(String hangul) {
     if (!ref.read(settingsProvider).voiceOverEnabled) {
       return;
@@ -81,6 +105,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
     final prevLevel = ref.read(profileProvider).stats.level;
     IeumFeedback.play(isGood ? FeedbackType.correct : FeedbackType.wrong);
     ref.read(srsProvider.notifier).reviewCard(cardId, grade);
+    ref.read(dailyQuestProvider.notifier).increment(DailyQuestKind.reviewCards);
     if (isGood) {
       ref.read(profileProvider.notifier).addExp(10);
     }
@@ -90,6 +115,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
       _revealed = false;
       _selectedOption = null;
       _answerCorrect = null;
+      _pronunciation = null;
       _avatarState =
           isGood ? IeumCharacterState.cheer : IeumCharacterState.sadSoft;
     });
@@ -383,6 +409,41 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
                       ),
                       onTap: () => _speakCard(card.hangul),
                     ),
+                    const SizedBox(height: IeumSpace.s),
+                    VoxelButton(
+                      label: l10n.pronunciationCheckCta,
+                      variant: VoxelButtonVariant.surface,
+                      leading: Image.asset(
+                        AssetCatalog.resolve('ui.icon.mic'),
+                        width: 20,
+                        height: 20,
+                      ),
+                      onTap: () => _runPronunciationCheck(card.hangul),
+                    ),
+                    if (_pronunciation != null) ...[
+                      const SizedBox(height: IeumSpace.s),
+                      Text(
+                        l10n.pronunciationScoreLabel(_pronunciation!.percent),
+                        style: textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: IeumSpace.xs),
+                      Wrap(
+                        spacing: IeumSpace.xs,
+                        children: _pronunciation!.syllables.map((s) {
+                          final bg = switch (s.rating) {
+                            SyllableMatchRating.good => IeumColors.sage,
+                            SyllableMatchRating.fair => IeumColors.gold,
+                            SyllableMatchRating.retry => IeumColors.terracotta,
+                          };
+                          return Chip(
+                            backgroundColor: bg.withValues(alpha: 0.45),
+                            label: Text(s.syllable),
+                          );
+                        }).toList(),
+                      ),
+                    ],
                   ],
                 ),
               ),
