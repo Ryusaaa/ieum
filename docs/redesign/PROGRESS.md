@@ -5,7 +5,7 @@ Branch: `feat/ieum-voxel-redesign`
 ## Status Fase
 
 - [x] **Fase 0 — Audit** (`docs/redesign/00-audit.md`)
-- [ ] **Fase 1 — Fondasi Design System & Motion**
+- [x] **Fase 1 — Fondasi Design System & Motion**
 - [ ] **Fase 2 — Audio & Haptic (`FeedbackService`)**
 - [ ] **Fase 3 — Avatar & Tutor Voxel Beranimasi**
 - [ ] **Fase 4 — Redesign 6 Layar & L10n (`ID/EN/KO`)**
@@ -29,4 +29,4 @@ Branch: `feat/ieum-voxel-redesign`
 
 ## TODO Berikutnya
 
-1. Masuk Fase 1: bangun `ieum_tokens.dart`, `ieum_motion.dart`, `MotionScope`, `PressableBlock`, `VoxelButton`, `StaggerIn`, `IeumPageRoute`, `IeumSheet`, `BlockProgress`, `CountUp`, dan **Widget Gallery**.
+1. Masuk Fase 2: implementasi `FeedbackService` penuh (pool `audioplayers`, preload WAV placeholder C-mayor pentatonik, ducking, `assets/audio/LICENSES.md`) dan sambungkan ke toggle Settings.

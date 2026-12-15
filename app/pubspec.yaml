@@ -26,6 +26,7 @@ flutter:
     - assets/characters/avatar/hair/
     - assets/characters/avatar/outfit/
     - assets/characters/tutor/
+    - assets/ui/icons/
     - assets/world/hangul/
     - assets/world/learning_objects/
     - assets/world/topik_objects/

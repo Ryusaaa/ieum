@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ieum_app/core/routing/ieum_page_route.dart';
+import 'package:ieum_app/features/debug/widget_gallery_screen.dart';
 import 'package:ieum_app/screens/flashcard_screen.dart';
 import 'package:ieum_app/screens/hangul_screen.dart';
 import 'package:ieum_app/screens/home_screen.dart';
@@ -20,6 +21,8 @@ class IeumRoutes {
   static const String topik = '/topik';
   static const String tutor = '/tutor';
   static const String stats = '/stats';
+  static const String widgetGallery = '/debug/gallery';
+  static const String widgetGalleryDetail = '/debug/gallery/detail';
 }
 
 final GoRouter appRouter = GoRouter(
@@ -27,43 +30,74 @@ final GoRouter appRouter = GoRouter(
   routes: [
     GoRoute(
       path: IeumRoutes.onboarding,
-      builder: (BuildContext context, GoRouterState state) =>
-          const OnboardingScreen(),
+      pageBuilder: (_, state) => buildIeumTransitionPage(
+        state: state,
+        enableSwipeBack: false,
+        child: const OnboardingScreen(),
+      ),
     ),
     GoRoute(
       path: IeumRoutes.home,
-      builder: (BuildContext context, GoRouterState state) =>
-          const HomeScreen(),
+      pageBuilder: (_, state) => buildIeumTransitionPage(
+        state: state,
+        child: const HomeScreen(),
+      ),
     ),
     GoRoute(
       path: IeumRoutes.profile,
-      builder: (BuildContext context, GoRouterState state) =>
-          const ProfileScreen(),
+      pageBuilder: (_, state) => buildIeumTransitionPage(
+        state: state,
+        child: const ProfileScreen(),
+      ),
     ),
     GoRoute(
       path: IeumRoutes.hangul,
-      builder: (BuildContext context, GoRouterState state) =>
-          const HangulScreen(),
+      pageBuilder: (_, state) => buildIeumTransitionPage(
+        state: state,
+        child: const HangulScreen(),
+      ),
     ),
     GoRoute(
       path: IeumRoutes.flashcards,
-      builder: (BuildContext context, GoRouterState state) =>
-          const FlashcardScreen(),
+      pageBuilder: (_, state) => buildIeumTransitionPage(
+        state: state,
+        child: const FlashcardScreen(),
+      ),
     ),
     GoRoute(
       path: IeumRoutes.topik,
-      builder: (BuildContext context, GoRouterState state) =>
-          const TopikScreen(),
+      pageBuilder: (_, state) => buildIeumTransitionPage(
+        state: state,
+        child: const TopikScreen(),
+      ),
     ),
     GoRoute(
       path: IeumRoutes.tutor,
-      builder: (BuildContext context, GoRouterState state) =>
-          const TutorScreen(),
+      pageBuilder: (_, state) => buildIeumTransitionPage(
+        state: state,
+        child: const TutorScreen(),
+      ),
     ),
     GoRoute(
       path: IeumRoutes.stats,
-      builder: (BuildContext context, GoRouterState state) =>
-          const StatsScreen(),
+      pageBuilder: (_, state) => buildIeumTransitionPage(
+        state: state,
+        child: const StatsScreen(),
+      ),
+    ),
+    GoRoute(
+      path: IeumRoutes.widgetGallery,
+      pageBuilder: (_, state) => buildIeumTransitionPage(
+        state: state,
+        child: const WidgetGalleryScreen(),
+      ),
+    ),
+    GoRoute(
+      path: IeumRoutes.widgetGalleryDetail,
+      pageBuilder: (_, state) => buildIeumTransitionPage(
+        state: state,
+        child: const WidgetGalleryDetailScreen(),
+      ),
     ),
   ],
 );
