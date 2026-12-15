@@ -16,7 +16,7 @@ def test_manifest_exists_and_all_files_exist() -> None:
     assert manifest_path.exists()
     payload = json.loads(manifest_path.read_text(encoding="utf-8"))
     entries = payload["assets"]
-    assert len(entries) == 40
+    assert len(entries) == 62
     for entry in entries:
         file_path = ROOT / entry["path"]
         assert file_path.exists(), f"Missing manifest file: {entry['path']}"
@@ -39,6 +39,6 @@ def test_runtime_webp_files_stay_within_size_budget() -> None:
         *sorted((ROOT / "assets/characters").rglob("*.webp")),
         *sorted((ROOT / "assets/world").rglob("*.webp")),
     ]
-    assert len(webp_files) == 18
+    assert len(webp_files) == 40
     for path in webp_files:
         assert path.stat().st_size <= MAX_RUNTIME_WEBP_BYTES
