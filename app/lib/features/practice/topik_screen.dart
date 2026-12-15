@@ -13,6 +13,7 @@ import 'package:ieum_app/core/widgets/ieum_bottom_nav.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
 import 'package:ieum_app/domain/topik_session.dart';
+import 'package:ieum_app/features/rewards/celebration_dialog.dart';
 import 'package:ieum_app/routing/app_router.dart';
 import 'package:ieum_app/state/session_controller.dart';
 
@@ -100,8 +101,18 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
               onTap: _submitted
                   ? null
                   : () {
+                      final prevLevel = ref.read(profileProvider).stats.level;
                       ref.read(profileProvider.notifier).addExp(20);
                       setState(() => _submitted = true);
+                      final updated = ref.read(profileProvider);
+                      showCelebrationMoment(
+                        context: context,
+                        kind: updated.stats.level > prevLevel
+                            ? CelebrationKind.levelUp
+                            : CelebrationKind.lessonComplete,
+                        profile: updated,
+                        l10n: l10n,
+                      );
                     },
             ),
           ],

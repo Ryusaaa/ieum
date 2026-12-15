@@ -16,6 +16,7 @@ import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_avatar.dart';
+import 'package:ieum_app/features/rewards/celebration_dialog.dart';
 import 'package:ieum_app/features/settings/settings_controller.dart';
 import 'package:ieum_app/models/profile_models.dart';
 import 'package:ieum_app/routing/app_router.dart';
@@ -77,11 +78,14 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
 
   void _gradeCard(String cardId, int grade) {
     final isGood = grade >= 3;
+    final prevLevel = ref.read(profileProvider).stats.level;
     IeumFeedback.play(isGood ? FeedbackType.correct : FeedbackType.wrong);
     ref.read(srsProvider.notifier).reviewCard(cardId, grade);
     if (isGood) {
       ref.read(profileProvider.notifier).addExp(10);
     }
+    final remaining =
+        ref.read(srsProvider).dueCards(DateTime.now().toUtc()).length;
     setState(() {
       _revealed = false;
       _selectedOption = null;
@@ -89,6 +93,19 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
       _avatarState =
           isGood ? IeumCharacterState.cheer : IeumCharacterState.sadSoft;
     });
+    if (remaining == 0) {
+      final profile = ref.read(profileProvider);
+      final l10n = IeumL10n.of(profile.preferredLanguage);
+      final kind = profile.stats.level > prevLevel
+          ? CelebrationKind.levelUp
+          : CelebrationKind.lessonComplete;
+      showCelebrationMoment(
+        context: context,
+        kind: kind,
+        profile: profile,
+        l10n: l10n,
+      );
+    }
   }
 
   void _selectQuizOption(int index, int correctIndex) {

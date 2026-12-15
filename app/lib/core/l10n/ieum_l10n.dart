@@ -289,4 +289,35 @@ class IeumL10n {
 
   String get statsTitle =>
       _pick('Statistik & Kesiapan', 'Stats & Readiness', '통계 및 준비도');
+
+  String get bigMomentLessonTitle => _pick(
+        'Latihan Selesai!',
+        'Lesson Complete!',
+        '학습 완료!',
+      );
+  String bigMomentLevelTitle(int level) => _pick(
+        'Naik ke Level $level!',
+        'Level $level Reached!',
+        '레벨 $level 달성!',
+      );
+  String bigMomentStreakTitle(int days) => _pick(
+        'Streak $days Hari!',
+        '$days-Day Streak!',
+        '$days일 연속 학습!',
+      );
+  String get bigMomentChestTitle => _pick(
+        'Peti Hadiah Voxel',
+        'Voxel Reward Chest',
+        '복셀 보상 상자',
+      );
+  String get tapToOpenChest => _pick(
+        'Ketuk untuk Membuka Peti',
+        'Tap to Open Chest',
+        '눌러서 상자 열기',
+      );
+  String get chestOpenedReward => _pick(
+        'Terbuka! +25 EXP Bonus',
+        'Opened! +25 Bonus EXP',
+        '열림! +25 보너스 EXP',
+      );
 }

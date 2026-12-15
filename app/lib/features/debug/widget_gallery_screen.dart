@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
+import 'package:ieum_app/core/l10n/ieum_l10n.dart';
 import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/core/widgets/block_progress.dart';
@@ -9,6 +10,8 @@ import 'package:ieum_app/core/widgets/ieum_sheet.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/stagger_in.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
+import 'package:ieum_app/features/rewards/celebration_dialog.dart';
+import 'package:ieum_app/models/profile_models.dart';
 import 'package:ieum_app/routing/app_router.dart';
 
 class WidgetGalleryScreen extends StatefulWidget {
@@ -50,6 +53,8 @@ class _WidgetGalleryScreenState extends State<WidgetGalleryScreen> {
             _buildProgressAndCountSection(textTheme),
             const SizedBox(height: IeumSpace.m),
             _buildSheetAndRouteSection(textTheme),
+            const SizedBox(height: IeumSpace.m),
+            _buildBigMomentsSection(textTheme),
             const SizedBox(height: IeumSpace.m),
             _buildStaggerSection(textTheme),
           ],
@@ -222,6 +227,49 @@ class _WidgetGalleryScreenState extends State<WidgetGalleryScreen> {
             variant: VoxelButtonVariant.surface,
             onTap: () => context.push(IeumRoutes.widgetGalleryDetail),
           ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBigMomentsSection(TextTheme textTheme) {
+    const previewProfile = UserProfile(
+      userId: 'gallery',
+      displayName: 'Minji',
+      targetTopikLevel: 2,
+      preferredLanguage: PreferredLanguage.id,
+      avatarConfig: AvatarConfig(
+        base: 'default',
+        preset: 'preset_01',
+        palette: {'background': '#26346E'},
+      ),
+      stats: ProfileStats(
+        level: 3,
+        exp: 240,
+        streakDays: 7,
+        longestStreakDays: 10,
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Momen Besar (§4.2)', style: textTheme.titleMedium),
+        const SizedBox(height: IeumSpace.s),
+        Wrap(
+          spacing: IeumSpace.s,
+          runSpacing: IeumSpace.s,
+          children: CelebrationKind.values.map((kind) {
+            return VoxelButton(
+              label: kind.name,
+              variant: VoxelButtonVariant.primary,
+              onTap: () => showCelebrationMoment(
+                context: context,
+                kind: kind,
+                profile: previewProfile,
+                l10n: IeumL10n.of(PreferredLanguage.id),
+              ),
+            );
+          }).toList(),
         ),
       ],
     );
