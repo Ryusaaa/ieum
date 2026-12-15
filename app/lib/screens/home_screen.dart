@@ -94,6 +94,20 @@ class HomeScreen extends ConsumerWidget {
                     ],
                   ),
                 ),
+                InkWell(
+                  onTap: () => context.go(IeumRoutes.tutor),
+                  child: Column(
+                    children: [
+                      Image.asset(
+                        AssetCatalog.resolve(
+                            'world.learning_objects.tutor_chat_bubble'),
+                        width: _tileSize,
+                        height: _tileSize,
+                      ),
+                      Text('Tutor', style: textTheme.bodySmall),
+                    ],
+                  ),
+                ),
               ],
             ),
           ],
