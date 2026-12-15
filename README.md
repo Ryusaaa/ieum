@@ -1,29 +1,96 @@
 # Ieum (이음)
 
-Aplikasi belajar bahasa Korea dan persiapan TOPIK dengan gaya **Voxel Living Diorama**.
+**Ieum (`이음`)** adalah aplikasi pembelajaran bahasa Korea dan persiapan **TOPIK** dengan gaya visual **Voxel Living Diorama**, menggabungkan pendekatan belajar terstruktur (Hangul Studio, Tata Bahasa, SM-2 Flashcard SRS, Simulasi TOPIK) dengan **AI Tutor Real-Time** (Agnes AI via SSE + Sandbox Personalisasi) serta dukungan **Voice Over & Speech-to-Text (`ko-KR`)**.
 
-## Status
+---
 
-| Bagian | Status |
-|---|---|
-| Identitas visual & aset (`assets/`) | Selesai — ikon B2, wordmark `이음`, avatar voxel per-layer, aset dunia belajar, ikon UI voxel, 6 mockup layar, manifest 71 entri |
-| Audio SFX & dokumentasi lisensi | Selesai — 20 berkas WAV placeholder C-mayor pentatonik ([LICENSES.md](assets/audio/LICENSES.md)) |
-| Aplikasi Flutter (`app/`) | Redesign Fase 0–7 di branch `feat/ieum-voxel-redesign` (`flutter analyze` bersih, 33 test lulus) |
-| Backend Go (`backend/`) | Repo terpisah (`ieum-backend`, lihat [backend/README.md](backend/README.md)) |
+## Ringkasan Rilis & Status
 
-## Fitur Aplikasi (`app/`)
+| Komponen | Lokasi | Versi / Branch | Status |
+|---|---|---|---|
+| Aplikasi Flutter | `app/` | `main` (`v0.1.0`) | Aktif — Release & Debug APK terverifikasi |
+| Backend Go API | `backend/` | `ieum-backend` (`v0.1.0`) | Repo terpisah — Go 1.22+, PostgreSQL 18 / pgx, Goose |
+| Sistem Aset & Audio | `assets/`, `source_assets/` | `main` | Brand B2, Avatar 5-layer, Dunia Voxel, 20 WAV SFX |
+| Dokumentasi Teknis & Desain | `docs/` | `main` | Panduan brand, voxel, kebijakan konten, spesifikasi API |
 
-- **Auth & Lokalisasi (`ID / EN / KO`):** Layar Masuk/Daftar terhubung ke backend Go dengan mode belajar offline, serta pergantian bahasa menyeluruh.
-- **Dashboard & Roadmap Belajar:** Ringkasan statistik (`CountUp` streak, EXP, dan kesiapan TOPIK), **Daily Quest** lokal, dan 4 tahap roadmap pulau voxel dengan `BlockProgress`.
-- **Latihan & Voice Over (`ko-KR`):**
-  - Studio Hangul (peta konsonan, vokal, suku kata, pelafalan, dan latihan goresan interaktif).
-  - Flashcard SRS (SM-2 offline-first, flip & swipe) + mode kuis dengan tombol Voice Over normal/`0.75×` serta skor pelafalan sederhana.
-  - Simulasi TOPIK ber-timer dengan *Focus Mode*.
-- **AI Tutor (`이음`):** Obrolan bubble & mode suara (`speech_to_text` + TTS) terhubung ke SSE `/v1/tutor/stream` (dengan fallback offline).
-- **Profil, Avatar Builder, & Ruang Voxel:** Editor avatar per-layer (`base -> outfit -> expression -> hair -> accessory`) ber-state animasi, pratinjau statistik & sosial, serta **Voxel Room** grid 4×4 lokal.
-- **Settings & Aksesibilitas:** Toggle terpisah untuk Efek Suara Tombol, Voice Over & Ngobrol AI, Haptic, Reduce Motion, target TOPIK 1–6, dan logout.
+---
 
-## Menjalankan Aplikasi
+## Arsitektur Direktori Frontend
+
+```text
+ieum/
+├── app/                          # Aplikasi Flutter (Android / multiplatform)
+│   ├── lib/
+│   │   ├── assets/               # AssetCatalog resolver runtime
+│   │   ├── core/
+│   │   │   ├── feedback/         # FeedbackService, AudioPlayers pool, KoreanSpeechNormalizer, TTS/STT
+│   │   │   ├── l10n/             # Lokalisasi penuh ID / EN / KO (IeumL10n)
+│   │   │   ├── motion/           # MotionScope & kurva animasi (Reduce Motion aktif langsung)
+│   │   │   ├── network/          # HttpIeumApiClient (Auth, Profile, SRS, TOPIK, Tutor SSE, Social)
+│   │   │   ├── routing/          # IeumPageRoute & transisi halaman
+│   │   │   ├── theme/            # Token warna, spasi, radius, tipografi (IeumColors, IeumSpace)
+│   │   │   └── widgets/          # PressableBlock, VoxelButton, IeumBottomNav, BlockProgress, CountUp
+│   │   ├── domain/               # HangulCatalog (60), GrammarCatalog (8), TopikCatalog (16), SM-2, Readiness
+│   │   ├── features/             # Auth, Avatar, Dashboard, Hangul, Reinforcement, Grammar, Flashcard, TOPIK, Tutor, Profile, Social, Room, Settings, Debug
+│   │   ├── models/               # UserProfile, AvatarConfig, ProfileStats, PreferredLanguage
+│   │   ├── routing/              # Konfigurasi GoRouter (IeumRoutes)
+│   │   └── state/                # Riverpod Notifier controllers (session, srs, topik, tutor)
+│   └── test/                     # Unit & widget test suite (flutter test)
+├── assets/                       # Master & runtime aset brand, karakter, ikon, dunia belajar, SFX, manifest
+├── source_assets/                # Sumber font lisensi & generator aset voxel
+├── docs/                         # Spesifikasi produk, desain, voxel guide, AGENTS_FLUTTER_SCENE, AI handoff
+└── scripts/check.ps1             # Gerbang kualitas otomatis (format, analyze, test)
+```
+
+---
+
+## Fitur Lengkap Aplikasi
+
+1. **Autentikasi, Profil (`@username`), & Mode Offline**
+   - Masuk / Daftar akun ke backend Go (`/v1/auth/login`, `/v1/auth/register`) atau masuk langsung melalui **Lanjut Mode Offline**.
+   - Lokalisasi penuh 3 bahasa (**Indonesia / English / 한국어**) di seluruh antarmuka.
+   - Tampilan `@username` di kartu hero Profil dan tab Sosial agar mudah dicari dan ditambahkan oleh teman.
+
+2. **Dashboard & Roadmap Belajar**
+   - Statistik real-time (`CountUp`) untuk streak harian, EXP, jumlah kosakata dikuasai, dan skor kesiapan TOPIK.
+   - **Misi Harian (Daily Quests)** lokal dengan hadiah peti voxel bonus EXP.
+   - 4 tahap roadmap pulau voxel: Hangul Dasar, Kosakata & SRS, Tata Bahasa, dan Simulasi TOPIK.
+
+3. **Studio Hangul & Halaman Penguatan Semua Huruf**
+   - **60 entri Hangul** lengkap: 19 konsonan (dasar + ganda), 21 vokal (dasar + majemuk), dan 20 suku kata/batchim beserta kata contoh dan audio `ko-KR`.
+   - **Papan Tulis Goresan Interaktif:** Menangkap pointer langsung tanpa terpotong scroll `ListView`, dilengkapi garis bantu dan evaluasi goresan (`+25%` penguasaan per huruf).
+   - **Halaman Penguatan Semua Huruf (`/hangul/reinforcement`):** Latihan penguatan interaktif memprioritaskan huruf terlemah, filter per kategori, serta **bar persentase (`0%–100%`)** di setiap huruf Hangul.
+
+4. **Tata Bahasa (`/grammar`) & Flashcard SRS (`/flashcards`)**
+   - **8 unit Tata Bahasa inti** (`은/는`, `이/가`, `을/를`, `에/에서`, `-아/어요`, `-았/었어요`, `-(으)ㄹ 거예요`, `-고 싶다`) dengan audio contoh kalimat dan cek pemahaman singkat.
+   - **24 kartu kosakata SRS SM-2 offline-first:** Mode Flip/Swipe Flashcard dan Mode Kuis dengan pengecoh dinamis sesuai bahasa antarmuka (`ID / EN / KO`), tombol audio `1.0×` & `0.75×`, serta uji pelafalan via mikrofon.
+
+5. **Simulasi Ujian TOPIK (`/topik`)**
+   - Pilihan penguatan materi sebelum ujian: **Semua / Reading (읽기) / Listening (듣기) / Writing (쓰기)**.
+   - Mode **Ujian Fokus 1 Soal per Halaman** dengan progress bar per soal, navigasi `Sebelumnya / Soal Berikutnya / Lompat Nomor`, timer hitung mundur, dan pembahasan setiap jawaban.
+   - Pemilihan **Target TOPIK (`1–6`)** dengan tombol **Terapkan Target & Reset Soal** serta animasi loading saat me-reset seluruh soal dan kartu latihan.
+
+6. **AI Tutor Real-Time (`이음`) & Sandbox Personalisasi**
+   - Streaming balasan real-time via Server-Sent Events (`/v1/tutor/stream`), auto-scroll live cursor, serta fallback `SmartOfflineTutorClient`.
+   - Kartu umpan balik otomatis (`Umpan Balik Tutor`), pemutaran suara Korea `1.0×` / `0.75×`, serta evaluasi pelafalan per suku kata (`Cek Ucap`).
+   - **Sandbox Personalisasi AI Tutor:** Atur fokus keahlian, gaya mengajar (`gentle` / `structured` / `exam_coach`), instruksi khusus, dan `Backend Sandbox Preview` (`/v1/tutor/sandbox`).
+
+7. **Sosial: Feeds & Tambah Teman (`/social/feeds`)**
+   - Tambah teman berdasarkan `@username`, daftar teman dengan level & streak, tulis catatan progres ke timeline belajar, dan tombol semangati (`Cheer`).
+
+8. **Ruang Voxel (`/room`) & Pengaturan (`/settings`)**
+   - Pratinjau penataan ruangan grid 4×4 dengan catatan resmi **"Fitur sedang dalam pengembangan"** menjelang implementasi 3D penuh.
+   - **Reduce Motion aktif otomatis** di aplikasi tanpa perlu toggle manual; Settings mengelola audio tombol, Voice Over, haptic, bahasa, dan target TOPIK.
+
+---
+
+## Persiapan & Menjalankan Aplikasi
+
+### Prasyarat
+- Flutter SDK `>= 3.47` (`3.50.3` terverifikasi) & Dart `>= 3.4`
+- Java JDK 17 (`JAVA_HOME`) & Android SDK (`ANDROID_HOME`, `ndk;28.2.13676358`, `cmake;3.22.1`) untuk build Android
+
+### Menjalankan Secara Lokal
 
 ```powershell
 cd app
@@ -31,23 +98,34 @@ flutter pub get
 flutter run --dart-define=IEUM_API_URL=http://127.0.0.1:8080
 ```
 
-Jika menguji backend lokal melalui perangkat Android fisik lewat USB:
+Jika menjalankan aplikasi di perangkat Android fisik via USB dan ingin terhubung ke backend Go lokal di port `8080`:
 
 ```powershell
 adb reverse tcp:8080 tcp:8080
+flutter run -d <device_id> --dart-define=IEUM_API_URL=http://127.0.0.1:8080
 ```
 
-### Layar Debug Redesign
+### Build APK (Debug & Release)
 
-Dari aplikasi: **Settings** (bagian bawah) -> **Widget Gallery** (`/debug/gallery`) atau **Avatar Debug** (`/debug/avatar`).
+```powershell
+cd app
+flutter build apk --debug
+flutter build apk --release
+```
 
-## Gerbang Kualitas & Tes
+Hasil APK tersimpan di `app/build/app/outputs/flutter-apk/app-release.apk`.
+
+---
+
+## Gerbang Kualitas & Pengujian
+
+Jalankan skrip verifikasi penuh sebelum commit/push:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1
 ```
 
-Atau secara terpisah di folder `app/`:
+Atau jalankan langkah individual di dalam `app/`:
 
 ```powershell
 dart format --output=none --set-exit-if-changed lib test
@@ -55,14 +133,40 @@ flutter analyze --no-fatal-infos
 flutter test
 ```
 
-## Dokumen Utama
+Pipeline CI di [`.github/workflows/ci.yml`](.github/workflows/ci.yml) menjalankan seluruh pemeriksaan di atas dan memverifikasi build APK debug pada setiap push dan pull request ke `main`.
+
+---
+
+## Daftar Rute Utama Aplikasi
+
+| Rute | Layar | Keterangan |
+|---|---|---|
+| `/` | `AuthScreen` | Masuk, Daftar, Bahasa Aplikasi, & Mode Offline |
+| `/home` | `DashboardScreen` | Statistik, Misi Harian, & 4 Pulau Roadmap |
+| `/hangul` | `HangulStudioScreen` | Papan tulis goresan & 60 huruf Hangul + % bar |
+| `/hangul/reinforcement` | `HangulReinforcementScreen` | Drill penguatan seluruh huruf Hangul |
+| `/grammar` | `GrammarStudioScreen` | 8 pola tata bahasa TOPIK + kuis mini |
+| `/flashcards` | `FlashcardScreen` | 24 kartu SRS SM-2, kuis, Voice Over, & cek ucap |
+| `/topik` | `TopikPracticeScreen` | Pemilihan fokus skill & ujian TOPIK 1 soal/halaman |
+| `/tutor` | `TutorChatScreen` | Chat SSE AI Tutor, feedback, & Sandbox Personalisasi |
+| `/profile` | `ProfileScreen` | `@username`, Avatar Builder, Statistik, & Sosial |
+| `/social/feeds` | `SocialFeedsScreen` | Tambah teman `@username` & timeline feed belajar |
+| `/room` | `VoxelRoomScreen` | Pratinjau grid 2D Ruang Voxel (catatan dev 3D) |
+| `/settings` | `SettingsScreen` | Audio/Haptic, Bahasa, Target TOPIK + Terapkan, Logout |
+
+---
+
+## Dokumentasi Terkait
 
 | Berkas | Isi |
 |---|---|
-| [AGENTS.md](AGENTS.md) | Aturan kerja dan standar kode |
+| [AGENTS.md](AGENTS.md) | Aturan kerja & standar kode aset/aplikasi |
+| [docs/GIT_AND_TESTING_RULES.md](docs/GIT_AND_TESTING_RULES.md) | Aturan branch, commit, push, dan pengujian |
 | [docs/DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md) | Keputusan desain yang disetujui & terbuka |
-| [docs/BRAND_GUIDELINES.md](docs/BRAND_GUIDELINES.md) | Palet, tipografi, ikon, dan wordmark |
-| [docs/redesign/00-audit.md](docs/redesign/00-audit.md) | Audit pra-redesign |
-| [docs/redesign/PROGRESS.md](docs/redesign/PROGRESS.md) | Pelacakan fase redesign & daftar aset |
-| [docs/redesign/proposals/](docs/redesign/proposals/01-streak-freeze.md) | Proposal endpoint & migrasi backend pasca-redesign |
-| [docs/redesign/99-release-notes.md](docs/redesign/99-release-notes.md) | Catatan rilis redesign Fase 0–7 |
+| [docs/BRAND_GUIDELINES.md](docs/BRAND_GUIDELINES.md) | Palet warna, tipografi, ikon, dan wordmark |
+| [docs/VOXEL_STYLE_GUIDE.md](docs/VOXEL_STYLE_GUIDE.md) | Standar kamera ortografik, skala voxel, & material |
+| [docs/ASSET_SPECIFICATION.md](docs/ASSET_SPECIFICATION.md) | Format, ukuran, penamaan, dan batas ukuran file aset |
+| [docs/AGENTS_FLUTTER_SCENE.md](docs/AGENTS_FLUTTER_SCENE.md) | Panduan engine 3D realtime `flutter_scene` |
+| [docs/tech/TECH_DECISIONS.md](docs/tech/TECH_DECISIONS.md) | Arsitektur teknis Flutter, Go, dan PostgreSQL |
+| [docs/tech/CONTENT_POLICY.md](docs/tech/CONTENT_POLICY.md) | Kebijakan materi belajar orisinal & referensi |
+| [backend/README.md](backend/README.md) | Setup manual Go backend, PostgreSQL, & endpoint API |

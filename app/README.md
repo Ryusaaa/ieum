@@ -1,17 +1,22 @@
 # ieum_app
 
-A new Flutter project.
+Aplikasi Flutter untuk **Ieum (이음)** — platform belajar bahasa Korea dan persiapan TOPIK berbasis desain **Voxel Living Diorama**.
 
-## Getting Started
+Dokumentasi proyek utama, arsitektur menyeluruh, daftar fitur, dan panduan rilis tersedia di [../README.md](../README.md).
 
-This project is a starting point for a Flutter application.
+## Perintah Cepat
 
-A few resources to get you started if this is your first Flutter project:
+```powershell
+flutter pub get
+dart format --output=none --set-exit-if-changed lib test
+flutter analyze --no-fatal-infos
+flutter test
+flutter run --dart-define=IEUM_API_URL=http://127.0.0.1:8080
+```
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Build APK
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```powershell
+flutter build apk --debug
+flutter build apk --release
+```
