@@ -682,6 +682,105 @@
       "transparent": true,
       "size_bytes": 17878,
       "status": "Approved"
+    },
+    {
+      "id": "ui.icon.settings",
+      "category": "ui",
+      "path": "assets/ui/icons/ui_icon_settings_gear.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 15342,
+      "status": "Approved"
+    },
+    {
+      "id": "ui.icon.mic",
+      "category": "ui",
+      "path": "assets/ui/icons/ui_icon_mic_voice.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 14380,
+      "status": "Approved"
+    },
+    {
+      "id": "ui.icon.speaker",
+      "category": "ui",
+      "path": "assets/ui/icons/ui_icon_speaker_sound.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 14728,
+      "status": "Approved"
+    },
+    {
+      "id": "ui.icon.flame",
+      "category": "ui",
+      "path": "assets/ui/icons/ui_icon_streak_flame.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 12288,
+      "status": "Approved"
+    },
+    {
+      "id": "ui.icon.friends",
+      "category": "ui",
+      "path": "assets/ui/icons/ui_icon_friends_social.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 14708,
+      "status": "Approved"
+    },
+    {
+      "id": "characters.avatar_hair_wave_01",
+      "category": "characters",
+      "path": "assets/characters/avatar/hair/avatar_hair_wave_01.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 6650,
+      "status": "Approved"
+    },
+    {
+      "id": "characters.avatar_outfit_jacket_01",
+      "category": "characters",
+      "path": "assets/characters/avatar/outfit/avatar_outfit_jacket_01.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 4966,
+      "status": "Approved"
+    },
+    {
+      "id": "characters.avatar_accessory_cap_01",
+      "category": "characters",
+      "path": "assets/characters/avatar/accessory/avatar_accessory_cap_01.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 6444,
+      "status": "Approved"
+    },
+    {
+      "id": "characters.tutor_ieum_speaking",
+      "category": "characters",
+      "path": "assets/characters/tutor/tutor_ieum_speaking.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 13738,
+      "status": "Approved"
     }
   ]
 }
