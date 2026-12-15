@@ -1,27 +1,182 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ieum_app/core/feedback/feedback_service.dart';
+import 'package:ieum_app/core/feedback/korean_speech_normalizer.dart';
+import 'package:ieum_app/core/network/ieum_api_client.dart';
+import 'package:ieum_app/features/auth/auth_controller.dart';
+import 'package:ieum_app/features/avatar/avatar_state.dart';
+import 'package:ieum_app/features/practice/pronunciation_scorer.dart';
+import 'package:ieum_app/models/profile_models.dart';
+import 'package:ieum_app/state/session_controller.dart';
 
 class TutorMessage {
   const TutorMessage({
     required this.isUser,
     required this.text,
+    this.feedbackNote,
+    this.pronunciationScore,
+    this.isLive = false,
   });
 
   final bool isUser;
   final String text;
+  final String? feedbackNote;
+  final int? pronunciationScore;
+  final bool isLive;
+}
+
+class TutorSandboxSettings {
+  const TutorSandboxSettings({
+    this.focusSkill = 'general',
+    this.teachingStyle = 'gentle',
+    this.correctionLevel = 'detailed',
+    this.customPrompt = '',
+    this.useSandboxMock = false,
+  });
+
+  final String focusSkill;
+  final String teachingStyle;
+  final String correctionLevel;
+  final String customPrompt;
+  final bool useSandboxMock;
+
+  TutorSandboxSettings copyWith({
+    String? focusSkill,
+    String? teachingStyle,
+    String? correctionLevel,
+    String? customPrompt,
+    bool? useSandboxMock,
+  }) {
+    return TutorSandboxSettings(
+      focusSkill: focusSkill ?? this.focusSkill,
+      teachingStyle: teachingStyle ?? this.teachingStyle,
+      correctionLevel: correctionLevel ?? this.correctionLevel,
+      customPrompt: customPrompt ?? this.customPrompt,
+      useSandboxMock: useSandboxMock ?? this.useSandboxMock,
+    );
+  }
+
+  TutorSandboxDto toDto(int targetLevel) {
+    return TutorSandboxDto(
+      targetLevel: targetLevel,
+      focusSkill: focusSkill,
+      teachingStyle: teachingStyle,
+      correctionLevel: correctionLevel,
+      customPrompt: customPrompt,
+      useSandboxMock: useSandboxMock,
+    );
+  }
 }
 
 abstract interface class TutorClient {
-  Stream<String> streamReply(String prompt);
+  Stream<String> streamReply(
+    String prompt,
+    PreferredLanguage language,
+    TutorSandboxSettings sandbox,
+    int targetLevel,
+  );
 }
 
-class FakeTutorClient implements TutorClient {
-  const FakeTutorClient();
+class SmartOfflineTutorClient implements TutorClient {
+  const SmartOfflineTutorClient();
+
+  static const Duration _tokenPace = Duration(milliseconds: 14);
+  static const int _chunkCount = 5;
 
   @override
-  Stream<String> streamReply(String prompt) async* {
-    yield '안녕하세요! ';
-    yield 'Pertanyaanmu "$prompt" ';
-    yield 'sudah diterima oleh tutor 이음.';
+  Stream<String> streamReply(
+    String prompt,
+    PreferredLanguage language,
+    TutorSandboxSettings sandbox,
+    int targetLevel,
+  ) async* {
+    final full = _composeReply(prompt, language, sandbox, targetLevel);
+    final chunkSize = (full.length / _chunkCount).ceil().clamp(1, full.length);
+    for (var start = 0; start < full.length; start += chunkSize) {
+      final end = (start + chunkSize).clamp(0, full.length);
+      await Future<void>.delayed(_tokenPace);
+      yield full.substring(start, end);
+    }
+  }
+
+  String _composeReply(
+    String prompt,
+    PreferredLanguage language,
+    TutorSandboxSettings sandbox,
+    int targetLevel,
+  ) {
+    final lower = prompt.toLowerCase();
+    final hangulSnippet = KoreanSpeechNormalizer.extractKoreanPreview(prompt);
+    final sandboxPrefix =
+        'TOPIK $targetLevel • ${sandbox.focusSkill}/${sandbox.teachingStyle}';
+    final customSuffix =
+        sandbox.customPrompt.trim().isEmpty ? '' : ' (${sandbox.customPrompt})';
+
+    if (lower.contains('topik') || lower.contains('예문')) {
+      return switch (language) {
+        PreferredLanguage.id => '안녕하세요! 저는 매일 도서관에서 한국어를 공부합니다.\n'
+            'Arti: Halo! Saya setiap hari belajar bahasa Korea di perpustakaan.\n'
+            'Feedback: [$sandboxPrefix$customSuffix] Perhatikan partikel 장소 "에서" dan akhiran sopan "-ㅂ니다".',
+        PreferredLanguage.en => '안녕하세요! 저는 매일 도서관에서 한국어를 공부합니다.\n'
+            'Meaning: Hello! I study Korean at the library every day.\n'
+            'Feedback: [$sandboxPrefix$customSuffix] Notice location particle "에서" and formal ending "-ㅂ니다".',
+        PreferredLanguage.ko => '안녕하세요! 저는 매일 도서관에서 한국어를 공부합니다.\n'
+            '피드백: [$sandboxPrefix$customSuffix] 동작 장소에는 "에서"를 쓰고 격식체 "-ㅂ니다"를 확인하세요.',
+      };
+    }
+
+    if (lower.contains('pelan') ||
+        lower.contains('slow') ||
+        lower.contains('천천히')) {
+      return switch (language) {
+        PreferredLanguage.id => '천천히 같이 연습해요. 안-녕-하-세-요.\n'
+            'Feedback: [$sandboxPrefix] Tekan tombol 0.75× Pelan untuk mendengar jeda tiap suku kata.',
+        PreferredLanguage.en => '천천히 같이 연습해요. 안-녕-하-세-요.\n'
+            'Feedback: [$sandboxPrefix] Tap 0.75× Slow below to hear each syllable clearly.',
+        PreferredLanguage.ko => '천천히 같이 연습해요. 안-녕-하-세-요.\n'
+            '피드백: [$sandboxPrefix] 아래 0.75× 버튼으로 음절별 발음을 천천히 들어 보세요.',
+      };
+    }
+
+    if (lower.contains('pelafalan') ||
+        lower.contains('koreksi') ||
+        lower.contains('pronunciation') ||
+        lower.contains('발음')) {
+      final target = hangulSnippet.isNotEmpty ? hangulSnippet : '안녕하세요';
+      return switch (language) {
+        PreferredLanguage.id =>
+          '$target — Ucapkan dengan intonasi lembut di suku kata terakhir.\n'
+              'Feedback: [$sandboxPrefix] Tekan "Cek Ucap" dan ucapkan "$target" ke mikrofon untuk skor per suku kata.',
+        PreferredLanguage.en =>
+          '$target — Keep a steady vowel length on the final syllable.\n'
+              'Feedback: [$sandboxPrefix] Tap "Speak Check" and read "$target" aloud for a syllable score.',
+        PreferredLanguage.ko => '$target — 마지막 음절 모음을 분명하고 부드럽게 발음해 보세요.\n'
+            '피드백: [$sandboxPrefix] "발음 확인" 버튼으로 직접 말하면 음절별 정확도를 확인할 수 있습니다.',
+      };
+    }
+
+    if (hangulSnippet.isNotEmpty) {
+      return switch (language) {
+        PreferredLanguage.id =>
+          '안녕하세요! "$hangulSnippet" frasa yang bagus untuk dilatih.\n'
+              'Feedback: [$sandboxPrefix$customSuffix] Dengarkan Voice Over ko-KR di bawah dan coba buat kalimat dengan "$hangulSnippet + 예요/입니다".',
+        PreferredLanguage.en =>
+          '안녕하세요! "$hangulSnippet" is a great Korean phrase to practice.\n'
+              'Feedback: [$sandboxPrefix$customSuffix] Play the ko-KR voice below and combine "$hangulSnippet" with "-예요 / -입니다".',
+        PreferredLanguage.ko => '안녕하세요! "$hangulSnippet" 표현을 아주 잘 선택하셨어요.\n'
+            '피드백: [$sandboxPrefix$customSuffix] 음성으로 억양을 확인하고 "-예요 / -입니다"로 문장을 만들어 보세요.',
+      };
+    }
+
+    return switch (language) {
+      PreferredLanguage.id => '안녕하세요! 오늘도 한국어 공부를 이어가 볼까요?\n'
+          'Feedback: [$sandboxPrefix$customSuffix] Ketik kata Hangul atau pilih contoh TOPIK I untuk koreksi langsung.',
+      PreferredLanguage.en => '안녕하세요! Ready to practice Korean together today?\n'
+          'Feedback: [$sandboxPrefix$customSuffix] Enter a Korean phrase or pick a TOPIK I prompt for instant feedback.',
+      PreferredLanguage.ko => '안녕하세요! 오늘도 함께 한국어를 연습해 볼까요?\n'
+          '피드백: [$sandboxPrefix$customSuffix] 한국어 문장이나 TOPIK I 예문을 입력하면 바로 피드백을 드립니다.',
+    };
   }
 }
 
@@ -29,18 +184,173 @@ class TutorState {
   const TutorState({
     required this.messages,
     required this.isStreaming,
+    this.isListening = false,
+    this.isLiveMode = false,
+    this.characterState = IeumCharacterState.idle,
+    this.amplitude = 0,
+    this.canRetry = false,
+    this.lastPrompt,
+    this.statusNotice,
+    this.sandbox = const TutorSandboxSettings(),
+    this.savingSandbox = false,
   });
 
   final List<TutorMessage> messages;
   final bool isStreaming;
+  final bool isListening;
+  final bool isLiveMode;
+  final IeumCharacterState characterState;
+  final double amplitude;
+  final bool canRetry;
+  final String? lastPrompt;
+  final String? statusNotice;
+  final TutorSandboxSettings sandbox;
+  final bool savingSandbox;
+
+  TutorState copyWith({
+    List<TutorMessage>? messages,
+    bool? isStreaming,
+    bool? isListening,
+    bool? isLiveMode,
+    IeumCharacterState? characterState,
+    double? amplitude,
+    bool? canRetry,
+    String? lastPrompt,
+    String? statusNotice,
+    bool clearNotice = false,
+    TutorSandboxSettings? sandbox,
+    bool? savingSandbox,
+  }) {
+    return TutorState(
+      messages: messages ?? this.messages,
+      isStreaming: isStreaming ?? this.isStreaming,
+      isListening: isListening ?? this.isListening,
+      isLiveMode: isLiveMode ?? this.isLiveMode,
+      characterState: characterState ?? this.characterState,
+      amplitude: amplitude ?? this.amplitude,
+      canRetry: canRetry ?? this.canRetry,
+      lastPrompt: lastPrompt ?? this.lastPrompt,
+      statusNotice: clearNotice ? null : (statusNotice ?? this.statusNotice),
+      sandbox: sandbox ?? this.sandbox,
+      savingSandbox: savingSandbox ?? this.savingSandbox,
+    );
+  }
 }
 
 class TutorController extends Notifier<TutorState> {
-  final TutorClient _client = const FakeTutorClient();
+  final TutorClient _fallbackClient = const SmartOfflineTutorClient();
 
   @override
   TutorState build() {
     return const TutorState(messages: [], isStreaming: false);
+  }
+
+  void setListening(bool active, {double amplitude = 0}) {
+    state = state.copyWith(
+      isListening: active,
+      amplitude: active ? amplitude : 0,
+      characterState:
+          active ? IeumCharacterState.listen : IeumCharacterState.idle,
+    );
+  }
+
+  void setTalkingAmplitude(double amplitude) {
+    state = state.copyWith(
+      amplitude: amplitude.clamp(0.0, 1.0),
+      characterState:
+          amplitude > 0 ? IeumCharacterState.talk : IeumCharacterState.idle,
+    );
+  }
+
+  void markSleep() {
+    if (state.isStreaming || state.isListening) {
+      return;
+    }
+    state = state.copyWith(characterState: IeumCharacterState.sleep);
+  }
+
+  void wakeUp() {
+    if (state.characterState == IeumCharacterState.sleep) {
+      state = state.copyWith(characterState: IeumCharacterState.idle);
+    }
+  }
+
+  void setNotice(String? notice) {
+    state = state.copyWith(
+      statusNotice: notice,
+      clearNotice: notice == null,
+    );
+  }
+
+  Future<void> saveSandbox(TutorSandboxSettings next) async {
+    state = state.copyWith(sandbox: next, savingSandbox: true);
+    final auth = ref.read(authProvider);
+    final level = ref.read(profileProvider).targetTopikLevel;
+    if (!auth.isOfflineMode && auth.accessToken.isNotEmpty) {
+      try {
+        await ref.read(ieumApiClientProvider).saveTutorSandbox(
+              accessToken: auth.accessToken,
+              config: next.toDto(level),
+            );
+      } catch (err) {
+        state = state.copyWith(
+          savingSandbox: false,
+          statusNotice: err.toString(),
+        );
+        return;
+      }
+    }
+    state = state.copyWith(savingSandbox: false, clearNotice: true);
+  }
+
+  void recordPronunciationFeedback({
+    required String target,
+    required String recognized,
+    required PreferredLanguage language,
+  }) {
+    final eval = PronunciationScorer.evaluate(
+      target: target,
+      recognized: recognized,
+    );
+    final pct = eval.percent;
+    final good = eval.syllables
+        .where((s) => s.rating == SyllableMatchRating.good)
+        .map((s) => s.syllable)
+        .join(' ');
+    final retry = eval.syllables
+        .where((s) => s.rating != SyllableMatchRating.good)
+        .map((s) => s.syllable)
+        .join(' ');
+    final reply = switch (language) {
+      PreferredLanguage.id => recognized.trim().isEmpty
+          ? 'Suara belum tertangkap jelas untuk "$target".\n'
+              'Feedback: Coba dekatkan mikrofon dan ucapkan "$target" perlahan.'
+          : 'Hasil ucap: "$recognized" (Target: "$target") — Skor $pct%.\n'
+              'Feedback: ${retry.isEmpty ? "Pelafalan sudah akurat!" : "Perjelas suku kata: $retry"}${good.isNotEmpty ? " • Bagus: $good" : ""}',
+      PreferredLanguage.en => recognized.trim().isEmpty
+          ? 'Could not clearly hear "$target".\n'
+              'Feedback: Speak "$target" closer to the microphone at a steady pace.'
+          : 'Spoken: "$recognized" (Target: "$target") — Score $pct%.\n'
+              'Feedback: ${retry.isEmpty ? "Great pronunciation!" : "Refine syllables: $retry"}${good.isNotEmpty ? " • Clear: $good" : ""}',
+      PreferredLanguage.ko => recognized.trim().isEmpty
+          ? '"$target" 발음이 명확히 인식되지 않았습니다.\n'
+              '피드백: 마이크 가까이에서 천천히 다시 말해 보세요.'
+          : '인식 결과: "$recognized" (목표: "$target") — 정확도 $pct%.\n'
+              '피드백: ${retry.isEmpty ? "발음이 아주 정확해요!" : "다시 연습할 음절: $retry"}${good.isNotEmpty ? " • 정확함: $good" : ""}',
+    };
+    IeumFeedback.play(pct >= 70 ? FeedbackType.correct : FeedbackType.wrong);
+    state = state.copyWith(
+      messages: [
+        ...state.messages,
+        TutorMessage(
+          isUser: false,
+          text: reply,
+          pronunciationScore: pct,
+        ),
+      ],
+      characterState:
+          pct >= 70 ? IeumCharacterState.cheer : IeumCharacterState.sadSoft,
+    );
   }
 
   Future<void> sendMessage(String prompt) async {
@@ -48,24 +358,154 @@ class TutorController extends Notifier<TutorState> {
     if (trimmed.isEmpty || state.isStreaming) {
       return;
     }
-    state = TutorState(
+    final history = _recentHistory();
+    state = state.copyWith(
       messages: [
         ...state.messages,
         TutorMessage(isUser: true, text: trimmed),
         const TutorMessage(isUser: false, text: ''),
       ],
       isStreaming: true,
+      isListening: false,
+      characterState: IeumCharacterState.think,
+      lastPrompt: trimmed,
+      clearNotice: true,
     );
 
-    final buffer = StringBuffer();
-    await for (final token in _client.streamReply(trimmed)) {
-      buffer.write(token);
-      final updated = [...state.messages];
-      updated[updated.length - 1] =
-          TutorMessage(isUser: false, text: buffer.toString());
-      state = TutorState(messages: updated, isStreaming: true);
+    await _consumeStream(trimmed, history);
+  }
+
+  Future<void> retryLast() async {
+    final prompt = state.lastPrompt;
+    if (prompt == null || state.isStreaming) {
+      return;
     }
-    state = TutorState(messages: state.messages, isStreaming: false);
+    state = state.copyWith(
+      isStreaming: true,
+      canRetry: false,
+      characterState: IeumCharacterState.think,
+      clearNotice: true,
+    );
+    await _consumeStream(prompt, _recentHistory());
+  }
+
+  List<Map<String, String>> _recentHistory() {
+    final valid =
+        state.messages.where((m) => m.text.trim().isNotEmpty).toList();
+    final start = valid.length > 6 ? valid.length - 6 : 0;
+    return [
+      for (final msg in valid.sublist(start))
+        {
+          'role': msg.isUser ? 'user' : 'assistant',
+          'content': msg.text,
+        },
+    ];
+  }
+
+  Future<void> _consumeStream(
+    String prompt,
+    List<Map<String, String>> history,
+  ) async {
+    final auth = ref.read(authProvider);
+    final profile = ref.read(profileProvider);
+    final lang = profile.preferredLanguage;
+    final useRemote = !auth.isOfflineMode && auth.accessToken.isNotEmpty;
+    final Stream<String> stream = useRemote
+        ? ref.read(ieumApiClientProvider).streamTutor(
+              accessToken: auth.accessToken,
+              prompt: prompt,
+              languageCode: lang.code,
+              history: history,
+              sandbox: state.sandbox.toDto(profile.targetTopikLevel),
+            )
+        : _fallbackClient.streamReply(
+            prompt,
+            lang,
+            state.sandbox,
+            profile.targetTopikLevel,
+          );
+
+    final buffer = StringBuffer();
+    try {
+      await for (final token in stream) {
+        buffer.write(token);
+        final parsed = _splitFeedback(buffer.toString());
+        final updated = [...state.messages];
+        updated[updated.length - 1] = TutorMessage(
+          isUser: false,
+          text: parsed.main,
+          feedbackNote: parsed.feedback,
+          isLive: useRemote,
+        );
+        state = state.copyWith(
+          messages: updated,
+          isStreaming: true,
+          isLiveMode: useRemote,
+          characterState: IeumCharacterState.talk,
+          amplitude: 0.72,
+          clearNotice: true,
+        );
+      }
+      IeumFeedback.play(FeedbackType.tutorMsg);
+      state = state.copyWith(
+        isStreaming: false,
+        canRetry: false,
+        amplitude: 0,
+        characterState: IeumCharacterState.idle,
+      );
+    } catch (err) {
+      IeumFeedback.play(FeedbackType.error);
+      if (buffer.isEmpty) {
+        final fallbackBuf = StringBuffer();
+        await for (final tok in _fallbackClient.streamReply(
+          prompt,
+          lang,
+          state.sandbox,
+          profile.targetTopikLevel,
+        )) {
+          fallbackBuf.write(tok);
+        }
+        final parsed = _splitFeedback(fallbackBuf.toString());
+        final updated = [...state.messages];
+        updated[updated.length - 1] = TutorMessage(
+          isUser: false,
+          text: parsed.main,
+          feedbackNote: parsed.feedback,
+          isLive: false,
+        );
+        state = state.copyWith(
+          messages: updated,
+          isStreaming: false,
+          isLiveMode: false,
+          canRetry: true,
+          amplitude: 0,
+          characterState: IeumCharacterState.sadSoft,
+          statusNotice: err.toString(),
+        );
+      } else {
+        state = state.copyWith(
+          isStreaming: false,
+          canRetry: true,
+          amplitude: 0,
+          characterState: IeumCharacterState.sadSoft,
+          statusNotice: err.toString(),
+        );
+      }
+    }
+  }
+
+  ({String main, String? feedback}) _splitFeedback(String raw) {
+    final marker = RegExp(r'\n?(Feedback:|Umpan balik:|피드백:)\s*');
+    final match = marker.firstMatch(raw);
+    if (match == null) {
+      return (main: raw.trim(), feedback: null);
+    }
+    final main = raw.substring(0, match.start).trim();
+    final fb = raw.substring(match.end).trim();
+    return (
+      main: main.isEmpty ? raw.trim() : main,
+      feedback: fb.isEmpty ? null : fb,
+    );
   }
 }
 

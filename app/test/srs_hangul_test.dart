@@ -1,32 +1,75 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ieum_app/core/feedback/voice_service.dart';
 import 'package:ieum_app/main.dart';
 
+class _SpyVoiceOver implements VoiceOverService {
+  final List<String> spoken = [];
+
+  @override
+  Future<void> speakKorean(String text, {double rate = 1.0}) async {
+    spoken.add(text);
+  }
+
+  @override
+  Future<void> stop() async {}
+}
+
 void main() {
-  testWidgets('opens hangul and reviews offline flashcard',
+  testWidgets(
+      'opens hangul roadmap island, triggers voice over, and reviews offline SRS card',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const ProviderScope(child: IeumApp()));
-    await tester.tap(find.text('Mulai Belajar'));
+    final spyVoice = _SpyVoiceOver();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [voiceOverProvider.overrideWithValue(spyVoice)],
+        child: const IeumApp(reduceMotion: true),
+      ),
+    );
+    await tester.ensureVisible(find.text('Lanjut Mode Offline'));
+    await tester.tap(find.text('Lanjut Mode Offline'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Hangul'));
+    await tester.ensureVisible(find.text('Tahap 1 • Hangul Dasar'));
+    await tester.tap(find.text('Tahap 1 • Hangul Dasar'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Lanjutkan Belajar'));
+    await tester.pumpAndSettle();
+
     expect(find.text('Huruf Hangul'), findsOneWidget);
-    expect(find.textContaining('ㄱ'), findsWidgets);
-
-    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.scrollUntilVisible(
+      find.text('ㅏ (a)'),
+      220,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text('ㅏ (a)'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Flashcard'));
+    await tester.tap(find.text('ㅏ (a)'));
     await tester.pumpAndSettle();
-    expect(find.text('Jatuh tempo: 2 kartu'), findsOneWidget);
+    expect(spyVoice.spoken, contains('ㅏ'));
 
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Belajar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Jatuh tempo: 24 kartu'), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.text('Putar Voice Over (ko-KR)'), 200);
+    await tester.tap(find.text('Putar Voice Over (ko-KR)'));
+    await tester.pump();
+    expect(spyVoice.spoken, contains('이음'));
+
+    await tester.scrollUntilVisible(find.text('Lihat Arti'), 200);
     await tester.tap(find.text('Lihat Arti'));
     await tester.pumpAndSettle();
     expect(find.text('penghubung'), findsOneWidget);
 
+    await tester.scrollUntilVisible(find.text('Baik'), 200);
     await tester.tap(find.text('Baik'));
     await tester.pumpAndSettle();
-    expect(find.text('Jatuh tempo: 1 kartu'), findsOneWidget);
+    expect(find.text('Jatuh tempo: 23 kartu'), findsOneWidget);
   });
 }

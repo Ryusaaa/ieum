@@ -1,28 +1,36 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ieum_app/main.dart';
 
 void main() {
   testWidgets(
-      'navigates from onboarding to home and updates language on profile', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(const ProviderScope(child: IeumApp()));
+      'navigates from auth to dashboard, profile, settings, and switches l10n',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(child: IeumApp(reduceMotion: true)),
+    );
     expect(find.text('이음'), findsOneWidget);
 
-    await tester.tap(find.text('Mulai Belajar'));
+    await tester.ensureVisible(find.text('Lanjut Mode Offline'));
+    await tester.tap(find.text('Lanjut Mode Offline'));
     await tester.pumpAndSettle();
-    expect(find.text('Jalur Belajar'), findsOneWidget);
+    expect(find.text('Roadmap Belajar'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.person_outline));
+    await tester.tap(find.text('Profil'));
     await tester.pumpAndSettle();
-    expect(find.text('Preset Avatar'), findsOneWidget);
+    expect(find.text('Profil Pengguna'), findsOneWidget);
 
+    await tester.tap(find.bySemanticsLabel('Pengaturan Aplikasi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bahasa Antarmuka (ID / EN / KO)'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('한국어'));
     await tester.tap(find.text('한국어'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.arrow_back));
+    expect(find.text('인터페이스 언어 (ID / EN / KO)'), findsOneWidget);
+
+    await tester.tap(find.text('홈'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('한국어'), findsOneWidget);
+    expect(find.text('학습 로드맵'), findsOneWidget);
   });
 }

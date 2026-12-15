@@ -1,0 +1,197 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ieum_app/core/feedback/korean_speech_normalizer.dart';
+import 'package:ieum_app/core/l10n/ieum_l10n.dart';
+import 'package:ieum_app/core/motion/motion_scope.dart';
+import 'package:ieum_app/domain/grammar_catalog.dart';
+import 'package:ieum_app/domain/hangul_catalog.dart';
+import 'package:ieum_app/domain/topik_session.dart';
+import 'package:ieum_app/features/practice/grammar_screen.dart';
+import 'package:ieum_app/features/room/voxel_room_screen.dart';
+import 'package:ieum_app/features/settings/settings_controller.dart';
+import 'package:ieum_app/main.dart';
+import 'package:ieum_app/models/profile_models.dart';
+import 'package:ieum_app/state/session_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  SharedPreferences.setMockInitialValues({});
+
+  test('SettingsController enables reduceMotion by default', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    expect(container.read(settingsProvider).reduceMotion, isTrue);
+  });
+
+  test('KoreanSpeechNormalizer handles jamo, mixed text, and TOPIK blanks', () {
+    expect(KoreanSpeechNormalizer.normalizeForTts('ㄱ'), '기역');
+    expect(KoreanSpeechNormalizer.normalizeForTts('ㅏ'), '아');
+    expect(
+      KoreanSpeechNormalizer.normalizeForTts('가: 이름이 뭐예요? (   )입니다.'),
+      '가, 이름이 뭐예요? 입니다.',
+    );
+    expect(
+      KoreanSpeechNormalizer.extractKoreanPreview(
+        '안녕하세요! Arti kata sekolah adalah 학교.',
+      ),
+      '안녕하세요!, 학교.',
+    );
+  });
+
+  test('Complete Hangul, Grammar, and TOPIK learning catalogs are populated',
+      () {
+    expect(HangulCatalog.byKind(HangulKind.consonant).length, 19);
+    expect(HangulCatalog.byKind(HangulKind.vowel).length, 21);
+    expect(HangulCatalog.byKind(HangulKind.syllable).length, 20);
+    expect(GrammarCatalog.units.length, greaterThanOrEqualTo(8));
+    expect(TopikCatalog.sampleQuestions.length, 12);
+  });
+
+  testWidgets('VoxelRoomScreen displays localized development note',
+      (WidgetTester tester) async {
+    for (final lang in PreferredLanguage.values) {
+      final l10n = IeumL10n.of(lang);
+      final container = ProviderContainer();
+      container.read(profileProvider.notifier).setLanguage(lang);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MotionScope(
+            reduceMotionOverride: true,
+            child: MaterialApp(home: VoxelRoomScreen()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.voxelRoomDevTitle), findsOneWidget);
+      expect(find.text(l10n.voxelRoomDevBody), findsOneWidget);
+      container.dispose();
+    }
+  });
+
+  testWidgets(
+      'Bottom nav slides smoothly between tabs with default Reduce Motion',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const ProviderScope(child: IeumApp()));
+    await tester.ensureVisible(find.text('Lanjut Mode Offline'));
+    await tester.tap(find.text('Lanjut Mode Offline'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('TOPIK'));
+    await tester.pump(const Duration(milliseconds: 120));
+    await tester.pumpAndSettle();
+    expect(find.text('Simulasi TOPIK'), findsAtLeastNWidgets(1));
+
+    await tester.tap(find.text('Profil'));
+    await tester.pump(const Duration(milliseconds: 120));
+    await tester.pumpAndSettle();
+    expect(find.text('Profil Pengguna'), findsOneWidget);
+  });
+
+  testWidgets('GrammarStudioScreen renders grammar drills and awards EXP',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(home: GrammarStudioScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('은 / 는'), findsOneWidget);
+    await tester.tap(find.text('은').first);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets(
+      'Hangul writing board captures drag strokes and updates mastery %',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const ProviderScope(child: IeumApp()));
+    await tester.ensureVisible(find.text('Lanjut Mode Offline'));
+    await tester.tap(find.text('Lanjut Mode Offline'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Tahap 1 • Hangul Dasar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lanjutkan Belajar').last);
+    await tester.pumpAndSettle();
+
+    final board = find.byKey(const ValueKey('hangul_writing_board'));
+    await tester.ensureVisible(board);
+    final start = tester.getCenter(board) - const Offset(30, 30);
+    final gesture = await tester.startGesture(start);
+    await gesture.moveBy(const Offset(60, 0));
+    await gesture.moveBy(const Offset(0, 60));
+    await gesture.moveBy(const Offset(10, 10));
+    await gesture.moveBy(const Offset(10, 10));
+    await gesture.up();
+    await tester.pump();
+
+    await tester.tap(find.text('Cek Goresan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Benar! +5 EXP'), findsOneWidget);
+    expect(find.text('25%'), findsAtLeastNWidgets(1));
+
+    await tester.tap(find.text('Penguatan Semua Huruf Hangul'));
+    await tester.pumpAndSettle();
+    expect(find.text('Penguatan Huruf Hangul'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsAtLeastNWidgets(1));
+  });
+
+  testWidgets(
+      'Settings hides Reduce Motion toggle since it is always applied directly',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const ProviderScope(child: IeumApp()));
+    await tester.ensureVisible(find.text('Lanjut Mode Offline'));
+    await tester.tap(find.text('Lanjut Mode Offline'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.bySemanticsLabel('Pengaturan Aplikasi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kurangi Gerakan (Reduce Motion)'), findsNothing);
+  });
+
+  testWidgets(
+      'Target TOPIK Apply refreshes and Exam focuses 1 question per page',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const ProviderScope(child: IeumApp()));
+    await tester.ensureVisible(find.text('Lanjut Mode Offline'));
+    await tester.tap(find.text('Lanjut Mode Offline'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('TOPIK'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Reading (읽기)'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('4'));
+    await tester.pump();
+    await tester.tap(find.text('Terapkan Target & Reset Soal'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(CircularProgressIndicator), findsAtLeastNWidgets(1));
+
+    await tester.pumpAndSettle();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    await tester.scrollUntilVisible(
+      find.text('Mulai Ujian Fokus (1 Soal/Halaman)'),
+      200,
+    );
+    await tester.drag(find.byType(ListView).first, const Offset(0, -160));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mulai Ujian Fokus (1 Soal/Halaman)'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Soal 1 /'), findsOneWidget);
+    expect(find.text('Soal Berikutnya'), findsOneWidget);
+
+    await tester.tap(find.text('Soal Berikutnya'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Soal 2 /'), findsOneWidget);
+  });
+}

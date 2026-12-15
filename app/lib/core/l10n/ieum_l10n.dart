@@ -1,0 +1,509 @@
+import 'package:ieum_app/models/profile_models.dart';
+
+class IeumL10n {
+  const IeumL10n._(this.lang);
+
+  final PreferredLanguage lang;
+
+  static IeumL10n of(PreferredLanguage lang) => IeumL10n._(lang);
+
+  String _pick(String id, String en, String ko) {
+    return switch (lang) {
+      PreferredLanguage.id => id,
+      PreferredLanguage.en => en,
+      PreferredLanguage.ko => ko,
+    };
+  }
+
+  String get appName => '이음 Ieum';
+  String get wordmark => '이음';
+
+  String get authSubtitle => _pick(
+        'Belajar Hangul & TOPIK terarah',
+        'Focused Hangul & TOPIK learning',
+        '체계적인 한글 & TOPIK 학습',
+      );
+  String get signIn => _pick('Masuk', 'Sign In', '로그인');
+  String get signUp => _pick('Daftar', 'Sign Up', '회원가입');
+  String get emailLabel => _pick('Email', 'Email', '이메일');
+  String get passwordLabel => _pick('Kata Sandi', 'Password', '비밀번호');
+  String get displayNameLabel => _pick('Nama Tampilan', 'Display Name', '이름');
+  String get appLanguageLabel =>
+      _pick('Bahasa Aplikasi', 'App Language', '앱 언어');
+  String get signInAndStart => _pick(
+        'MASUK & MULAI BELAJAR',
+        'SIGN IN & START',
+        '로그인하고 학습 시작',
+      );
+  String get signUpAndStart => _pick(
+        'DAFTAR & MULAI BELAJAR',
+        'SIGN UP & START',
+        '가입하고 학습 시작',
+      );
+  String get continueOffline => _pick(
+        'Lanjut Mode Offline',
+        'Continue Offline',
+        '오프라인으로 계속',
+      );
+  String get audioReadyNote => _pick(
+        'Sound tombol & Voice Over siap aktif',
+        'Button sound & Voice Over ready',
+        '버튼 효과음 및 음성 안내 준비됨',
+      );
+  String get authOfflineFallbackNotice => _pick(
+        'Server tidak terjangkau — masuk ke mode belajar offline.',
+        'Server unreachable — switched to offline study mode.',
+        '서버에 연결할 수 없어 오프라인 모드로 전환했습니다.',
+      );
+
+  String get navHome => _pick('Beranda', 'Home', '홈');
+  String get navStudy => _pick('Belajar', 'Study', '학습');
+  String get navTopik => 'TOPIK';
+  String get navTutor => _pick('Tutor', 'Tutor', '튜터');
+  String get navProfile => _pick('Profil', 'Profile', '프로필');
+
+  String greeting(String name) => _pick(
+        'Halo, $name!',
+        'Hi, $name!',
+        '안녕하세요, $name님!',
+      );
+  String targetAndLevel(int target, int level) =>
+      'Target TOPIK $target • Lv.$level';
+  String get dashboardStatsTitle =>
+      _pick('Statistik Dashboard', 'Study Dashboard', '학습 통계');
+  String get learningRoadmapTitle =>
+      _pick('Roadmap Belajar', 'Learning Roadmap', '학습 로드맵');
+  String get continueLearningCta =>
+      _pick('Lanjutkan Belajar', 'Continue Learning', '학습 이어하기');
+  String daysLabel(int n) => _pick('$n Hari', '$n Days', '$n일');
+  String masteredLabel(int n) =>
+      _pick('$n kartu hafal', '$n cards mastered', '$n개 단어 암기');
+  String get topikReadyLabel => _pick('Siap TOPIK', 'TOPIK Ready', 'TOPIK 준비도');
+  String attemptsLabel(int n) =>
+      _pick('$n simulasi', '$n simulations', '$n회 모의고사');
+
+  String get stage1Title => _pick(
+        'Tahap 1 • Hangul Dasar',
+        'Stage 1 • Basic Hangul',
+        '1단계 • 기초 한글',
+      );
+  String get stage1Sub => _pick(
+        'Konsonan, vokal & goresan',
+        'Consonants, vowels & strokes',
+        '자음, 모음 및 획순 연습',
+      );
+  String get stage2Title => _pick(
+        'Tahap 2 • Kosakata & SRS',
+        'Stage 2 • Vocab & SRS',
+        '2단계 • 어휘 & SRS',
+      );
+  String get stage2Sub => _pick(
+        'Review harian & Voice Over',
+        'Daily review & Voice Over',
+        '일일 복습 및 음성 듣기',
+      );
+  String get stage3Title => _pick(
+        'Tahap 3 • Tata Bahasa',
+        'Stage 3 • Grammar',
+        '3단계 • 기초 문법',
+      );
+  String get stage3Sub => _pick(
+        'Partikel 은/는, 이/가',
+        'Particles 은/는, 이/가',
+        '조사 은/는, 이/가',
+      );
+  String get stage4Title => _pick(
+        'Tahap 4 • Simulasi TOPIK',
+        'Stage 4 • TOPIK Mock',
+        '4단계 • TOPIK 실전',
+      );
+  String get stage4Sub => _pick(
+        'Reading, Listening, Writing',
+        'Reading, Listening, Writing',
+        '읽기, 듣기, 쓰기 실전',
+      );
+
+  String statusDone(int pct) =>
+      _pick('Selesai $pct%', 'Done $pct%', '완료 $pct%');
+  String statusProgress(int pct) =>
+      _pick('Berjalan $pct%', 'In Progress $pct%', '진행 중 $pct%');
+  String get statusAvailable => _pick('Tersedia', 'Available', '학습 가능');
+
+  String get hangulTitle => _pick('Huruf Hangul', 'Hangul Studio', '한글 연습');
+  String get consonants => _pick('Konsonan', 'Consonants', '자음');
+  String get vowels => _pick('Vokal', 'Vowels', '모음');
+  String get syllables => _pick('Suku Kata', 'Syllables', '음절');
+  String get traceHint => _pick(
+        'Ikuti titik panduan untuk melatih urutan goresan.',
+        'Trace along the guide dots to practice stroke order.',
+        '안내선을 따라 글씨 획순을 연습하세요.',
+      );
+  String get clearStroke => _pick('Hapus', 'Clear', '지우기');
+  String get checkStroke => _pick('Cek Goresan', 'Check Stroke', '획 확인');
+
+  String get lessonTitle => _pick(
+        'Latihan Kosakata & Voice Over',
+        'Vocabulary & Voice Over',
+        '어휘 연습 & 음성 듣기',
+      );
+  String get modeQuiz => _pick('Latihan', 'Quiz', '퀴즈');
+  String get modeFlashcard => _pick('Flashcard', 'Flashcard', '플래시카드');
+  String get playVoiceOver => _pick(
+      'Putar Voice Over (ko-KR)', 'Play Voice Over (ko-KR)', '음성 듣기 (ko-KR)');
+  String get slowRate => _pick('0.75× Pelan', '0.75× Slow', '0.75× 천천히');
+  String get showMeaning => _pick('Lihat Arti', 'Show Meaning', '뜻 보기');
+  String get correctBanner => _pick('Benar!', 'Correct!', '정답입니다!');
+  String get wrongBanner => _pick('Kurang tepat, coba lagi pelan.',
+      'Not quite, try again.', '다시 한 번 생각해보세요.');
+  String get nextButton => _pick('LANJUTKAN', 'CONTINUE', '계속하기');
+  String get deckDoneTitle => _pick(
+        'Semua kartu selesai direview!',
+        'All due cards reviewed!',
+        '오늘의 복습을 완료했습니다!',
+      );
+  String dueCardsLabel(int count) => _pick(
+        'Jatuh tempo: $count kartu',
+        'Due: $count cards',
+        '복습 대기: $count장',
+      );
+  String offlineQueueLabel(int count) => _pick(
+        'Antrean sinkron offline: $count review',
+        'Offline sync queue: $count reviews',
+        '오프라인 대기열: $count건',
+      );
+  String get gradeAgain => _pick('Ulang', 'Again', '다시');
+  String get gradeHard => _pick('Sulit', 'Hard', '어려움');
+  String get gradeGood => _pick('Baik', 'Good', '알맞음');
+  String get gradeEasy => _pick('Mudah', 'Easy', '쉬움');
+
+  String get topikTitle =>
+      _pick('Simulasi TOPIK', 'TOPIK Practice', 'TOPIK 모의고사');
+  String get focusMode => _pick('Mode Fokus', 'Focus Mode', '집중 모드');
+  String get submitExam => _pick('Selesai Simulasi', 'Finish Exam', '시험 완료');
+  String scoreResult(int s, int total) =>
+      _pick('Skor: $s / $total', 'Score: $s / $total', '점수: $s / $total');
+
+  String get tutorTitle => _pick('AI Tutor 이음', 'AI Tutor 이음', 'AI 튜터 이음');
+  String get tutorSubtitleActive => _pick(
+        'Agnes AI • Mode Suara & Chat aktif',
+        'Agnes AI • Voice & Chat active',
+        'Agnes AI • 음성 & 채팅 활성',
+      );
+  String get tutorTyping => _pick(
+      'Sedang berpikir & mengetik...', 'Thinking & typing...', '답변을 작성 중...');
+  String get tutorListening =>
+      _pick('Mendengarkan suara Korea...', 'Listening...', '음성을 듣고 있습니다...');
+  String get tutorSleeping => _pick(
+      'Tutor beristirahat (ketuk untuk bangunkan)',
+      'Tutor resting (tap to wake)',
+      '튜터 휴식 중 (터치하여 깨우기)');
+  String get tutorPlaceholder => _pick(
+        'Tahan mic untuk bicara atau ketik...',
+        'Tap mic to speak or type...',
+        '마이크를 누르거나 입력하세요...',
+      );
+  String get replayVoice =>
+      _pick('Putar Ulang Suara', 'Replay Voice', '음성 다시 듣기');
+  String get sendLabel => _pick('Kirim', 'Send', '전송');
+  String get quickReplyLabel => _pick(
+        'Balas cepat atau bicara:',
+        'Quick replies or speak:',
+        '빠른 답장 또는 말하기:',
+      );
+  List<String> get quickReplies => switch (lang) {
+        PreferredLanguage.id => const [
+            'Ulangi pelan',
+            'Contoh TOPIK I',
+            'Koreksi pelafalan',
+          ],
+        PreferredLanguage.en => const [
+            'Repeat slowly',
+            'TOPIK I example',
+            'Pronunciation check',
+          ],
+        PreferredLanguage.ko => const [
+            '천천히 다시 말해줘',
+            'TOPIK I 예문',
+            '발음 교정해줘',
+          ],
+      };
+
+  String get profileTitle =>
+      _pick('Profil Pengguna', 'User Profile', '사용자 프로필');
+  String get tabAvatar => _pick('Avatar', 'Avatar', '아바타');
+  String get tabStats => _pick('Statistik', 'Stats', '통계');
+  String get tabSocial => _pick('Teman & Feeds', 'Friends & Feeds', '친구 & 피드');
+  String get avatarPresets =>
+      _pick('Preset Avatar', 'Avatar Presets', '아바타 프리셋');
+  String get saveProfile => _pick(
+        'SIMPAN AVATAR & PROFIL',
+        'SAVE AVATAR & PROFILE',
+        '아바타 및 프로필 저장',
+      );
+  String get profileSaved =>
+      _pick('Profil tersimpan!', 'Profile saved!', '프로필이 저장되었습니다!');
+  String get friendsCountLabel => _pick('12 Teman', '12 Friends', '친구 12명');
+  String get feedCountLabel => _pick(
+      '3 kiriman feed (pratinjau)', '3 feed posts (preview)', '피드 3건 (미리보기)');
+
+  String get settingsTitle =>
+      _pick('Pengaturan Aplikasi', 'App Settings', '앱 설정');
+  String get settingsSubtitle => _pick(
+        'Bahasa, suara interaktif, & akun',
+        'Language, interactive audio, & account',
+        '언어, 효과음 및 계정',
+      );
+  String get audioSectionTitle => _pick(
+        'Suara & Audio Interaktif',
+        'Sound & Interactive Audio',
+        '사운드 및 인터랙티브 오디오',
+      );
+  String get buttonSfxTitle =>
+      _pick('Efek Suara Tombol', 'Button Sound FX', '버튼 효과음');
+  String get buttonSfxSub => _pick(
+        'Bunyi klik taktil saat menekan tombol',
+        'Tactile wood-block click on tap',
+        '버튼을 누를 때 부드러운 클릭음',
+      );
+  String get voiceOverToggleTitle =>
+      _pick('Voice Over & Ngobrol AI', 'Voice Over & AI Talk', '음성 안내 & AI 대화');
+  String get voiceOverToggleSub => _pick(
+        'Pelafalan Korea (ko-KR) & mic tutor',
+        'Korean pronunciation (ko-KR) & mic',
+        '한국어 발음 안내 및 마이크 튜터',
+      );
+  String get hapticToggleTitle =>
+      _pick('Getaran Haptic', 'Haptic Feedback', '진동 피드백');
+  String get reduceMotionTitle =>
+      _pick('Kurangi Gerakan (Reduce Motion)', 'Reduce Motion', '동작 줄이기');
+  String get interfaceLangTitle => _pick(
+        'Bahasa Antarmuka (ID / EN / KO)',
+        'Interface Language (ID / EN / KO)',
+        '인터페이스 언어 (ID / EN / KO)',
+      );
+  String get targetTopikTitle =>
+      _pick('Target Level TOPIK', 'Target TOPIK Level', '목표 TOPIK 급수');
+  String get accountSyncTitle =>
+      _pick('Akun & Sinkronisasi', 'Account & Sync', '계정 및 동기화');
+  String get logoutButton => _pick('KELUAR AKUN (LOGOUT)', 'LOG OUT', '로그아웃');
+
+  String get statsTitle =>
+      _pick('Statistik & Kesiapan', 'Stats & Readiness', '통계 및 준비도');
+
+  String get bigMomentLessonTitle => _pick(
+        'Latihan Selesai!',
+        'Lesson Complete!',
+        '학습 완료!',
+      );
+  String bigMomentLevelTitle(int level) => _pick(
+        'Naik ke Level $level!',
+        'Level $level Reached!',
+        '레벨 $level 달성!',
+      );
+  String bigMomentStreakTitle(int days) => _pick(
+        'Streak $days Hari!',
+        '$days-Day Streak!',
+        '$days일 연속 학습!',
+      );
+  String get bigMomentChestTitle => _pick(
+        'Peti Hadiah Voxel',
+        'Voxel Reward Chest',
+        '복셀 보상 상자',
+      );
+  String get tapToOpenChest => _pick(
+        'Ketuk untuk Membuka Peti',
+        'Tap to Open Chest',
+        '눌러서 상자 열기',
+      );
+  String get chestOpenedReward => _pick(
+        'Terbuka! +25 EXP Bonus',
+        'Opened! +25 Bonus EXP',
+        '열림! +25 보너스 EXP',
+      );
+
+  String get dailyQuestTitle => _pick('Misi Harian', 'Daily Quests', '오늘의 미션');
+  String get questReview5 =>
+      _pick('Review 5 kartu', 'Review 5 cards', '카드 5장 복습');
+  String get questTutor1 =>
+      _pick('1× Ngobrol Tutor', '1× Tutor chat', '튜터와 1회 대화');
+  String get questPractice1 => _pick(
+      '1× Latihan Hangul/TOPIK', '1× Hangul/TOPIK drill', '한글/TOPIK 1회 연습');
+  String get claimChestCta => _pick('Klaim Peti', 'Claim Chest', '보상 받기');
+  String get questClaimedLabel =>
+      _pick('Hadiah diklaim', 'Reward claimed', '보상 완료');
+
+  String get voxelRoomTitle =>
+      _pick('Ruang Voxel Saya', 'My Voxel Room', '나의 복셀 방');
+  String get voxelRoomHint => _pick(
+        'Pilih objek lalu ketuk ubin lantai untuk menata ruangan.',
+        'Select an object, then tap a floor tile to place it.',
+        '오브젝트를 선택하고 바닥 타일을 눌러 배치하세요.',
+      );
+  String get voxelRoomDevBadge =>
+      _pick('Pratinjau 3D', '3D Preview', '3D 개발 중');
+  String get voxelRoomDevTitle => _pick(
+        'Fitur sedang dalam pengembangan',
+        'Feature in development',
+        '기능 개발 중입니다',
+      );
+  String get voxelRoomDevBody => _pick(
+        'Implementasi ruang voxel 3D penuh sedang disiapkan. Saat ini Anda dapat mencoba pratinjau tata letak 2D di bawah.',
+        'Full 3D voxel room implementation is in progress. You can try the 2D grid layout preview below for now.',
+        '전체 3D 복셀 방 기능이 준비 중입니다. 현재는 아래에서 2D 배치 미리보기를 체험할 수 있습니다.',
+      );
+  String get clearTile => _pick('Kosongkan Ubin', 'Clear Tile', '타일 비우기');
+
+  String get pronunciationCheckCta =>
+      _pick('Uji Pelafalan (Mic)', 'Pronunciation Check', '발음 테스트');
+  String pronunciationScoreLabel(int pct) =>
+      _pick('Skor Pelafalan: $pct%', 'Pronunciation: $pct%', '발음 점수: $pct%');
+
+  String get grammarTitle =>
+      _pick('Tata Bahasa Korea', 'Korean Grammar', '한국어 문법');
+  String get grammarCheckLabel =>
+      _pick('Latihan Singkat', 'Quick Check', '간단 퀴즈');
+  String get grammarSampleLabel =>
+      _pick('Contoh Kalimat', 'Example Sentence', '예문');
+
+  String get tutorModeLive => _pick('Live Agnes AI • Real-time',
+      'Live Agnes AI • Real-time', '실시간 Agnes AI 연결됨');
+  String get tutorModeOffline => _pick(
+        'Tutor Offline Cerdas • Pratinjau',
+        'Smart Offline Coach • Preview',
+        '스마트 오프라인 튜터 • 미리보기',
+      );
+  String get tutorOfflineNotice => _pick(
+        'Backend belum aktif atau mode offline — memakai umpan balik tutor lokal.',
+        'Backend offline or unauthenticated — using local tutor feedback.',
+        '서버 미연결 또는 오프라인 모드 — 로컬 튜터 피드백으로 응답합니다.',
+      );
+  String get tutorFeedbackLabel =>
+      _pick('Umpan Balik Tutor', 'Tutor Feedback', '튜터 피드백');
+  String get tutorSlowVoice => _pick('0.75× Pelan', '0.75× Slow', '0.75× 천천히');
+  String get tutorCheckPronunciation =>
+      _pick('Cek Ucap', 'Speak Check', '발음 확인');
+  String get tutorMicUnavailable => _pick(
+        'Izin mikrofon atau pengenalan suara Korea (ko-KR) belum tersedia di perangkat ini.',
+        'Microphone permission or Korean speech recognition (ko-KR) is unavailable on this device.',
+        '마이크 권한 또는 한국어 음성 인식(ko-KR)을 사용할 수 없습니다.',
+      );
+  String get stopVoice => _pick('Hentikan Suara', 'Stop Audio', '음성 정지');
+  String get explanationLabel => _pick('Penjelasan', 'Explanation', '해설');
+
+  String get hangulReinforceCta => _pick(
+        'Penguatan Semua Huruf Hangul',
+        'Reinforce All Hangul Letters',
+        '전체 한글 집중 강화',
+      );
+  String get hangulReinforceTitle => _pick(
+        'Penguatan Huruf Hangul',
+        'Hangul Mastery Drill',
+        '한글 전체 강화 학습',
+      );
+  String get hangulOverallMastery => _pick(
+        'Penguasaan Keseluruhan',
+        'Overall Mastery',
+        '전체 숙련도',
+      );
+  String get hangulAllFilter => _pick('Semua', 'All', '전체');
+  String get hangulDrillPrompt => _pick(
+        'Dengar suara atau lihat contoh, lalu pilih huruf Hangul yang tepat:',
+        'Listen or check the hint, then pick the matching Hangul letter:',
+        '소리를 듣거나 힌트를 보고 알맞은 한글 글자를 고르세요:',
+      );
+  String hangulMasteryRatio(int mastered, int total) => _pick(
+        '$mastered / $total huruf kuat (≥80%)',
+        '$mastered / $total letters strong (≥80%)',
+        '$mastered / $total 글자 숙달 (≥80%)',
+      );
+
+  String get applyTargetCta => _pick(
+        'Terapkan Target & Reset Soal',
+        'Apply Target & Reset Questions',
+        '목표 적용 및 문제 초기화',
+      );
+  String get refreshingQuestionsLabel => _pick(
+        'Mereset & memuat ulang semua soal TOPIK...',
+        'Resetting & reloading all TOPIK questions...',
+        '모든 TOPIK 문제를 초기화하고 새로고침하는 중...',
+      );
+  String targetAppliedNotice(int level) => _pick(
+        'Target TOPIK Level $level diterapkan — semua soal telah di-reset!',
+        'TOPIK Level $level applied — all questions have been reset!',
+        'TOPIK $level급 목표가 적용되었으며 문제가 초기화되었습니다!',
+      );
+
+  String get topikSkillFocusTitle => _pick(
+        'Pilih Penguatan Materi Ujian',
+        'Choose Skill Reinforcement',
+        '강화 영역 선택',
+      );
+  String get topikSkillAll => _pick('Semua', 'All', '전체');
+  String get topikSkillReading => _pick('Reading (읽기)', 'Reading', '읽기');
+  String get topikSkillListening => _pick('Listening (듣기)', 'Listening', '듣기');
+  String get topikSkillWriting => _pick('Writing (쓰기)', 'Writing', '쓰기');
+  String get topikStartExamCta => _pick(
+      'Mulai Ujian Fokus (1 Soal/Halaman)', 'Start Focused Exam', '시험 시작');
+  String get topikChangeFocusCta =>
+      _pick('Ganti Fokus Materi', 'Change Focus', '영역 다시 선택');
+  String topikQuestionCounter(int current, int total) => _pick(
+      'Soal $current / $total',
+      'Question $current / $total',
+      '$current / $total번 문제');
+  String get prevButton => _pick('Sebelumnya', 'Previous', '이전');
+  String get nextQuestionButton =>
+      _pick('Soal Berikutnya', 'Next Question', '다음 문제');
+
+  String usernameTag(String username) =>
+      _pick('Username: @$username', 'Username: @$username', '아이디: @$username');
+  String get openFeedsCta => _pick(
+        'Buka Halaman Feeds & Tambah Teman',
+        'Open Feeds & Add Friends',
+        '피드 & 친구 추가 열기',
+      );
+  String get socialFeedsTitle =>
+      _pick('Feeds & Tambah Teman', 'Feeds & Friends', '피드 & 친구');
+  String get addFriendTitle =>
+      _pick('Tambah Teman Baru', 'Add New Friend', '새 친구 추가');
+  String get addFriendHint => _pick(
+        'Masukkan username (mis. minji_kr)',
+        'Enter username (e.g. minji_kr)',
+        '아이디 입력 (예: minji_kr)',
+      );
+  String get addFriendCta => _pick('Tambah Teman', 'Add Friend', '친구 추가');
+  String get friendListTitle => _pick('Daftar Teman', 'Friends List', '친구 목록');
+  String get feedComposerHint => _pick(
+        'Bagikan progres belajarmu hari ini...',
+        'Share your study update today...',
+        '오늘의 학습 기록을 공유하세요...',
+      );
+  String get postFeedCta => _pick('Kirim Feed', 'Post Feed', '피드 올리기');
+  String get feedTimelineTitle =>
+      _pick('Timeline Belajar', 'Study Timeline', '학습 타임라인');
+  String get cheerAction => _pick('Semangati', 'Cheer', '응원하기');
+
+  String get tutorSandboxTitle => _pick(
+        'Sandbox Personalisasi AI Tutor',
+        'AI Tutor Personalization Sandbox',
+        'AI 튜터 개인화 샌드박스',
+      );
+  String get tutorSandboxFocusLabel =>
+      _pick('Fokus Latihan', 'Training Focus', '학습 초점');
+  String get tutorSandboxStyleLabel =>
+      _pick('Gaya Tutor', 'Tutor Style', '튜터 스타일');
+  String get tutorSandboxCustomHint => _pick(
+        'Instruksi khusus (mis. latih percakapan TOPIK I)...',
+        'Custom prompt (e.g. TOPIK I daily dialogue)...',
+        '맞춤 지시사항 (예: TOPIK I 일상 대화 연습)...',
+      );
+  String get tutorSandboxApplyCta => _pick(
+        'Simpan Personalisasi',
+        'Save Personalization',
+        '개인화 설정 저장',
+      );
+  String get ttsCheckMissing => _pick(
+        'Data suara Korea (ko-KR) belum terdeteksi di TTS perangkat — periksa pengaturan Google TTS Android.',
+        'Korean voice pack (ko-KR) was not detected on device TTS — check Android TTS settings.',
+        '기기에 한국어 TTS 음성 데이터가 감지되지 않았습니다. Android 음성 설정을 확인하세요.',
+      );
+}

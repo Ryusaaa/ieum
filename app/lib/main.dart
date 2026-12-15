@@ -1,22 +1,73 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:ieum_app/core/feedback/audio_feedback_service.dart';
+import 'package:ieum_app/core/feedback/feedback_service.dart';
+import 'package:ieum_app/core/feedback/voice_service.dart';
+import 'package:ieum_app/core/motion/motion_scope.dart';
+import 'package:ieum_app/features/settings/settings_controller.dart';
 import 'package:ieum_app/routing/app_router.dart';
 import 'package:ieum_app/theme/ieum_theme.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  final feedback = AudioFeedbackService();
+  IeumFeedback.install(feedback);
+  unawaited(feedback.init());
   runApp(const ProviderScope(child: IeumApp()));
 }
 
-class IeumApp extends StatelessWidget {
-  const IeumApp({super.key});
+class IeumApp extends ConsumerStatefulWidget {
+  const IeumApp({super.key, this.reduceMotion});
+
+  final bool? reduceMotion;
+
+  @override
+  ConsumerState<IeumApp> createState() => _IeumAppState();
+}
+
+class _IeumAppState extends ConsumerState<IeumApp> with WidgetsBindingObserver {
+  late final GoRouter _router;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _router = buildAppRouter();
+    final voice = ref.read(voiceOverProvider);
+    if (voice is TtsVoiceOverService) {
+      unawaited(voice.init());
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      IeumFeedback.instance.duckFor(Duration.zero);
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _router.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: 'Ieum',
-      theme: IeumTheme.light(),
-      routerConfig: appRouter,
-      debugShowCheckedModeBanner: false,
+    final settings = ref.watch(settingsProvider);
+    return MotionScope(
+      reduceMotionOverride: widget.reduceMotion ?? settings.reduceMotion,
+      child: MaterialApp.router(
+        title: 'Ieum',
+        theme: IeumTheme.light(),
+        routerConfig: _router,
+        debugShowCheckedModeBanner: false,
+      ),
     );
   }
 }

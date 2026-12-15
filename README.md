@@ -1,88 +1,68 @@
 # Ieum (이음)
 
-Aplikasi belajar bahasa Korea untuk persiapan TOPIK. Proyek pribadi.
+Aplikasi belajar bahasa Korea dan persiapan TOPIK dengan gaya **Voxel Living Diorama**.
 
 ## Status
 
 | Bagian | Status |
 |---|---|
-| Identitas visual (voxel world) | Selesai — Tahap A–E (ikon B2, wordmark, avatar, dunia belajar, manifest) |
-| Avatar voxel | Approved — Tahap C & E (PNG master + WebP runtime) |
-| Aset dunia belajar | Selesai — Tahap D & E (12 objek isometrik, mockup 8 layar, WebP) |
-| Backend, aplikasi Flutter | Belum dimulai (di luar fase ini) |
+| Identitas visual & aset (`assets/`) | Selesai — ikon B2, wordmark `이음`, avatar voxel per-layer, aset dunia belajar, ikon UI voxel, 6 mockup layar, manifest 71 entri |
+| Audio SFX & dokumentasi lisensi | Selesai — 20 berkas WAV placeholder C-mayor pentatonik ([LICENSES.md](assets/audio/LICENSES.md)) |
+| Aplikasi Flutter (`app/`) | Redesign Fase 0–7 di branch `feat/ieum-voxel-redesign` (`flutter analyze` bersih, 33 test lulus) |
+| Backend Go (`backend/`) | Repo terpisah (`ieum-backend`, lihat [backend/README.md](backend/README.md)) |
 
-## Ringkasan produk
+## Fitur Aplikasi (`app/`)
 
-Hangul dan tata bahasa, kosakata dengan spaced repetition, jalur belajar dan latihan, statistik kesiapan TOPIK, tutor AI streaming, avatar yang bisa dikustomisasi. Detail: `docs/PRODUCT_BRIEF.md`.
+- **Auth & Lokalisasi (`ID / EN / KO`):** Layar Masuk/Daftar terhubung ke backend Go dengan mode belajar offline, serta pergantian bahasa menyeluruh.
+- **Dashboard & Roadmap Belajar:** Ringkasan statistik (`CountUp` streak, EXP, dan kesiapan TOPIK), **Daily Quest** lokal, dan 4 tahap roadmap pulau voxel dengan `BlockProgress`.
+- **Latihan & Voice Over (`ko-KR`):**
+  - Studio Hangul (peta konsonan, vokal, suku kata, pelafalan, dan latihan goresan interaktif).
+  - Flashcard SRS (SM-2 offline-first, flip & swipe) + mode kuis dengan tombol Voice Over normal/`0.75×` serta skor pelafalan sederhana.
+  - Simulasi TOPIK ber-timer dengan *Focus Mode*.
+- **AI Tutor (`이음`):** Obrolan bubble & mode suara (`speech_to_text` + TTS) terhubung ke SSE `/v1/tutor/stream` (dengan fallback offline).
+- **Profil, Avatar Builder, & Ruang Voxel:** Editor avatar per-layer (`base -> outfit -> expression -> hair -> accessory`) ber-state animasi, pratinjau statistik & sosial, serta **Voxel Room** grid 4×4 lokal.
+- **Settings & Aksesibilitas:** Toggle terpisah untuk Efek Suara Tombol, Voice Over & Ngobrol AI, Haptic, Reduce Motion, target TOPIK 1–6, dan logout.
 
-## Teknologi (rencana)
+## Menjalankan Aplikasi
 
-Flutter (mobile), Go (backend), PostgreSQL, Docker. Aplikasi harus tetap ringan.
+```powershell
+cd app
+flutter pub get
+flutter run --dart-define=IEUM_API_URL=http://127.0.0.1:8080
+```
 
-## Dokumen
+Jika menguji backend lokal melalui perangkat Android fisik lewat USB:
 
-| File | Isi |
+```powershell
+adb reverse tcp:8080 tcp:8080
+```
+
+### Layar Debug Redesign
+
+Dari aplikasi: **Settings** (bagian bawah) -> **Widget Gallery** (`/debug/gallery`) atau **Avatar Debug** (`/debug/avatar`).
+
+## Gerbang Kualitas & Tes
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1
+```
+
+Atau secara terpisah di folder `app/`:
+
+```powershell
+dart format --output=none --set-exit-if-changed lib test
+flutter analyze --no-fatal-infos
+flutter test
+```
+
+## Dokumen Utama
+
+| Berkas | Isi |
 |---|---|
-| `AGENTS.md` | Aturan kerja untuk agent code |
-| `docs/PRODUCT_BRIEF.md` | Visi, fitur, batas cakupan |
-| `docs/BRAND_GUIDELINES.md` | Nama, palet, tipografi, ikon, wordmark |
-| `docs/VOXEL_STYLE_GUIDE.md` | Kamera, unit voxel, cahaya, material |
-| `docs/ASSET_SPECIFICATION.md` | Ukuran, format, penamaan, ikon Android |
-| `docs/AVATAR_SYSTEM.md` | Rencana sistem avatar |
-| `docs/ASSET_INVENTORY.md` | Daftar aset yang benar-benar ada |
-| `docs/ASSET_PIPELINE.md` | Alur sumber → render → ekspor |
-| `docs/ASSET_LICENSES.md` | Font dan sumber, status lisensi |
-| `docs/DESIGN_DECISIONS.md` | Keputusan dan hal terbuka |
-| `docs/_context/` | Brief asli dan rencana dokumentasi |
-
-## Struktur
-
-```text
-ieum/
-├── AGENTS.md
-├── README.md
-├── pyproject.toml
-├── requirements.txt
-├── requirements-dev.txt
-├── docs/
-├── assets/
-│   ├── brand/
-│   │   ├── icon/
-│   │   │   ├── exploration/
-│   │   │   └── final/
-│   │   └── wordmark/
-│   ├── _archive_deprecated/      # taruh aset lama (cincin, manhwa) di sini
-│   └── design_tokens.json
-└── source_assets/
-    ├── voxel_engine/             # mesin render voxel reusable
-    ├── brand/
-    │   ├── icon/                 # definisi glyph, konsep, preview, ekspor
-    │   └── wordmark/             # generator wordmark Do Hyeon
-    ├── fonts/do_hyeon/           # font Do Hyeon + OFL.txt
-    ├── tests/                    # unit test logika murni
-    ├── render_brand_icons.py
-    └── render_brand_wordmark.py
-```
-
-Folder lain (`characters/`, `world/`, `ui/`) dibuat saat aset pertamanya ada.
-
-## Merender aset brand & menjalankan tes
-
-```powershell
-pip install -r requirements.txt
-python source_assets/render_brand_icons.py final assets/brand/icon/final
-python source_assets/render_brand_icons.py proportions assets/brand/icon/exploration
-python source_assets/render_brand_icons.py exploration assets/brand/icon/exploration
-python source_assets/render_brand_wordmark.py assets/brand/wordmark
-python source_assets/render_stage_c_avatars.py assets/characters
-python source_assets/render_stage_d_world.py assets/world
-python source_assets/export_stage_e.py
-```
-
-Lint dan unit test:
-
-```powershell
-pip install -r requirements-dev.txt
-python -m ruff check source_assets
-python -m pytest -q
-```
+| [AGENTS.md](AGENTS.md) | Aturan kerja dan standar kode |
+| [docs/DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md) | Keputusan desain yang disetujui & terbuka |
+| [docs/BRAND_GUIDELINES.md](docs/BRAND_GUIDELINES.md) | Palet, tipografi, ikon, dan wordmark |
+| [docs/redesign/00-audit.md](docs/redesign/00-audit.md) | Audit pra-redesign |
+| [docs/redesign/PROGRESS.md](docs/redesign/PROGRESS.md) | Pelacakan fase redesign & daftar aset |
+| [docs/redesign/proposals/](docs/redesign/proposals/01-streak-freeze.md) | Proposal endpoint & migrasi backend pasca-redesign |
+| [docs/redesign/99-release-notes.md](docs/redesign/99-release-notes.md) | Catatan rilis redesign Fase 0–7 |

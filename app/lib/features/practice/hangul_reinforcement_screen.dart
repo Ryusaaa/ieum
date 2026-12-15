@@ -1,0 +1,473 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:ieum_app/assets/asset_catalog.dart';
+import 'package:ieum_app/core/feedback/feedback_service.dart';
+import 'package:ieum_app/core/feedback/voice_service.dart';
+import 'package:ieum_app/core/l10n/ieum_l10n.dart';
+import 'package:ieum_app/core/theme/ieum_tokens.dart';
+import 'package:ieum_app/core/widgets/block_progress.dart';
+import 'package:ieum_app/core/widgets/pressable_block.dart';
+import 'package:ieum_app/core/widgets/voxel_button.dart';
+import 'package:ieum_app/domain/hangul_catalog.dart';
+import 'package:ieum_app/features/avatar/avatar_state.dart';
+import 'package:ieum_app/features/avatar/voxel_avatar.dart';
+import 'package:ieum_app/features/practice/hangul_mastery_controller.dart';
+import 'package:ieum_app/features/quests/daily_quest_controller.dart';
+import 'package:ieum_app/routing/app_router.dart';
+import 'package:ieum_app/state/session_controller.dart';
+
+class HangulReinforcementScreen extends ConsumerStatefulWidget {
+  const HangulReinforcementScreen({super.key});
+
+  @override
+  ConsumerState<HangulReinforcementScreen> createState() =>
+      _HangulReinforcementScreenState();
+}
+
+class _HangulReinforcementScreenState
+    extends ConsumerState<HangulReinforcementScreen> {
+  HangulKind? _filter;
+  HangulEntry _target = HangulCatalog.entries.first;
+  int? _selectedIndex;
+  bool? _lastCorrect;
+
+  List<HangulEntry> get _filteredEntries {
+    final base = _filter == null
+        ? HangulCatalog.entries
+        : HangulCatalog.byKind(_filter!);
+    return base;
+  }
+
+  List<HangulEntry> _buildOptions(HangulEntry target) {
+    final pool = HangulCatalog.entries
+        .where((e) => e.glyph != target.glyph && e.kind == target.kind)
+        .take(3)
+        .toList();
+    final raw = [target, ...pool];
+    final shift = target.glyph.hashCode.abs() % raw.length;
+    return [
+      for (var i = 0; i < raw.length; i++) raw[(i + shift) % raw.length],
+    ];
+  }
+
+  void _pickNextWeakest() {
+    final mastery = ref.read(hangulMasteryProvider);
+    final candidates = List<HangulEntry>.from(_filteredEntries)
+      ..sort(
+          (a, b) => (mastery[a.glyph] ?? 0).compareTo(mastery[b.glyph] ?? 0));
+    final next = candidates.firstWhere(
+      (e) => e.glyph != _target.glyph,
+      orElse: () => candidates.first,
+    );
+    setState(() {
+      _target = next;
+      _selectedIndex = null;
+      _lastCorrect = null;
+    });
+    ref.read(voiceOverProvider).speakKorean(next.glyph);
+  }
+
+  void _selectOption(int index, List<HangulEntry> options) {
+    if (_lastCorrect == true) {
+      return;
+    }
+    final chosen = options[index];
+    final correct = chosen.glyph == _target.glyph;
+    setState(() {
+      _selectedIndex = index;
+      _lastCorrect = correct;
+    });
+    if (correct) {
+      IeumFeedback.play(FeedbackType.correct);
+      ref
+          .read(hangulMasteryProvider.notifier)
+          .recordSuccess(_target.glyph, delta: 25);
+      ref.read(profileProvider.notifier).addExp(5);
+      ref
+          .read(dailyQuestProvider.notifier)
+          .increment(DailyQuestKind.drillPractice);
+    } else {
+      IeumFeedback.play(FeedbackType.wrong);
+      ref.read(hangulMasteryProvider.notifier).recordMiss(_target.glyph);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = ref.watch(profileProvider);
+    final mastery = ref.watch(hangulMasteryProvider);
+    final masteryCtrl = ref.read(hangulMasteryProvider.notifier);
+    final l10n = IeumL10n.of(profile.preferredLanguage);
+    final textTheme = Theme.of(context).textTheme;
+    final avgPct = masteryCtrl.overallAverage().round();
+    final strongCount = masteryCtrl.masteredCount();
+    final entries = _filteredEntries;
+    final options = _buildOptions(_target);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.hangulReinforceTitle),
+        leading: IconButton(
+          tooltip: 'Back',
+          onPressed: () {
+            IeumFeedback.play(FeedbackType.tap);
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(IeumRoutes.hangul);
+            }
+          },
+          icon: const Icon(Icons.arrow_back),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(IeumSpace.m),
+        children: [
+          _buildOverviewCard(
+            profile: profile,
+            avgPct: avgPct,
+            strongCount: strongCount,
+            l10n: l10n,
+            textTheme: textTheme,
+          ),
+          const SizedBox(height: IeumSpace.m),
+          _buildDrillCard(
+            options: options,
+            mastery: mastery,
+            l10n: l10n,
+            textTheme: textTheme,
+          ),
+          const SizedBox(height: IeumSpace.m),
+          _buildFilterRow(l10n),
+          const SizedBox(height: IeumSpace.s),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: entries.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3,
+              mainAxisSpacing: IeumSpace.s,
+              crossAxisSpacing: IeumSpace.s,
+              childAspectRatio: 0.95,
+            ),
+            itemBuilder: (_, idx) {
+              final entry = entries[idx];
+              final pct = (mastery[entry.glyph] ?? 0).clamp(0, 100);
+              final active = entry.glyph == _target.glyph;
+              return _buildLetterCard(entry, pct, active, textTheme);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOverviewCard({
+    required dynamic profile,
+    required int avgPct,
+    required int strongCount,
+    required IeumL10n l10n,
+    required TextTheme textTheme,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(IeumSpace.m),
+      decoration: BoxDecoration(
+        color: IeumColors.indigoDeep,
+        borderRadius: BorderRadius.circular(IeumRadius.l),
+      ),
+      child: Row(
+        children: [
+          VoxelAvatar(
+            config: profile.avatarConfig,
+            size: 56,
+            state: _lastCorrect == true
+                ? IeumCharacterState.cheer
+                : IeumCharacterState.idle,
+          ),
+          const SizedBox(width: IeumSpace.m),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${l10n.hangulOverallMastery}: $avgPct%',
+                  style: textTheme.titleMedium?.copyWith(
+                    color: IeumColors.cream,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                BlockProgress(
+                  value: avgPct / 100,
+                  totalBlocks: 8,
+                  height: 10,
+                  fillColor: IeumColors.gold,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.hangulMasteryRatio(
+                    strongCount,
+                    HangulCatalog.entries.length,
+                  ),
+                  style: textTheme.bodySmall?.copyWith(color: IeumColors.gold),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDrillCard({
+    required List<HangulEntry> options,
+    required Map<String, int> mastery,
+    required IeumL10n l10n,
+    required TextTheme textTheme,
+  }) {
+    final targetPct = (mastery[_target.glyph] ?? 0).clamp(0, 100);
+    return PressableBlock(
+      padding: const EdgeInsets.all(IeumSpace.m),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.hangulDrillPrompt,
+                      style: textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${_target.romanization}${_target.sampleWord.isNotEmpty ? ' • ${_target.sampleWord}' : ''}',
+                      style: textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              PressableBlock(
+                onTap: () => ref
+                    .read(voiceOverProvider)
+                    .speakKorean(_target.glyph, rate: 0.75),
+                backgroundColor: IeumColors.indigoDeep,
+                borderColor: IeumColors.indigoRight,
+                borderRadius: IeumRadius.s,
+                padding: const EdgeInsets.all(IeumSpace.s),
+                semanticLabel: l10n.playVoiceOver,
+                child: Image.asset(
+                  AssetCatalog.resolve('ui.icon.speaker'),
+                  width: 24,
+                  height: 24,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: IeumSpace.xs),
+          Row(
+            children: [
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(IeumRadius.pill),
+                  child: LinearProgressIndicator(
+                    value: targetPct / 100,
+                    minHeight: 8,
+                    backgroundColor: IeumColors.cream,
+                    valueColor: const AlwaysStoppedAnimation<Color>(
+                      IeumColors.sage,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: IeumSpace.s),
+              Text(
+                '$targetPct%',
+                style: textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: IeumSpace.m),
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: IeumSpace.s,
+            crossAxisSpacing: IeumSpace.s,
+            childAspectRatio: 2.3,
+            children: List.generate(options.length, (idx) {
+              final opt = options[idx];
+              final selected = _selectedIndex == idx;
+              final isRight = selected && _lastCorrect == true;
+              final isWrong = selected && _lastCorrect == false;
+              return PressableBlock(
+                onTap: () => _selectOption(idx, options),
+                backgroundColor: isRight
+                    ? IeumColors.sage.withValues(alpha: 0.4)
+                    : isWrong
+                        ? IeumColors.terracotta.withValues(alpha: 0.25)
+                        : IeumColors.cream,
+                borderColor: isRight
+                    ? IeumColors.sageDark
+                    : isWrong
+                        ? IeumColors.terracotta
+                        : IeumColors.sand,
+                child: Center(
+                  child: Text(
+                    opt.glyph,
+                    style: textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: IeumColors.indigoDeep,
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+          if (_lastCorrect != null) ...[
+            const SizedBox(height: IeumSpace.s),
+            Text(
+              _lastCorrect! ? '${l10n.correctBanner} +25%' : l10n.wrongBanner,
+              textAlign: TextAlign.center,
+              style: textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: _lastCorrect!
+                    ? IeumColors.sageDark
+                    : IeumColors.terracottaDark,
+              ),
+            ),
+            const SizedBox(height: IeumSpace.s),
+            VoxelButton(
+              label: l10n.nextButton,
+              variant: VoxelButtonVariant.primary,
+              expand: true,
+              onTap: _pickNextWeakest,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilterRow(IeumL10n l10n) {
+    final filters = [
+      (null, '${l10n.hangulAllFilter} (${HangulCatalog.entries.length})'),
+      (HangulKind.consonant, l10n.consonants),
+      (HangulKind.vowel, l10n.vowels),
+      (HangulKind.syllable, l10n.syllables),
+    ];
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: filters.map((item) {
+          final active = _filter == item.$1;
+          return Padding(
+            padding: const EdgeInsets.only(right: IeumSpace.s),
+            child: PressableBlock(
+              onTap: () => setState(() {
+                _filter = item.$1;
+                if (_filteredEntries.isNotEmpty &&
+                    !_filteredEntries.any((e) => e.glyph == _target.glyph)) {
+                  _target = _filteredEntries.first;
+                  _selectedIndex = null;
+                  _lastCorrect = null;
+                }
+              }),
+              feedbackType: FeedbackType.tab,
+              backgroundColor: active ? IeumColors.gold : IeumColors.paper,
+              borderColor: active ? IeumColors.goldDark : IeumColors.sand,
+              borderRadius: IeumRadius.pill,
+              shadowDepth: active ? 2 : 0,
+              padding: const EdgeInsets.symmetric(
+                horizontal: IeumSpace.m,
+                vertical: IeumSpace.xs + 2,
+              ),
+              child: Text(
+                item.$2,
+                style: const TextStyle(
+                  fontSize: IeumTypography.captionSize,
+                  fontWeight: FontWeight.w700,
+                  color: IeumColors.indigoDeep,
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  Widget _buildLetterCard(
+    HangulEntry entry,
+    int pct,
+    bool active,
+    TextTheme textTheme,
+  ) {
+    final barColor = pct >= 80
+        ? IeumColors.sage
+        : (pct >= 40 ? IeumColors.gold : IeumColors.terracotta);
+    return PressableBlock(
+      onTap: () {
+        setState(() {
+          _target = entry;
+          _selectedIndex = null;
+          _lastCorrect = null;
+        });
+        ref.read(voiceOverProvider).speakKorean(entry.glyph);
+      },
+      backgroundColor: active ? IeumColors.indigoDeep : IeumColors.paper,
+      borderColor: active ? IeumColors.indigoRight : IeumColors.sand,
+      borderRadius: IeumRadius.m,
+      shadowDepth: active ? 3 : 1,
+      padding: const EdgeInsets.all(IeumSpace.s),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            entry.glyph,
+            style: textTheme.headlineMedium?.copyWith(
+              color: active ? IeumColors.cream : IeumColors.indigoDeep,
+            ),
+          ),
+          Text(
+            entry.romanization,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.bodySmall?.copyWith(
+              color: active ? IeumColors.gold : IeumColors.indigoTop,
+            ),
+          ),
+          Column(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(IeumRadius.pill),
+                child: LinearProgressIndicator(
+                  value: pct / 100,
+                  minHeight: 6,
+                  backgroundColor:
+                      active ? IeumColors.indigoLeft : IeumColors.cream,
+                  valueColor: AlwaysStoppedAnimation<Color>(barColor),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '$pct%',
+                style: textTheme.labelSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: active ? IeumColors.cream : IeumColors.indigoDeep,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
