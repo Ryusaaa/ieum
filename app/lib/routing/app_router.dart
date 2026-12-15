@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:ieum_app/core/routing/ieum_page_route.dart';
+import 'package:ieum_app/features/debug/avatar_debug_screen.dart';
 import 'package:ieum_app/features/debug/widget_gallery_screen.dart';
 import 'package:ieum_app/screens/flashcard_screen.dart';
 import 'package:ieum_app/screens/hangul_screen.dart';
@@ -23,6 +24,7 @@ class IeumRoutes {
   static const String stats = '/stats';
   static const String widgetGallery = '/debug/gallery';
   static const String widgetGalleryDetail = '/debug/gallery/detail';
+  static const String avatarDebug = '/debug/avatar';
 }
 
 final GoRouter appRouter = GoRouter(
@@ -97,6 +99,13 @@ final GoRouter appRouter = GoRouter(
       pageBuilder: (_, state) => buildIeumTransitionPage(
         state: state,
         child: const WidgetGalleryDetailScreen(),
+      ),
+    ),
+    GoRoute(
+      path: IeumRoutes.avatarDebug,
+      pageBuilder: (_, state) => buildIeumTransitionPage(
+        state: state,
+        child: const AvatarDebugScreen(),
       ),
     ),
   ],

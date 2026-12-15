@@ -13,6 +13,7 @@ class ProfileController extends Notifier<UserProfile> {
         base: 'default',
         preset: 'preset_01',
         palette: {'background': '#26346E', 'accent': '#F7D46E'},
+        layers: AvatarLayers(),
       ),
       stats:
           ProfileStats(level: 1, exp: 0, streakDays: 0, longestStreakDays: 0),
@@ -21,7 +22,17 @@ class ProfileController extends Notifier<UserProfile> {
 
   void selectPreset(String preset) {
     state = state.copyWith(
-        avatarConfig: state.avatarConfig.copyWith(preset: preset));
+      avatarConfig: state.avatarConfig.copyWith(
+        preset: preset,
+        layers: AvatarLayers.fromPreset(preset),
+      ),
+    );
+  }
+
+  void updateAvatarLayers(AvatarLayers layers) {
+    state = state.copyWith(
+      avatarConfig: state.avatarConfig.copyWith(layers: layers),
+    );
   }
 
   void setLanguage(PreferredLanguage language) {
@@ -30,6 +41,34 @@ class ProfileController extends Notifier<UserProfile> {
 
   void setTargetTopikLevel(int level) {
     state = state.copyWith(targetTopikLevel: level);
+  }
+
+  void applyProfile(UserProfile profile) {
+    state = profile;
+  }
+
+  void addExp(int delta) {
+    final nextExp = state.stats.exp + delta;
+    final nextLevel = (nextExp ~/ 100) + 1;
+    state = state.copyWith(
+      stats: state.stats.copyWith(
+        exp: nextExp,
+        level: nextLevel > state.stats.level ? nextLevel : state.stats.level,
+      ),
+    );
+  }
+
+  void incrementStreak() {
+    final next = state.stats.streakDays + 1;
+    final longest = next > state.stats.longestStreakDays
+        ? next
+        : state.stats.longestStreakDays;
+    state = state.copyWith(
+      stats: state.stats.copyWith(
+        streakDays: next,
+        longestStreakDays: longest,
+      ),
+    );
   }
 }
 
