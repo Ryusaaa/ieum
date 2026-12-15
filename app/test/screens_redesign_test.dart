@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ieum_app/main.dart';
@@ -21,7 +22,13 @@ void main() {
 
     await tester.tap(find.text('Teman & Feeds'));
     await tester.pumpAndSettle();
-    expect(find.text('12 Teman'), findsOneWidget);
+    expect(find.text('Username: @pembelajar_ieum'), findsAtLeastNWidgets(1));
+    expect(find.text('Buka Halaman Feeds & Tambah Teman'), findsOneWidget);
+
+    await tester.tap(find.text('Buka Halaman Feeds & Tambah Teman'));
+    await tester.pumpAndSettle();
+    expect(find.text('Feeds & Tambah Teman'), findsOneWidget);
+    expect(find.text('Tambah Teman Baru'), findsOneWidget);
   });
 
   testWidgets('Settings toggles SFX, Voice Over, and TOPIK target level',
@@ -39,13 +46,20 @@ void main() {
     expect(find.text('Efek Suara Tombol'), findsOneWidget);
     expect(find.text('Voice Over & Ngobrol AI'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.text('4'), 200);
+    await tester.scrollUntilVisible(
+      find.text('4'),
+      160,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -160));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('4'));
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
       find.text('KELUAR AKUN (LOGOUT)'),
       200,
+      scrollable: find.byType(Scrollable).last,
     );
     await tester.tap(find.text('KELUAR AKUN (LOGOUT)'));
     await tester.pumpAndSettle();

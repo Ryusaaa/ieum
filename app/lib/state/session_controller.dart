@@ -6,6 +6,7 @@ class ProfileController extends Notifier<UserProfile> {
   UserProfile build() {
     return const UserProfile(
       userId: 'local-preview',
+      username: 'pembelajar_ieum',
       displayName: 'Pembelajar Ieum',
       targetTopikLevel: 1,
       preferredLanguage: PreferredLanguage.id,

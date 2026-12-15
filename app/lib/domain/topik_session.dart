@@ -244,16 +244,19 @@ class TopikCatalog {
     ),
   ];
 
-  static List<TopikQuestion> questionsForTarget(int targetLevel) {
-    if (targetLevel >= 3) {
-      return [...topik2Questions, ...sampleQuestions];
+  static List<TopikQuestion> questionsForTarget(
+    int targetLevel, {
+    TopikSection? sectionFilter,
+  }) {
+    final base = targetLevel >= 3
+        ? [...topik2Questions, ...sampleQuestions]
+        : (targetLevel == 2
+            ? [...sampleQuestions.reversed]
+            : [...sampleQuestions]);
+    if (sectionFilter == null) {
+      return base;
     }
-    if (targetLevel == 2) {
-      return [
-        ...sampleQuestions.reversed,
-      ];
-    }
-    return sampleQuestions;
+    return base.where((q) => q.section == sectionFilter).toList();
   }
 
   static int scoreAnswers(

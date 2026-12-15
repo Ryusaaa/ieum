@@ -6,6 +6,7 @@ import 'package:ieum_app/features/practice/grammar_screen.dart';
 import 'package:ieum_app/features/practice/hangul_reinforcement_screen.dart';
 import 'package:ieum_app/features/room/voxel_room_screen.dart';
 import 'package:ieum_app/features/settings/settings_screen.dart';
+import 'package:ieum_app/features/social/social_feeds_screen.dart';
 import 'package:ieum_app/screens/flashcard_screen.dart';
 import 'package:ieum_app/screens/hangul_screen.dart';
 import 'package:ieum_app/screens/home_screen.dart';
@@ -29,6 +30,7 @@ class IeumRoutes {
   static const String tutor = '/tutor';
   static const String stats = '/stats';
   static const String settings = '/settings';
+  static const String socialFeeds = '/social/feeds';
   static const String voxelRoom = '/room';
   static const String widgetGallery = '/debug/gallery';
   static const String widgetGalleryDetail = '/debug/gallery/detail';
@@ -115,6 +117,13 @@ GoRouter buildAppRouter() {
         pageBuilder: (_, state) => buildIeumTransitionPage(
           state: state,
           child: const SettingsScreen(),
+        ),
+      ),
+      GoRoute(
+        path: IeumRoutes.socialFeeds,
+        pageBuilder: (_, state) => buildIeumTransitionPage(
+          state: state,
+          child: const SocialFeedsScreen(),
         ),
       ),
       GoRoute(

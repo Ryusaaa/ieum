@@ -432,4 +432,78 @@ class IeumL10n {
         'TOPIK Level $level applied — all questions have been reset!',
         'TOPIK $level급 목표가 적용되었으며 문제가 초기화되었습니다!',
       );
+
+  String get topikSkillFocusTitle => _pick(
+        'Pilih Penguatan Materi Ujian',
+        'Choose Skill Reinforcement',
+        '강화 영역 선택',
+      );
+  String get topikSkillAll => _pick('Semua', 'All', '전체');
+  String get topikSkillReading => _pick('Reading (읽기)', 'Reading', '읽기');
+  String get topikSkillListening => _pick('Listening (듣기)', 'Listening', '듣기');
+  String get topikSkillWriting => _pick('Writing (쓰기)', 'Writing', '쓰기');
+  String get topikStartExamCta => _pick(
+      'Mulai Ujian Fokus (1 Soal/Halaman)', 'Start Focused Exam', '시험 시작');
+  String get topikChangeFocusCta =>
+      _pick('Ganti Fokus Materi', 'Change Focus', '영역 다시 선택');
+  String topikQuestionCounter(int current, int total) => _pick(
+      'Soal $current / $total',
+      'Question $current / $total',
+      '$current / $total번 문제');
+  String get prevButton => _pick('Sebelumnya', 'Previous', '이전');
+  String get nextQuestionButton =>
+      _pick('Soal Berikutnya', 'Next Question', '다음 문제');
+
+  String usernameTag(String username) =>
+      _pick('Username: @$username', 'Username: @$username', '아이디: @$username');
+  String get openFeedsCta => _pick(
+        'Buka Halaman Feeds & Tambah Teman',
+        'Open Feeds & Add Friends',
+        '피드 & 친구 추가 열기',
+      );
+  String get socialFeedsTitle =>
+      _pick('Feeds & Tambah Teman', 'Feeds & Friends', '피드 & 친구');
+  String get addFriendTitle =>
+      _pick('Tambah Teman Baru', 'Add New Friend', '새 친구 추가');
+  String get addFriendHint => _pick(
+        'Masukkan username (mis. minji_kr)',
+        'Enter username (e.g. minji_kr)',
+        '아이디 입력 (예: minji_kr)',
+      );
+  String get addFriendCta => _pick('Tambah Teman', 'Add Friend', '친구 추가');
+  String get friendListTitle => _pick('Daftar Teman', 'Friends List', '친구 목록');
+  String get feedComposerHint => _pick(
+        'Bagikan progres belajarmu hari ini...',
+        'Share your study update today...',
+        '오늘의 학습 기록을 공유하세요...',
+      );
+  String get postFeedCta => _pick('Kirim Feed', 'Post Feed', '피드 올리기');
+  String get feedTimelineTitle =>
+      _pick('Timeline Belajar', 'Study Timeline', '학습 타임라인');
+  String get cheerAction => _pick('Semangati', 'Cheer', '응원하기');
+
+  String get tutorSandboxTitle => _pick(
+        'Sandbox Personalisasi AI Tutor',
+        'AI Tutor Personalization Sandbox',
+        'AI 튜터 개인화 샌드박스',
+      );
+  String get tutorSandboxFocusLabel =>
+      _pick('Fokus Latihan', 'Training Focus', '학습 초점');
+  String get tutorSandboxStyleLabel =>
+      _pick('Gaya Tutor', 'Tutor Style', '튜터 스타일');
+  String get tutorSandboxCustomHint => _pick(
+        'Instruksi khusus (mis. latih percakapan TOPIK I)...',
+        'Custom prompt (e.g. TOPIK I daily dialogue)...',
+        '맞춤 지시사항 (예: TOPIK I 일상 대화 연습)...',
+      );
+  String get tutorSandboxApplyCta => _pick(
+        'Simpan Personalisasi',
+        'Save Personalization',
+        '개인화 설정 저장',
+      );
+  String get ttsCheckMissing => _pick(
+        'Data suara Korea (ko-KR) belum terdeteksi di TTS perangkat — periksa pengaturan Google TTS Android.',
+        'Korean voice pack (ko-KR) was not detected on device TTS — check Android TTS settings.',
+        '기기에 한국어 TTS 음성 데이터가 감지되지 않았습니다. Android 음성 설정을 확인하세요.',
+      );
 }

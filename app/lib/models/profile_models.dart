@@ -186,6 +186,7 @@ class ProfileStats {
 class UserProfile {
   const UserProfile({
     required this.userId,
+    this.username = '',
     required this.displayName,
     required this.targetTopikLevel,
     required this.preferredLanguage,
@@ -194,14 +195,27 @@ class UserProfile {
   });
 
   final String userId;
+  final String username;
   final String displayName;
   final int targetTopikLevel;
   final PreferredLanguage preferredLanguage;
   final AvatarConfig avatarConfig;
   final ProfileStats stats;
 
+  String get effectiveUsername {
+    if (username.trim().isNotEmpty) {
+      return username.trim();
+    }
+    final cleaned = displayName
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9_]+'), '_')
+        .replaceAll(RegExp(r'^_+|_+$'), '');
+    return cleaned.isEmpty ? 'pembelajar_ieum' : cleaned;
+  }
+
   UserProfile copyWith({
     String? userId,
+    String? username,
     String? displayName,
     int? targetTopikLevel,
     PreferredLanguage? preferredLanguage,
@@ -210,6 +224,7 @@ class UserProfile {
   }) {
     return UserProfile(
       userId: userId ?? this.userId,
+      username: username ?? this.username,
       displayName: displayName ?? this.displayName,
       targetTopikLevel: targetTopikLevel ?? this.targetTopikLevel,
       preferredLanguage: preferredLanguage ?? this.preferredLanguage,
@@ -221,6 +236,7 @@ class UserProfile {
   factory UserProfile.fromJson(Map<String, dynamic> json) {
     return UserProfile(
       userId: json['user_id'] as String,
+      username: json['username'] as String? ?? '',
       displayName: json['display_name'] as String,
       targetTopikLevel: json['target_topik_level'] as int,
       preferredLanguage:

@@ -93,7 +93,10 @@ class AuthController extends Notifier<AuthSessionState> {
     } catch (_) {
       final name = trimmed.split('@').first;
       ref.read(profileProvider.notifier).applyProfile(
-            ref.read(profileProvider).copyWith(displayName: name),
+            ref.read(profileProvider).copyWith(
+                  username: name.toLowerCase(),
+                  displayName: name,
+                ),
           );
       state = state.copyWith(
         isSignedIn: true,
@@ -146,8 +149,12 @@ class AuthController extends Notifier<AuthSessionState> {
       state = state.copyWith(isLoading: false, errorMessage: e.message);
       return false;
     } catch (_) {
+      final handle = trimmed.split('@').first.toLowerCase();
       ref.read(profileProvider.notifier).applyProfile(
-            ref.read(profileProvider).copyWith(displayName: name),
+            ref.read(profileProvider).copyWith(
+                  username: handle,
+                  displayName: name,
+                ),
           );
       state = state.copyWith(
         isSignedIn: true,

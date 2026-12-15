@@ -10,8 +10,10 @@ import 'package:ieum_app/core/feedback/voice_service.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/core/widgets/ieum_bottom_nav.dart';
+import 'package:ieum_app/core/widgets/ieum_sheet.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/stagger_in.dart';
+import 'package:ieum_app/core/widgets/voxel_button.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_tutor.dart';
 import 'package:ieum_app/features/quests/daily_quest_controller.dart';
@@ -36,7 +38,11 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
   @override
   void initState() {
     super.initState();
-    _resetSleepTimer();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _resetSleepTimer();
+      }
+    });
   }
 
   @override
@@ -149,10 +155,143 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
     }
   }
 
+  void _openSandboxSheet(IeumL10n l10n, TextTheme textTheme) {
+    final initial = ref.read(tutorProvider).sandbox;
+    var focus = initial.focusSkill;
+    var style = initial.teachingStyle;
+    var mock = initial.useSandboxMock;
+    final customCtrl = TextEditingController(text: initial.customPrompt);
+
+    showIeumSheet<void>(
+      context: context,
+      builder: (_) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          const skills = [
+            'general',
+            'reading',
+            'listening',
+            'writing',
+            'speaking',
+            'grammar'
+          ];
+          const styles = ['gentle', 'structured', 'exam_coach'];
+          return Padding(
+            padding: const EdgeInsets.all(IeumSpace.m),
+            child: ListView(
+              children: [
+                Text(l10n.tutorSandboxTitle, style: textTheme.titleMedium),
+                const SizedBox(height: IeumSpace.s),
+                Text(l10n.tutorSandboxFocusLabel, style: textTheme.bodySmall),
+                const SizedBox(height: IeumSpace.xs),
+                Wrap(
+                  spacing: IeumSpace.xs,
+                  runSpacing: IeumSpace.xs,
+                  children: skills.map((s) {
+                    final active = focus == s;
+                    return PressableBlock(
+                      onTap: () => setSheetState(() => focus = s),
+                      backgroundColor:
+                          active ? IeumColors.indigoDeep : IeumColors.cream,
+                      borderColor:
+                          active ? IeumColors.indigoRight : IeumColors.sand,
+                      borderRadius: IeumRadius.pill,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: IeumSpace.m,
+                        vertical: IeumSpace.xs,
+                      ),
+                      child: Text(
+                        s,
+                        style: TextStyle(
+                          fontSize: IeumTypography.captionSize,
+                          fontWeight: FontWeight.w700,
+                          color:
+                              active ? IeumColors.cream : IeumColors.indigoDeep,
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: IeumSpace.s),
+                Text(l10n.tutorSandboxStyleLabel, style: textTheme.bodySmall),
+                const SizedBox(height: IeumSpace.xs),
+                Wrap(
+                  spacing: IeumSpace.xs,
+                  children: styles.map((st) {
+                    final active = style == st;
+                    return PressableBlock(
+                      onTap: () => setSheetState(() => style = st),
+                      backgroundColor:
+                          active ? IeumColors.gold : IeumColors.cream,
+                      borderColor:
+                          active ? IeumColors.goldDark : IeumColors.sand,
+                      borderRadius: IeumRadius.pill,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: IeumSpace.m,
+                        vertical: IeumSpace.xs,
+                      ),
+                      child: Text(
+                        st,
+                        style: const TextStyle(
+                          fontSize: IeumTypography.captionSize,
+                          fontWeight: FontWeight.w700,
+                          color: IeumColors.indigoDeep,
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: IeumSpace.s),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('Backend Sandbox Preview',
+                      style: textTheme.bodySmall),
+                  value: mock,
+                  onChanged: (v) => setSheetState(() => mock = v),
+                ),
+                TextField(
+                  controller: customCtrl,
+                  decoration: InputDecoration(
+                    hintText: l10n.tutorSandboxCustomHint,
+                    filled: true,
+                    fillColor: IeumColors.cream,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(IeumRadius.s),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: IeumSpace.m),
+                VoxelButton(
+                  label: l10n.tutorSandboxApplyCta,
+                  variant: VoxelButtonVariant.primary,
+                  expand: true,
+                  onTap: () async {
+                    final next = initial.copyWith(
+                      focusSkill: focus,
+                      teachingStyle: style,
+                      customPrompt: customCtrl.text.trim(),
+                      useSandboxMock: mock,
+                    );
+                    await ref.read(tutorProvider.notifier).saveSandbox(next);
+                    if (ctx.mounted) {
+                      Navigator.of(ctx).pop();
+                    }
+                  },
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(profileProvider);
     final tutorState = ref.watch(tutorProvider);
+    final voiceService = ref.read(voiceOverProvider);
+    final koreanTtsReady = voiceService is! TtsVoiceOverService ||
+        voiceService.diagnostics.value.koreanAvailable;
     final l10n = IeumL10n.of(profile.preferredLanguage);
     final textTheme = Theme.of(context).textTheme;
 
@@ -173,6 +312,11 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
               ),
               child: _buildHeaderCard(tutorState, l10n, textTheme),
             ),
+            if (!koreanTtsReady)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: IeumSpace.m),
+                child: _buildWarningBanner(l10n.ttsCheckMissing, textTheme),
+              ),
             if (!tutorState.isLiveMode || tutorState.statusNotice != null)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: IeumSpace.m),
@@ -225,6 +369,29 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
         ),
       ),
       bottomNavigationBar: IeumBottomNav(currentIndex: 3, l10n: l10n),
+    );
+  }
+
+  Widget _buildWarningBanner(String message, TextTheme textTheme) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: IeumSpace.xs),
+      padding: const EdgeInsets.symmetric(
+        horizontal: IeumSpace.m,
+        vertical: IeumSpace.xs + 2,
+      ),
+      decoration: BoxDecoration(
+        color: IeumColors.terracotta.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(IeumRadius.s),
+        border: Border.all(color: IeumColors.terracotta),
+      ),
+      child: Text(
+        message,
+        style: textTheme.bodySmall?.copyWith(
+          color: IeumColors.terracottaDark,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     );
   }
 
@@ -315,6 +482,20 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                   style: textTheme.bodySmall?.copyWith(color: IeumColors.gold),
                 ),
               ],
+            ),
+          ),
+          PressableBlock(
+            onTap: () => _openSandboxSheet(l10n, textTheme),
+            backgroundColor: IeumColors.indigoLeft,
+            borderColor: IeumColors.indigoTop,
+            borderRadius: IeumRadius.s,
+            shadowDepth: 2,
+            padding: const EdgeInsets.all(IeumSpace.s),
+            semanticLabel: l10n.tutorSandboxTitle,
+            child: const Icon(
+              Icons.tune_rounded,
+              color: IeumColors.gold,
+              size: 22,
             ),
           ),
         ],

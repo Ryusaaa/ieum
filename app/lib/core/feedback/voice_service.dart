@@ -1,11 +1,24 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/feedback/korean_speech_normalizer.dart';
 import 'package:speech_to_text/speech_to_text.dart';
+
+class TtsDiagnostics {
+  const TtsDiagnostics({
+    this.koreanAvailable = true,
+    this.activeVoiceName = '',
+    this.lastSpokenText = '',
+  });
+
+  final bool koreanAvailable;
+  final String activeVoiceName;
+  final String lastSpokenText;
+}
 
 abstract interface class VoiceOverService {
   Future<void> speakKorean(String text, {double rate = 1.0});
@@ -15,11 +28,13 @@ abstract interface class VoiceOverService {
 class TtsVoiceOverService implements VoiceOverService {
   TtsVoiceOverService() : _tts = FlutterTts();
 
-  static const double _baselineRate = 0.5;
-  static const double _minRate = 0.3;
-  static const double _maxRate = 0.95;
+  static const double _baselineRate = 0.48;
+  static const double _minRate = 0.28;
+  static const double _maxRate = 0.9;
 
   final FlutterTts _tts;
+  final ValueNotifier<TtsDiagnostics> diagnostics =
+      ValueNotifier<TtsDiagnostics>(const TtsDiagnostics());
   bool _configured = false;
   Future<void>? _configuring;
 
@@ -34,11 +49,17 @@ class TtsVoiceOverService implements VoiceOverService {
 
   Future<void> _configureInternal() async {
     try {
+      final avail = await _tts.isLanguageAvailable('ko-KR');
+      final isKoreanAvailable = avail == true || avail == 1;
       await _tts.setLanguage('ko-KR');
-      await _selectKoreanVoice();
+      final voiceName = await _selectLocalKoreanVoice();
       await _tts.setPitch(1.0);
       await _tts.setVolume(1.0);
-      await _tts.awaitSpeakCompletion(true);
+      await _tts.awaitSpeakCompletion(false);
+      diagnostics.value = TtsDiagnostics(
+        koreanAvailable: isKoreanAvailable,
+        activeVoiceName: voiceName,
+      );
       _configured = true;
     } on MissingPluginException {
       _configured = true;
@@ -49,29 +70,47 @@ class TtsVoiceOverService implements VoiceOverService {
     }
   }
 
-  Future<void> _selectKoreanVoice() async {
+  Future<String> _selectLocalKoreanVoice() async {
     final rawVoices = await _tts.getVoices;
     if (rawVoices is! List) {
-      return;
+      return '';
     }
-    Map<String, String>? best;
+    Map<String, String>? chosen;
+    var bestScore = -1;
     for (final entry in rawVoices) {
       if (entry is! Map) {
         continue;
       }
-      final locale = (entry['locale'] ?? '').toString().toLowerCase();
+      final rawLocale = (entry['locale'] ?? '').toString();
+      final locale = rawLocale.toLowerCase();
       final name = (entry['name'] ?? '').toString();
       if (!locale.startsWith('ko') || name.isEmpty) {
         continue;
       }
-      best = {'name': name, 'locale': (entry['locale'] ?? 'ko-KR').toString()};
+      var score = 1;
       if (locale == 'ko-kr' || locale == 'ko_kr') {
-        break;
+        score += 3;
+      }
+      final lowerName = name.toLowerCase();
+      final netRequired = entry['network_required'] == true ||
+          entry['isNetworkConnectionRequired'] == true ||
+          lowerName.contains('network');
+      if (!netRequired) {
+        score += 5;
+      }
+      if (lowerName.contains('-local') || lowerName.contains('smtg')) {
+        score += 2;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        chosen = {'name': name, 'locale': rawLocale};
       }
     }
-    if (best != null) {
-      await _tts.setVoice(best);
+    if (chosen != null) {
+      await _tts.setVoice(chosen);
+      return chosen['name'] ?? '';
     }
+    return '';
   }
 
   @override
@@ -87,8 +126,14 @@ class TtsVoiceOverService implements VoiceOverService {
     await _ensureConfigured();
     try {
       await _tts.stop();
+      await _tts.setLanguage('ko-KR');
       await _tts
           .setSpeechRate((_baselineRate * rate).clamp(_minRate, _maxRate));
+      diagnostics.value = TtsDiagnostics(
+        koreanAvailable: diagnostics.value.koreanAvailable,
+        activeVoiceName: diagnostics.value.activeVoiceName,
+        lastSpokenText: spoken,
+      );
       await _tts.speak(spoken);
     } on MissingPluginException {
       return;

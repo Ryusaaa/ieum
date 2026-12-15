@@ -26,8 +26,56 @@ class TutorMessage {
   final bool isLive;
 }
 
+class TutorSandboxSettings {
+  const TutorSandboxSettings({
+    this.focusSkill = 'general',
+    this.teachingStyle = 'gentle',
+    this.correctionLevel = 'detailed',
+    this.customPrompt = '',
+    this.useSandboxMock = false,
+  });
+
+  final String focusSkill;
+  final String teachingStyle;
+  final String correctionLevel;
+  final String customPrompt;
+  final bool useSandboxMock;
+
+  TutorSandboxSettings copyWith({
+    String? focusSkill,
+    String? teachingStyle,
+    String? correctionLevel,
+    String? customPrompt,
+    bool? useSandboxMock,
+  }) {
+    return TutorSandboxSettings(
+      focusSkill: focusSkill ?? this.focusSkill,
+      teachingStyle: teachingStyle ?? this.teachingStyle,
+      correctionLevel: correctionLevel ?? this.correctionLevel,
+      customPrompt: customPrompt ?? this.customPrompt,
+      useSandboxMock: useSandboxMock ?? this.useSandboxMock,
+    );
+  }
+
+  TutorSandboxDto toDto(int targetLevel) {
+    return TutorSandboxDto(
+      targetLevel: targetLevel,
+      focusSkill: focusSkill,
+      teachingStyle: teachingStyle,
+      correctionLevel: correctionLevel,
+      customPrompt: customPrompt,
+      useSandboxMock: useSandboxMock,
+    );
+  }
+}
+
 abstract interface class TutorClient {
-  Stream<String> streamReply(String prompt, PreferredLanguage language);
+  Stream<String> streamReply(
+    String prompt,
+    PreferredLanguage language,
+    TutorSandboxSettings sandbox,
+    int targetLevel,
+  );
 }
 
 class SmartOfflineTutorClient implements TutorClient {
@@ -40,8 +88,10 @@ class SmartOfflineTutorClient implements TutorClient {
   Stream<String> streamReply(
     String prompt,
     PreferredLanguage language,
+    TutorSandboxSettings sandbox,
+    int targetLevel,
   ) async* {
-    final full = _composeReply(prompt, language);
+    final full = _composeReply(prompt, language, sandbox, targetLevel);
     final chunkSize = (full.length / _chunkCount).ceil().clamp(1, full.length);
     for (var start = 0; start < full.length; start += chunkSize) {
       final end = (start + chunkSize).clamp(0, full.length);
@@ -50,20 +100,29 @@ class SmartOfflineTutorClient implements TutorClient {
     }
   }
 
-  String _composeReply(String prompt, PreferredLanguage language) {
+  String _composeReply(
+    String prompt,
+    PreferredLanguage language,
+    TutorSandboxSettings sandbox,
+    int targetLevel,
+  ) {
     final lower = prompt.toLowerCase();
     final hangulSnippet = KoreanSpeechNormalizer.extractKoreanPreview(prompt);
+    final sandboxPrefix =
+        'TOPIK $targetLevel • ${sandbox.focusSkill}/${sandbox.teachingStyle}';
+    final customSuffix =
+        sandbox.customPrompt.trim().isEmpty ? '' : ' (${sandbox.customPrompt})';
 
     if (lower.contains('topik') || lower.contains('예문')) {
       return switch (language) {
         PreferredLanguage.id => '안녕하세요! 저는 매일 도서관에서 한국어를 공부합니다.\n'
             'Arti: Halo! Saya setiap hari belajar bahasa Korea di perpustakaan.\n'
-            'Feedback: Perhatikan partikel 장소 "에서" (di tempat aktivitas) dan akhiran sopan "-ㅂ니다".',
+            'Feedback: [$sandboxPrefix$customSuffix] Perhatikan partikel 장소 "에서" dan akhiran sopan "-ㅂ니다".',
         PreferredLanguage.en => '안녕하세요! 저는 매일 도서관에서 한국어를 공부합니다.\n'
             'Meaning: Hello! I study Korean at the library every day.\n'
-            'Feedback: Notice the action-location particle "에서" and formal ending "-ㅂ니다".',
+            'Feedback: [$sandboxPrefix$customSuffix] Notice location particle "에서" and formal ending "-ㅂ니다".',
         PreferredLanguage.ko => '안녕하세요! 저는 매일 도서관에서 한국어를 공부합니다.\n'
-            '피드백: 동작이 일어나는 장소에는 "에서"를 쓰고, 격식체 어미 "-ㅂ니다"를 확인해 보세요.',
+            '피드백: [$sandboxPrefix$customSuffix] 동작 장소에는 "에서"를 쓰고 격식체 "-ㅂ니다"를 확인하세요.',
       };
     }
 
@@ -72,11 +131,11 @@ class SmartOfflineTutorClient implements TutorClient {
         lower.contains('천천히')) {
       return switch (language) {
         PreferredLanguage.id => '천천히 같이 연습해요. 안-녕-하-세-요.\n'
-            'Feedback: Tekan tombol 0.75× Pelan di bawah untuk mendengar jeda tiap suku kata.',
+            'Feedback: [$sandboxPrefix] Tekan tombol 0.75× Pelan untuk mendengar jeda tiap suku kata.',
         PreferredLanguage.en => '천천히 같이 연습해요. 안-녕-하-세-요.\n'
-            'Feedback: Tap 0.75× Slow below to hear each syllable clearly.',
+            'Feedback: [$sandboxPrefix] Tap 0.75× Slow below to hear each syllable clearly.',
         PreferredLanguage.ko => '천천히 같이 연습해요. 안-녕-하-세-요.\n'
-            '피드백: 아래 0.75× 버튼을 눌러 음절별 발음을 천천히 들어 보세요.',
+            '피드백: [$sandboxPrefix] 아래 0.75× 버튼으로 음절별 발음을 천천히 들어 보세요.',
       };
     }
 
@@ -88,12 +147,12 @@ class SmartOfflineTutorClient implements TutorClient {
       return switch (language) {
         PreferredLanguage.id =>
           '$target — Ucapkan dengan intonasi lembut di suku kata terakhir.\n'
-              'Feedback: Tekan "Cek Ucap" di kartu pesan ini lalu ucapkan "$target" ke mikrofon untuk melihat skor per suku kata.',
+              'Feedback: [$sandboxPrefix] Tekan "Cek Ucap" dan ucapkan "$target" ke mikrofon untuk skor per suku kata.',
         PreferredLanguage.en =>
           '$target — Keep a steady vowel length on the final syllable.\n'
-              'Feedback: Tap "Speak Check" below and read "$target" aloud for a syllable-by-syllable score.',
+              'Feedback: [$sandboxPrefix] Tap "Speak Check" and read "$target" aloud for a syllable score.',
         PreferredLanguage.ko => '$target — 마지막 음절 모음을 분명하고 부드럽게 발음해 보세요.\n'
-            '피드백: 아래 "발음 확인" 버튼을 눌러 직접 말하면 음절별 정확도를 바로 확인할 수 있습니다.',
+            '피드백: [$sandboxPrefix] "발음 확인" 버튼으로 직접 말하면 음절별 정확도를 확인할 수 있습니다.',
       };
     }
 
@@ -101,22 +160,22 @@ class SmartOfflineTutorClient implements TutorClient {
       return switch (language) {
         PreferredLanguage.id =>
           '안녕하세요! "$hangulSnippet" frasa yang bagus untuk dilatih.\n'
-              'Feedback: Dengarkan Voice Over ko-KR di bawah, lalu coba buat kalimat dengan "$hangulSnippet + 예요/입니다".',
+              'Feedback: [$sandboxPrefix$customSuffix] Dengarkan Voice Over ko-KR di bawah dan coba buat kalimat dengan "$hangulSnippet + 예요/입니다".',
         PreferredLanguage.en =>
           '안녕하세요! "$hangulSnippet" is a great Korean phrase to practice.\n'
-              'Feedback: Play the ko-KR voice below and try combining "$hangulSnippet" with "-예요 / -입니다".',
+              'Feedback: [$sandboxPrefix$customSuffix] Play the ko-KR voice below and combine "$hangulSnippet" with "-예요 / -입니다".',
         PreferredLanguage.ko => '안녕하세요! "$hangulSnippet" 표현을 아주 잘 선택하셨어요.\n'
-            '피드백: 아래 음성으로 억양을 확인하고 "-예요 / -입니다" 문형으로 문장을 만들어 보세요.',
+            '피드백: [$sandboxPrefix$customSuffix] 음성으로 억양을 확인하고 "-예요 / -입니다"로 문장을 만들어 보세요.',
       };
     }
 
     return switch (language) {
       PreferredLanguage.id => '안녕하세요! 오늘도 한국어 공부를 이어가 볼까요?\n'
-          'Feedback: Ketik kata Hangul atau tekan contoh TOPIK I untuk mendapatkan koreksi tata bahasa dan pelafalan langsung.',
+          'Feedback: [$sandboxPrefix$customSuffix] Ketik kata Hangul atau pilih contoh TOPIK I untuk koreksi langsung.',
       PreferredLanguage.en => '안녕하세요! Ready to practice Korean together today?\n'
-          'Feedback: Enter a Korean phrase or pick a TOPIK I prompt for instant grammar and pronunciation feedback.',
+          'Feedback: [$sandboxPrefix$customSuffix] Enter a Korean phrase or pick a TOPIK I prompt for instant feedback.',
       PreferredLanguage.ko => '안녕하세요! 오늘도 함께 한국어를 연습해 볼까요?\n'
-          '피드백: 한국어 문장이나 TOPIK I 예문을 선택하면 바로 문법·발음 피드백을 드립니다.',
+          '피드백: [$sandboxPrefix$customSuffix] 한국어 문장이나 TOPIK I 예문을 입력하면 바로 피드백을 드립니다.',
     };
   }
 }
@@ -132,6 +191,8 @@ class TutorState {
     this.canRetry = false,
     this.lastPrompt,
     this.statusNotice,
+    this.sandbox = const TutorSandboxSettings(),
+    this.savingSandbox = false,
   });
 
   final List<TutorMessage> messages;
@@ -143,6 +204,8 @@ class TutorState {
   final bool canRetry;
   final String? lastPrompt;
   final String? statusNotice;
+  final TutorSandboxSettings sandbox;
+  final bool savingSandbox;
 
   TutorState copyWith({
     List<TutorMessage>? messages,
@@ -155,6 +218,8 @@ class TutorState {
     String? lastPrompt,
     String? statusNotice,
     bool clearNotice = false,
+    TutorSandboxSettings? sandbox,
+    bool? savingSandbox,
   }) {
     return TutorState(
       messages: messages ?? this.messages,
@@ -166,6 +231,8 @@ class TutorState {
       canRetry: canRetry ?? this.canRetry,
       lastPrompt: lastPrompt ?? this.lastPrompt,
       statusNotice: clearNotice ? null : (statusNotice ?? this.statusNotice),
+      sandbox: sandbox ?? this.sandbox,
+      savingSandbox: savingSandbox ?? this.savingSandbox,
     );
   }
 }
@@ -213,6 +280,27 @@ class TutorController extends Notifier<TutorState> {
       statusNotice: notice,
       clearNotice: notice == null,
     );
+  }
+
+  Future<void> saveSandbox(TutorSandboxSettings next) async {
+    state = state.copyWith(sandbox: next, savingSandbox: true);
+    final auth = ref.read(authProvider);
+    final level = ref.read(profileProvider).targetTopikLevel;
+    if (!auth.isOfflineMode && auth.accessToken.isNotEmpty) {
+      try {
+        await ref.read(ieumApiClientProvider).saveTutorSandbox(
+              accessToken: auth.accessToken,
+              config: next.toDto(level),
+            );
+      } catch (err) {
+        state = state.copyWith(
+          savingSandbox: false,
+          statusNotice: err.toString(),
+        );
+        return;
+      }
+    }
+    state = state.copyWith(savingSandbox: false, clearNotice: true);
   }
 
   void recordPronunciationFeedback({
@@ -271,7 +359,7 @@ class TutorController extends Notifier<TutorState> {
       return;
     }
     final history = _recentHistory();
-    state = TutorState(
+    state = state.copyWith(
       messages: [
         ...state.messages,
         TutorMessage(isUser: true, text: trimmed),
@@ -279,9 +367,9 @@ class TutorController extends Notifier<TutorState> {
       ],
       isStreaming: true,
       isListening: false,
-      isLiveMode: state.isLiveMode,
       characterState: IeumCharacterState.think,
       lastPrompt: trimmed,
+      clearNotice: true,
     );
 
     await _consumeStream(trimmed, history);
@@ -319,7 +407,8 @@ class TutorController extends Notifier<TutorState> {
     List<Map<String, String>> history,
   ) async {
     final auth = ref.read(authProvider);
-    final lang = ref.read(profileProvider).preferredLanguage;
+    final profile = ref.read(profileProvider);
+    final lang = profile.preferredLanguage;
     final useRemote = !auth.isOfflineMode && auth.accessToken.isNotEmpty;
     final Stream<String> stream = useRemote
         ? ref.read(ieumApiClientProvider).streamTutor(
@@ -327,8 +416,14 @@ class TutorController extends Notifier<TutorState> {
               prompt: prompt,
               languageCode: lang.code,
               history: history,
+              sandbox: state.sandbox.toDto(profile.targetTopikLevel),
             )
-        : _fallbackClient.streamReply(prompt, lang);
+        : _fallbackClient.streamReply(
+            prompt,
+            lang,
+            state.sandbox,
+            profile.targetTopikLevel,
+          );
 
     final buffer = StringBuffer();
     try {
@@ -362,7 +457,12 @@ class TutorController extends Notifier<TutorState> {
       IeumFeedback.play(FeedbackType.error);
       if (buffer.isEmpty) {
         final fallbackBuf = StringBuffer();
-        await for (final tok in _fallbackClient.streamReply(prompt, lang)) {
+        await for (final tok in _fallbackClient.streamReply(
+          prompt,
+          lang,
+          state.sandbox,
+          profile.targetTopikLevel,
+        )) {
           fallbackBuf.write(tok);
         }
         final parsed = _splitFeedback(fallbackBuf.toString());
@@ -404,7 +504,7 @@ class TutorController extends Notifier<TutorState> {
     final fb = raw.substring(match.end).trim();
     return (
       main: main.isEmpty ? raw.trim() : main,
-      feedback: fb.isEmpty ? null : fb
+      feedback: fb.isEmpty ? null : fb,
     );
   }
 }

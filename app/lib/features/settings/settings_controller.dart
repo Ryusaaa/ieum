@@ -37,7 +37,6 @@ class SettingsController extends Notifier<AppSettingsState> {
   static const String _sfxKey = 'ieum.settings.sfx';
   static const String _hapticsKey = 'ieum.settings.haptics';
   static const String _voiceKey = 'ieum.settings.voice_over';
-  static const String _motionKey = 'ieum.settings.reduce_motion';
 
   @override
   AppSettingsState build() {
@@ -57,7 +56,7 @@ class SettingsController extends Notifier<AppSettingsState> {
         sfxEnabled: prefs.getBool(_sfxKey) ?? state.sfxEnabled,
         hapticsEnabled: prefs.getBool(_hapticsKey) ?? state.hapticsEnabled,
         voiceOverEnabled: prefs.getBool(_voiceKey) ?? state.voiceOverEnabled,
-        reduceMotion: prefs.getBool(_motionKey) ?? state.reduceMotion,
+        reduceMotion: true,
       );
       state = next;
       _syncFeedbackService(next);
@@ -88,12 +87,6 @@ class SettingsController extends Notifier<AppSettingsState> {
     state = state.copyWith(voiceOverEnabled: enabled);
     IeumFeedback.play(enabled ? FeedbackType.toggle : FeedbackType.toggleOff);
     unawaited(_saveBool(_voiceKey, enabled));
-  }
-
-  void setReduceMotion(bool enabled) {
-    state = state.copyWith(reduceMotion: enabled);
-    IeumFeedback.play(enabled ? FeedbackType.toggle : FeedbackType.toggleOff);
-    unawaited(_saveBool(_motionKey, enabled));
   }
 
   void _syncFeedbackService(AppSettingsState current) {

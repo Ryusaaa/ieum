@@ -16,6 +16,7 @@ import 'package:ieum_app/features/auth/auth_controller.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_avatar.dart';
 import 'package:ieum_app/features/avatar/voxel_avatar_builder.dart';
+import 'package:ieum_app/features/social/social_controller.dart';
 import 'package:ieum_app/models/profile_models.dart';
 import 'package:ieum_app/routing/app_router.dart';
 import 'package:ieum_app/state/session_controller.dart';
@@ -82,7 +83,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
             else if (_tab == _ProfileTab.stats)
               _buildStatsTab(profile, deck, l10n, textTheme)
             else
-              _buildSocialTab(l10n, textTheme),
+              _buildSocialTab(profile, l10n, textTheme),
           ],
         ),
       ),
@@ -156,6 +157,14 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
             style: textTheme.bodyMedium?.copyWith(
               color: IeumColors.gold,
               fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            l10n.usernameTag(profile.effectiveUsername),
+            style: textTheme.bodySmall?.copyWith(
+              color: IeumColors.cream,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
@@ -334,7 +343,12 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
     );
   }
 
-  Widget _buildSocialTab(IeumL10n l10n, TextTheme textTheme) {
+  Widget _buildSocialTab(
+    UserProfile profile,
+    IeumL10n l10n,
+    TextTheme textTheme,
+  ) {
+    final social = ref.watch(socialProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -352,8 +366,17 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(l10n.friendsCountLabel, style: textTheme.titleMedium),
-                    Text(l10n.feedCountLabel, style: textTheme.bodySmall),
+                    Text(
+                      l10n.usernameTag(profile.effectiveUsername),
+                      style: textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: IeumColors.indigoDeep,
+                      ),
+                    ),
+                    Text(
+                      '${social.friends.length} ${l10n.friendListTitle} • ${social.posts.length} Feeds',
+                      style: textTheme.bodySmall,
+                    ),
                   ],
                 ),
               ),
@@ -361,28 +384,32 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
           ),
         ),
         const SizedBox(height: IeumSpace.s),
-        PressableBlock(
-          padding: const EdgeInsets.all(IeumSpace.m),
-          child: Row(
-            children: [
-              Image.asset(
-                AssetCatalog.resolve('world.learning_objects.progress_trophy'),
-                width: 44,
-                height: 44,
-              ),
-              const SizedBox(width: IeumSpace.m),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(l10n.stage1Title, style: textTheme.bodyMedium),
-                    Text(l10n.statusDone(100), style: textTheme.bodySmall),
-                  ],
-                ),
-              ),
-            ],
-          ),
+        VoxelButton(
+          label: l10n.openFeedsCta,
+          variant: VoxelButtonVariant.primary,
+          expand: true,
+          onTap: () => context.push(IeumRoutes.socialFeeds),
         ),
+        const SizedBox(height: IeumSpace.s),
+        for (final post in social.posts.take(2)) ...[
+          PressableBlock(
+            padding: const EdgeInsets.all(IeumSpace.m),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${post.displayName} (@${post.username})',
+                  style: textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(post.body, style: textTheme.bodySmall),
+              ],
+            ),
+          ),
+          const SizedBox(height: IeumSpace.xs),
+        ],
       ],
     );
   }

@@ -142,7 +142,21 @@ void main() {
     expect(find.byType(LinearProgressIndicator), findsAtLeastNWidgets(1));
   });
 
-  testWidgets('Target TOPIK Apply shows loading refresh and resets questions',
+  testWidgets(
+      'Settings hides Reduce Motion toggle since it is always applied directly',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const ProviderScope(child: IeumApp()));
+    await tester.ensureVisible(find.text('Lanjut Mode Offline'));
+    await tester.tap(find.text('Lanjut Mode Offline'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.bySemanticsLabel('Pengaturan Aplikasi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kurangi Gerakan (Reduce Motion)'), findsNothing);
+  });
+
+  testWidgets(
+      'Target TOPIK Apply refreshes and Exam focuses 1 question per page',
       (WidgetTester tester) async {
     await tester.pumpWidget(const ProviderScope(child: IeumApp()));
     await tester.ensureVisible(find.text('Lanjut Mode Offline'));
@@ -151,20 +165,33 @@ void main() {
 
     await tester.tap(find.text('TOPIK'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('공부합니다'), 200);
-    await tester.tap(find.text('공부합니다'));
+
+    await tester.tap(find.text('Reading (읽기)'));
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(find.text('4'), -200);
     await tester.tap(find.text('4'));
     await tester.pump();
-
     await tester.tap(find.text('Terapkan Target & Reset Soal'));
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.byType(CircularProgressIndicator), findsAtLeastNWidgets(1));
 
     await tester.pumpAndSettle();
     expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(find.textContaining('연습하는'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Mulai Ujian Fokus (1 Soal/Halaman)'),
+      200,
+    );
+    await tester.drag(find.byType(ListView).first, const Offset(0, -160));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mulai Ujian Fokus (1 Soal/Halaman)'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Soal 1 /'), findsOneWidget);
+    expect(find.text('Soal Berikutnya'), findsOneWidget);
+
+    await tester.tap(find.text('Soal Berikutnya'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Soal 2 /'), findsOneWidget);
   });
 }

@@ -31,6 +31,108 @@ class AuthResultDto {
   final UserProfile profile;
 }
 
+class TutorSandboxDto {
+  const TutorSandboxDto({
+    required this.targetLevel,
+    required this.focusSkill,
+    required this.teachingStyle,
+    required this.correctionLevel,
+    required this.customPrompt,
+    required this.useSandboxMock,
+  });
+
+  final int targetLevel;
+  final String focusSkill;
+  final String teachingStyle;
+  final String correctionLevel;
+  final String customPrompt;
+  final bool useSandboxMock;
+
+  Map<String, dynamic> toJson() {
+    return {
+      'target_level': targetLevel,
+      'focus_skill': focusSkill,
+      'teaching_style': teachingStyle,
+      'correction_level': correctionLevel,
+      'custom_prompt': customPrompt,
+      'use_sandbox_mock': useSandboxMock,
+    };
+  }
+
+  factory TutorSandboxDto.fromJson(Map<String, dynamic> json) {
+    return TutorSandboxDto(
+      targetLevel: json['target_level'] as int? ?? 1,
+      focusSkill: json['focus_skill'] as String? ?? 'general',
+      teachingStyle: json['teaching_style'] as String? ?? 'gentle',
+      correctionLevel: json['correction_level'] as String? ?? 'detailed',
+      customPrompt: json['custom_prompt'] as String? ?? '',
+      useSandboxMock: json['use_sandbox_mock'] as bool? ?? false,
+    );
+  }
+}
+
+class FriendDto {
+  const FriendDto({
+    required this.userId,
+    required this.username,
+    required this.displayName,
+    required this.level,
+    required this.streakDays,
+    required this.status,
+  });
+
+  final String userId;
+  final String username;
+  final String displayName;
+  final int level;
+  final int streakDays;
+  final String status;
+
+  factory FriendDto.fromJson(Map<String, dynamic> json) {
+    return FriendDto(
+      userId: json['user_id'] as String? ?? '',
+      username: json['username'] as String? ?? '',
+      displayName: json['display_name'] as String? ?? '',
+      level: json['level'] as int? ?? 1,
+      streakDays: json['streak_days'] as int? ?? 0,
+      status: json['status'] as String? ?? 'accepted',
+    );
+  }
+}
+
+class FeedPostDto {
+  const FeedPostDto({
+    required this.id,
+    required this.authorId,
+    required this.username,
+    required this.displayName,
+    required this.postType,
+    required this.body,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String authorId;
+  final String username;
+  final String displayName;
+  final String postType;
+  final String body;
+  final DateTime createdAt;
+
+  factory FeedPostDto.fromJson(Map<String, dynamic> json) {
+    return FeedPostDto(
+      id: json['id'] as String? ?? '',
+      authorId: json['author_id'] as String? ?? '',
+      username: json['username'] as String? ?? '',
+      displayName: json['display_name'] as String? ?? '',
+      postType: json['post_type'] as String? ?? 'note',
+      body: json['body'] as String? ?? '',
+      createdAt: DateTime.tryParse(json['created_at'] as String? ?? '') ??
+          DateTime.now().toUtc(),
+    );
+  }
+}
+
 class ApiException implements Exception {
   const ApiException(this.statusCode, this.message);
 
@@ -62,11 +164,32 @@ abstract interface class IeumApiClient {
     required UserProfile profile,
   });
 
+  Future<TutorSandboxDto> saveTutorSandbox({
+    required String accessToken,
+    required TutorSandboxDto config,
+  });
+
   Stream<String> streamTutor({
     required String accessToken,
     required String prompt,
     required String languageCode,
     List<Map<String, String>> history = const [],
+    TutorSandboxDto? sandbox,
+  });
+
+  Future<List<FriendDto>> listFriends(String accessToken);
+
+  Future<FriendDto> addFriend({
+    required String accessToken,
+    required String username,
+  });
+
+  Future<List<FeedPostDto>> listFeeds(String accessToken);
+
+  Future<FeedPostDto> createFeedPost({
+    required String accessToken,
+    required String postType,
+    required String body,
   });
 }
 
@@ -172,13 +295,42 @@ class HttpIeumApiClient implements IeumApiClient {
   }
 
   @override
+  Future<TutorSandboxDto> saveTutorSandbox({
+    required String accessToken,
+    required TutorSandboxDto config,
+  }) async {
+    final res = await _client
+        .put(
+          Uri.parse('$baseUrl/v1/tutor/sandbox'),
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $accessToken',
+          },
+          body: jsonEncode(config.toJson()),
+        )
+        .timeout(const Duration(seconds: 8));
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw ApiException(
+        res.statusCode,
+        body['error'] as String? ?? 'Failed to save tutor sandbox',
+      );
+    }
+    return TutorSandboxDto.fromJson(body);
+  }
+
+  @override
   Stream<String> streamTutor({
     required String accessToken,
     required String prompt,
     required String languageCode,
     List<Map<String, String>> history = const [],
+    TutorSandboxDto? sandbox,
   }) async* {
-    final request = http.Request('POST', Uri.parse('$baseUrl/v1/tutor/stream'))
+    final endpoint = (sandbox?.useSandboxMock ?? false)
+        ? '$baseUrl/v1/tutor/sandbox/preview'
+        : '$baseUrl/v1/tutor/stream';
+    final request = http.Request('POST', Uri.parse(endpoint))
       ..headers['Content-Type'] = 'application/json'
       ..headers['Accept'] = 'text/event-stream'
       ..headers['Authorization'] = 'Bearer $accessToken'
@@ -186,6 +338,7 @@ class HttpIeumApiClient implements IeumApiClient {
         'prompt': prompt,
         'language': languageCode,
         if (history.isNotEmpty) 'history': history,
+        if (sandbox != null) 'sandbox': sandbox.toJson(),
       });
     final response =
         await _client.send(request).timeout(const Duration(seconds: 15));
@@ -214,6 +367,95 @@ class HttpIeumApiClient implements IeumApiClient {
         yield tok;
       }
     }
+  }
+
+  @override
+  Future<List<FriendDto>> listFriends(String accessToken) async {
+    final res = await _client.get(
+      Uri.parse('$baseUrl/v1/social/friends'),
+      headers: {'Authorization': 'Bearer $accessToken'},
+    ).timeout(const Duration(seconds: 8));
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw ApiException(
+        res.statusCode,
+        body['error'] as String? ?? 'Failed to load friends',
+      );
+    }
+    final rawList = body['friends'] as List<dynamic>? ?? [];
+    return rawList
+        .map((e) => FriendDto.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  @override
+  Future<FriendDto> addFriend({
+    required String accessToken,
+    required String username,
+  }) async {
+    final res = await _client
+        .post(
+          Uri.parse('$baseUrl/v1/social/friends'),
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $accessToken',
+          },
+          body: jsonEncode({'username': username}),
+        )
+        .timeout(const Duration(seconds: 8));
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw ApiException(
+        res.statusCode,
+        body['error'] as String? ?? 'Failed to add friend',
+      );
+    }
+    return FriendDto.fromJson(body);
+  }
+
+  @override
+  Future<List<FeedPostDto>> listFeeds(String accessToken) async {
+    final res = await _client.get(
+      Uri.parse('$baseUrl/v1/social/feeds'),
+      headers: {'Authorization': 'Bearer $accessToken'},
+    ).timeout(const Duration(seconds: 8));
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw ApiException(
+        res.statusCode,
+        body['error'] as String? ?? 'Failed to load feeds',
+      );
+    }
+    final rawList = body['posts'] as List<dynamic>? ?? [];
+    return rawList
+        .map((e) => FeedPostDto.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  @override
+  Future<FeedPostDto> createFeedPost({
+    required String accessToken,
+    required String postType,
+    required String body,
+  }) async {
+    final res = await _client
+        .post(
+          Uri.parse('$baseUrl/v1/social/feeds'),
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $accessToken',
+          },
+          body: jsonEncode({'post_type': postType, 'body': body}),
+        )
+        .timeout(const Duration(seconds: 8));
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw ApiException(
+        res.statusCode,
+        decoded['error'] as String? ?? 'Failed to create post',
+      );
+    }
+    return FeedPostDto.fromJson(decoded);
   }
 
   AuthResultDto _decodeAuthResponse(http.Response res) {
