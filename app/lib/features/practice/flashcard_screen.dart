@@ -1,0 +1,505 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:ieum_app/assets/asset_catalog.dart';
+import 'package:ieum_app/core/feedback/feedback_service.dart';
+import 'package:ieum_app/core/feedback/voice_service.dart';
+import 'package:ieum_app/core/l10n/ieum_l10n.dart';
+import 'package:ieum_app/core/motion/ieum_motion.dart';
+import 'package:ieum_app/core/motion/motion_scope.dart';
+import 'package:ieum_app/core/theme/ieum_tokens.dart';
+import 'package:ieum_app/core/widgets/block_progress.dart';
+import 'package:ieum_app/core/widgets/ieum_bottom_nav.dart';
+import 'package:ieum_app/core/widgets/pressable_block.dart';
+import 'package:ieum_app/core/widgets/voxel_button.dart';
+import 'package:ieum_app/features/avatar/avatar_state.dart';
+import 'package:ieum_app/features/avatar/voxel_avatar.dart';
+import 'package:ieum_app/features/settings/settings_controller.dart';
+import 'package:ieum_app/models/profile_models.dart';
+import 'package:ieum_app/routing/app_router.dart';
+import 'package:ieum_app/state/session_controller.dart';
+import 'package:ieum_app/state/srs_controller.dart';
+
+class LessonPracticeScreen extends ConsumerStatefulWidget {
+  const LessonPracticeScreen({super.key});
+
+  @override
+  ConsumerState<LessonPracticeScreen> createState() =>
+      _LessonPracticeScreenState();
+}
+
+class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
+    with SingleTickerProviderStateMixin {
+  bool _flashcardMode = true;
+  bool _revealed = false;
+  bool _slowVoice = false;
+  int? _selectedOption;
+  bool? _answerCorrect;
+  IeumCharacterState _avatarState = IeumCharacterState.idle;
+  late final AnimationController _shakeController;
+
+  static const List<String> _distractorsId = [
+    'Sekolah',
+    'Perpustakaan',
+    'Guru',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _shakeController = AnimationController(
+      vsync: this,
+      duration: IeumMotion.wrongShake,
+    );
+  }
+
+  @override
+  void dispose() {
+    _shakeController.dispose();
+    super.dispose();
+  }
+
+  void _speakCard(String hangul) {
+    if (!ref.read(settingsProvider).voiceOverEnabled) {
+      return;
+    }
+    ref
+        .read(voiceOverProvider)
+        .speakKorean(hangul, rate: _slowVoice ? 0.75 : 1.0);
+  }
+
+  void _toggleReveal() {
+    IeumFeedback.play(FeedbackType.cardFlip);
+    setState(() => _revealed = !_revealed);
+  }
+
+  void _gradeCard(String cardId, int grade) {
+    final isGood = grade >= 3;
+    IeumFeedback.play(isGood ? FeedbackType.correct : FeedbackType.wrong);
+    ref.read(srsProvider.notifier).reviewCard(cardId, grade);
+    if (isGood) {
+      ref.read(profileProvider.notifier).addExp(10);
+    }
+    setState(() {
+      _revealed = false;
+      _selectedOption = null;
+      _answerCorrect = null;
+      _avatarState =
+          isGood ? IeumCharacterState.cheer : IeumCharacterState.sadSoft;
+    });
+  }
+
+  void _selectQuizOption(int index, int correctIndex) {
+    if (_answerCorrect == true) {
+      return;
+    }
+    final isCorrect = index == correctIndex;
+    setState(() {
+      _selectedOption = index;
+      _answerCorrect = isCorrect;
+      _avatarState =
+          isCorrect ? IeumCharacterState.cheer : IeumCharacterState.sadSoft;
+    });
+    if (isCorrect) {
+      IeumFeedback.play(FeedbackType.correct);
+      ref.read(profileProvider.notifier).addExp(10);
+    } else {
+      IeumFeedback.play(FeedbackType.wrong);
+      if (!MotionScope.of(context).reduceMotion) {
+        _shakeController.forward(from: 0);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final deck = ref.watch(srsProvider);
+    final profile = ref.watch(profileProvider);
+    final due = deck.dueCards(DateTime.now().toUtc());
+    final l10n = IeumL10n.of(profile.preferredLanguage);
+    final textTheme = Theme.of(context).textTheme;
+    final total = deck.cards.length;
+    final completed = (total - due.length).clamp(0, total);
+    final progressValue = total == 0 ? 1.0 : completed / total;
+
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(IeumSpace.m),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildTopProgress(
+                context: context,
+                profile: profile,
+                completed: completed,
+                total: total,
+                progressValue: progressValue,
+              ),
+              const SizedBox(height: IeumSpace.s),
+              _buildModeSwitcher(l10n),
+              const SizedBox(height: IeumSpace.m),
+              Expanded(
+                child: due.isEmpty
+                    ? _buildCompletedEmpty(deck, l10n, textTheme)
+                    : _buildActiveCardArea(
+                        due: due,
+                        profile: profile,
+                        l10n: l10n,
+                        textTheme: textTheme,
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: IeumBottomNav(currentIndex: 1, l10n: l10n),
+    );
+  }
+
+  Widget _buildTopProgress({
+    required BuildContext context,
+    required UserProfile profile,
+    required int completed,
+    required int total,
+    required double progressValue,
+  }) {
+    return Row(
+      children: [
+        PressableBlock(
+          onTap: () => context.go(IeumRoutes.home),
+          borderRadius: IeumRadius.s,
+          shadowDepth: 2,
+          padding: const EdgeInsets.all(IeumSpace.s),
+          child:
+              const Icon(Icons.close, color: IeumColors.indigoDeep, size: 20),
+        ),
+        const SizedBox(width: IeumSpace.s),
+        Expanded(
+          child: BlockProgress(
+            value: progressValue,
+            totalBlocks: 6,
+            semanticLabel: '$completed / $total',
+          ),
+        ),
+        const SizedBox(width: IeumSpace.s),
+        Text(
+          '$completed/$total',
+          style: const TextStyle(
+            fontWeight: FontWeight.w700,
+            color: IeumColors.indigoDeep,
+          ),
+        ),
+        const SizedBox(width: IeumSpace.xs),
+        VoxelAvatar(
+          config: profile.avatarConfig,
+          size: 44,
+          state: _avatarState,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildModeSwitcher(IeumL10n l10n) {
+    return Row(
+      children: [
+        _modeChip(
+          label: l10n.modeFlashcard,
+          active: _flashcardMode,
+          onTap: () => setState(() => _flashcardMode = true),
+        ),
+        const SizedBox(width: IeumSpace.s),
+        _modeChip(
+          label: l10n.modeQuiz,
+          active: !_flashcardMode,
+          onTap: () => setState(() => _flashcardMode = false),
+        ),
+        const Spacer(),
+        PressableBlock(
+          onTap: () => setState(() => _slowVoice = !_slowVoice),
+          feedbackType: FeedbackType.toggle,
+          backgroundColor:
+              _slowVoice ? IeumColors.indigoDeep : IeumColors.paper,
+          borderColor: _slowVoice ? IeumColors.indigoRight : IeumColors.sand,
+          borderRadius: IeumRadius.pill,
+          shadowDepth: 2,
+          padding: const EdgeInsets.symmetric(
+            horizontal: IeumSpace.m,
+            vertical: IeumSpace.xs + 2,
+          ),
+          child: Text(
+            l10n.slowRate,
+            style: TextStyle(
+              fontSize: IeumTypography.captionSize,
+              fontWeight: FontWeight.w700,
+              color: _slowVoice ? IeumColors.cream : IeumColors.indigoDeep,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _modeChip({
+    required String label,
+    required bool active,
+    required VoidCallback onTap,
+  }) {
+    return PressableBlock(
+      onTap: onTap,
+      feedbackType: FeedbackType.tab,
+      backgroundColor: active ? IeumColors.gold : IeumColors.paper,
+      borderColor: active ? IeumColors.goldDark : IeumColors.sand,
+      borderRadius: IeumRadius.pill,
+      shadowDepth: active ? 2 : 0,
+      padding: const EdgeInsets.symmetric(
+        horizontal: IeumSpace.m,
+        vertical: IeumSpace.xs + 2,
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontSize: IeumTypography.captionSize,
+          fontWeight: FontWeight.w700,
+          color: IeumColors.indigoDeep,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCompletedEmpty(
+    SrsDeckState deck,
+    IeumL10n l10n,
+    TextTheme textTheme,
+  ) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Image.asset(
+            AssetCatalog.resolve('world.learning_objects.srs_flashcard'),
+            width: 88,
+            height: 88,
+          ),
+          const SizedBox(height: IeumSpace.m),
+          Text(l10n.deckDoneTitle, style: textTheme.titleMedium),
+          const SizedBox(height: IeumSpace.xs),
+          Text(
+            l10n.offlineQueueLabel(deck.pendingEvents.length),
+            style: textTheme.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActiveCardArea({
+    required List<VocabCard> due,
+    required UserProfile profile,
+    required IeumL10n l10n,
+    required TextTheme textTheme,
+  }) {
+    final card = due.first;
+    final motion = MotionScope.of(context);
+    final meaning = card.meaningFor(profile.preferredLanguage);
+
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.dueCardsLabel(due.length), style: textTheme.bodySmall),
+          const SizedBox(height: IeumSpace.s),
+          AnimatedBuilder(
+            animation: _shakeController,
+            builder: (context, child) {
+              final dx = motion.reduceMotion
+                  ? 0.0
+                  : math.sin(_shakeController.value * math.pi * 4) * 6.0;
+              return Transform.translate(offset: Offset(dx, 0), child: child);
+            },
+            child: Dismissible(
+              key: ValueKey('swipe-${card.id}'),
+              direction: _flashcardMode
+                  ? DismissDirection.horizontal
+                  : DismissDirection.none,
+              onDismissed: (dir) {
+                final grade = dir == DismissDirection.startToEnd ? 4 : 1;
+                _gradeCard(card.id, grade);
+              },
+              child: PressableBlock(
+                onTap: _flashcardMode ? _toggleReveal : null,
+                padding: const EdgeInsets.all(IeumSpace.l),
+                child: Column(
+                  children: [
+                    Image.asset(
+                      AssetCatalog.resolve(
+                          'world.learning_objects.srs_flashcard'),
+                      width: 68,
+                      height: 68,
+                    ),
+                    const SizedBox(height: IeumSpace.s),
+                    Text(
+                      card.hangul,
+                      style: textTheme.headlineMedium?.copyWith(fontSize: 34),
+                    ),
+                    const SizedBox(height: IeumSpace.xs),
+                    Text(card.romanization, style: textTheme.bodySmall),
+                    if (_revealed) ...[
+                      const SizedBox(height: IeumSpace.m),
+                      Text(
+                        meaning,
+                        style: textTheme.titleMedium?.copyWith(
+                          color: IeumColors.indigoTop,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: IeumSpace.m),
+                    VoxelButton(
+                      label: l10n.playVoiceOver,
+                      variant: VoxelButtonVariant.secondary,
+                      leading: Image.asset(
+                        AssetCatalog.resolve('ui.icon.speaker'),
+                        width: 22,
+                        height: 22,
+                      ),
+                      onTap: () => _speakCard(card.hangul),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: IeumSpace.m),
+          if (_flashcardMode)
+            _buildFlashcardControls(card, l10n)
+          else
+            _buildQuizOptions(card, meaning, l10n, textTheme),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFlashcardControls(VocabCard card, IeumL10n l10n) {
+    if (!_revealed) {
+      return VoxelButton(
+        label: l10n.showMeaning,
+        variant: VoxelButtonVariant.primary,
+        expand: true,
+        onTap: _toggleReveal,
+      );
+    }
+    return Wrap(
+      alignment: WrapAlignment.spaceEvenly,
+      spacing: IeumSpace.s,
+      runSpacing: IeumSpace.s,
+      children: [
+        _gradeButton(card.id, l10n.gradeAgain, 1, VoxelButtonVariant.danger),
+        _gradeButton(card.id, l10n.gradeHard, 3, VoxelButtonVariant.surface),
+        _gradeButton(card.id, l10n.gradeGood, 4, VoxelButtonVariant.primary),
+        _gradeButton(card.id, l10n.gradeEasy, 5, VoxelButtonVariant.success),
+      ],
+    );
+  }
+
+  Widget _gradeButton(
+    String cardId,
+    String label,
+    int grade,
+    VoxelButtonVariant variant,
+  ) {
+    return VoxelButton(
+      label: label,
+      variant: variant,
+      onTap: () => _gradeCard(cardId, grade),
+    );
+  }
+
+  Widget _buildQuizOptions(
+    VocabCard card,
+    String meaning,
+    IeumL10n l10n,
+    TextTheme textTheme,
+  ) {
+    final options = [meaning, ..._distractorsId];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: IeumSpace.s,
+          crossAxisSpacing: IeumSpace.s,
+          childAspectRatio: 2.3,
+          children: List.generate(options.length, (idx) {
+            final selected = _selectedOption == idx;
+            final isRight = selected && _answerCorrect == true;
+            final isWrong = selected && _answerCorrect == false;
+            return PressableBlock(
+              onTap: () => _selectQuizOption(idx, 0),
+              backgroundColor: isRight
+                  ? IeumColors.sage.withValues(alpha: 0.35)
+                  : isWrong
+                      ? IeumColors.terracotta.withValues(alpha: 0.25)
+                      : IeumColors.paper,
+              borderColor: isRight
+                  ? IeumColors.sageDark
+                  : isWrong
+                      ? IeumColors.terracotta
+                      : IeumColors.sand,
+              padding: const EdgeInsets.all(IeumSpace.s),
+              child: Center(
+                child: Text(
+                  options[idx],
+                  textAlign: TextAlign.center,
+                  style: textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: IeumColors.indigoDeep,
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
+        if (_answerCorrect != null) ...[
+          const SizedBox(height: IeumSpace.m),
+          Container(
+            padding: const EdgeInsets.all(IeumSpace.m),
+            decoration: BoxDecoration(
+              color: _answerCorrect!
+                  ? IeumColors.sage.withValues(alpha: 0.28)
+                  : IeumColors.terracotta.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(IeumRadius.m),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  _answerCorrect!
+                      ? '${l10n.correctBanner} +10 EXP'
+                      : l10n.wrongBanner,
+                  style: textTheme.titleMedium?.copyWith(
+                    color: _answerCorrect!
+                        ? IeumColors.sageDark
+                        : IeumColors.terracottaDark,
+                  ),
+                ),
+                if (_answerCorrect!) ...[
+                  const SizedBox(height: IeumSpace.s),
+                  VoxelButton(
+                    label: l10n.nextButton,
+                    variant: VoxelButtonVariant.success,
+                    expand: true,
+                    onTap: () => _gradeCard(card.id, 4),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}

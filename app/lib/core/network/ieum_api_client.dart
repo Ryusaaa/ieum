@@ -1,0 +1,226 @@
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
+import 'package:ieum_app/models/profile_models.dart';
+
+class AuthTokensDto {
+  const AuthTokensDto({
+    required this.accessToken,
+    required this.refreshToken,
+  });
+
+  final String accessToken;
+  final String refreshToken;
+
+  factory AuthTokensDto.fromJson(Map<String, dynamic> json) {
+    return AuthTokensDto(
+      accessToken: json['access_token'] as String? ?? '',
+      refreshToken: json['refresh_token'] as String? ?? '',
+    );
+  }
+}
+
+class AuthResultDto {
+  const AuthResultDto({
+    required this.tokens,
+    required this.profile,
+  });
+
+  final AuthTokensDto tokens;
+  final UserProfile profile;
+}
+
+class ApiException implements Exception {
+  const ApiException(this.statusCode, this.message);
+
+  final int statusCode;
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+abstract interface class IeumApiClient {
+  Future<AuthResultDto> login({
+    required String email,
+    required String password,
+  });
+
+  Future<AuthResultDto> register({
+    required String email,
+    required String password,
+    required String displayName,
+    required int targetTopikLevel,
+    required String preferredLanguage,
+  });
+
+  Future<void> logout(String refreshToken);
+
+  Future<UserProfile> updateProfile({
+    required String accessToken,
+    required UserProfile profile,
+  });
+
+  Stream<String> streamTutor({
+    required String accessToken,
+    required String prompt,
+    required String languageCode,
+  });
+}
+
+class HttpIeumApiClient implements IeumApiClient {
+  HttpIeumApiClient({
+    String? baseUrl,
+    http.Client? httpClient,
+  })  : baseUrl = baseUrl ??
+            const String.fromEnvironment(
+              'IEUM_API_URL',
+              defaultValue: 'http://127.0.0.1:8080',
+            ),
+        _client = httpClient ?? http.Client();
+
+  final String baseUrl;
+  final http.Client _client;
+
+  @override
+  Future<AuthResultDto> login({
+    required String email,
+    required String password,
+  }) async {
+    final res = await _client
+        .post(
+          Uri.parse('$baseUrl/v1/auth/login'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'email': email, 'password': password}),
+        )
+        .timeout(const Duration(seconds: 8));
+    return _decodeAuthResponse(res);
+  }
+
+  @override
+  Future<AuthResultDto> register({
+    required String email,
+    required String password,
+    required String displayName,
+    required int targetTopikLevel,
+    required String preferredLanguage,
+  }) async {
+    final res = await _client
+        .post(
+          Uri.parse('$baseUrl/v1/auth/register'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'email': email,
+            'password': password,
+            'display_name': displayName,
+            'target_topik_level': targetTopikLevel,
+            'preferred_language': preferredLanguage,
+          }),
+        )
+        .timeout(const Duration(seconds: 8));
+    return _decodeAuthResponse(res);
+  }
+
+  @override
+  Future<void> logout(String refreshToken) async {
+    if (refreshToken.isEmpty) {
+      return;
+    }
+    await _client
+        .post(
+          Uri.parse('$baseUrl/v1/auth/logout'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'refresh_token': refreshToken}),
+        )
+        .timeout(const Duration(seconds: 5));
+  }
+
+  @override
+  Future<UserProfile> updateProfile({
+    required String accessToken,
+    required UserProfile profile,
+  }) async {
+    final res = await _client
+        .patch(
+          Uri.parse('$baseUrl/v1/profile'),
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $accessToken',
+          },
+          body: jsonEncode({
+            'display_name': profile.displayName,
+            'target_topik_level': profile.targetTopikLevel,
+            'preferred_language': profile.preferredLanguage.code,
+            'avatar_config': {
+              'base': profile.avatarConfig.base,
+              'preset': profile.avatarConfig.preset,
+              'palette': profile.avatarConfig.palette,
+            },
+          }),
+        )
+        .timeout(const Duration(seconds: 8));
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw ApiException(
+        res.statusCode,
+        body['error'] as String? ?? 'Profile update failed',
+      );
+    }
+    return UserProfile.fromJson(body);
+  }
+
+  @override
+  Stream<String> streamTutor({
+    required String accessToken,
+    required String prompt,
+    required String languageCode,
+  }) async* {
+    final request = http.Request('POST', Uri.parse('$baseUrl/v1/tutor/stream'))
+      ..headers['Content-Type'] = 'application/json'
+      ..headers['Authorization'] = 'Bearer $accessToken'
+      ..body = jsonEncode({'prompt': prompt, 'language': languageCode});
+    final response =
+        await _client.send(request).timeout(const Duration(seconds: 15));
+    if (response.statusCode != 200) {
+      throw ApiException(response.statusCode, 'Tutor stream unavailable');
+    }
+    final lines =
+        response.stream.transform(utf8.decoder).transform(const LineSplitter());
+    await for (final line in lines) {
+      if (!line.startsWith('data: ')) {
+        continue;
+      }
+      final raw = line.substring(6).trim();
+      if (raw == '[DONE]' || raw.isEmpty) {
+        break;
+      }
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      if (decoded.containsKey('error')) {
+        throw ApiException(502, decoded['error'].toString());
+      }
+      final tok = decoded['token'] as String?;
+      if (tok != null && tok.isNotEmpty) {
+        yield tok;
+      }
+    }
+  }
+
+  AuthResultDto _decodeAuthResponse(http.Response res) {
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw ApiException(
+        res.statusCode,
+        body['error'] as String? ?? 'Authentication failed',
+      );
+    }
+    return AuthResultDto(
+      tokens: AuthTokensDto.fromJson(body['tokens'] as Map<String, dynamic>),
+      profile: UserProfile.fromJson(body['profile'] as Map<String, dynamic>),
+    );
+  }
+}
+
+final ieumApiClientProvider = Provider<IeumApiClient>(
+  (_) => HttpIeumApiClient(),
+);

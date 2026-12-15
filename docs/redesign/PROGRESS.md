@@ -8,7 +8,7 @@ Branch: `feat/ieum-voxel-redesign`
 - [x] **Fase 1 — Fondasi Design System & Motion**
 - [x] **Fase 2 — Audio & Haptic (`FeedbackService`)**
 - [x] **Fase 3 — Avatar & Tutor Voxel Beranimasi**
-- [ ] **Fase 4 — Redesign 6 Layar & L10n (`ID/EN/KO`)**
+- [x] **Fase 4 — Redesign 6 Layar & L10n (`ID/EN/KO`)**
 - [ ] **Fase 5 — Momen Besar (`BreakIntoBlocks`, Level/Streak/Chest)**
 - [ ] **Fase 6 — Fitur P1 Client & Proposal API Backend**
 - [ ] **Fase 7 — Polish, Profiling & Release Notes**
@@ -29,4 +29,4 @@ Branch: `feat/ieum-voxel-redesign`
 
 ## TODO Berikutnya
 
-1. Masuk Fase 4: bangun l10n `ID/EN/KO`, klien API Auth/Profile/SRS/Tutor, Voice Over `ko-KR` & STT, serta redesign lengkap 6 layar + Hangul/TOPIK/Stats mengikuti mockup.
+1. Masuk Fase 5: bangun transisi "pecah jadi blok" dan perayaan momen besar (selesai latihan, naik level, streak naik, buka peti hadiah) hanya untuk momen besar.

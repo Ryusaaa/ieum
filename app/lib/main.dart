@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:ieum_app/core/feedback/audio_feedback_service.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/motion/motion_scope.dart';
@@ -17,20 +18,39 @@ void main() {
   runApp(const ProviderScope(child: IeumApp()));
 }
 
-class IeumApp extends ConsumerWidget {
+class IeumApp extends ConsumerStatefulWidget {
   const IeumApp({super.key, this.reduceMotion});
 
   final bool? reduceMotion;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<IeumApp> createState() => _IeumAppState();
+}
+
+class _IeumAppState extends ConsumerState<IeumApp> {
+  late final GoRouter _router;
+
+  @override
+  void initState() {
+    super.initState();
+    _router = buildAppRouter();
+  }
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
     return MotionScope(
-      reduceMotionOverride: reduceMotion ?? settings.reduceMotion,
+      reduceMotionOverride: widget.reduceMotion ?? settings.reduceMotion,
       child: MaterialApp.router(
         title: 'Ieum',
         theme: IeumTheme.light(),
-        routerConfig: appRouter,
+        routerConfig: _router,
         debugShowCheckedModeBanner: false,
       ),
     );

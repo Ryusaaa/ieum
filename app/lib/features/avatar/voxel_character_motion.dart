@@ -182,7 +182,19 @@ class _VoxelCharacterStageState extends State<VoxelCharacterStage>
     _controller = AnimationController(
       vsync: this,
       duration: _durationFor(widget.state),
-    )..repeat();
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduced = MotionScope.of(context).reduceMotion;
+    if (reduced) {
+      _controller.stop();
+    } else if (!_controller.isAnimating &&
+        widget.state != IeumCharacterState.tryOn) {
+      _controller.repeat();
+    }
   }
 
   @override
@@ -190,7 +202,9 @@ class _VoxelCharacterStageState extends State<VoxelCharacterStage>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.state != widget.state) {
       _controller.duration = _durationFor(widget.state);
-      if (widget.state == IeumCharacterState.tryOn) {
+      if (MotionScope.of(context).reduceMotion) {
+        _controller.stop();
+      } else if (widget.state == IeumCharacterState.tryOn) {
         _controller.forward(from: 0);
       } else {
         _controller.repeat();

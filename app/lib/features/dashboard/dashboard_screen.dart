@@ -1,0 +1,445 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:ieum_app/assets/asset_catalog.dart';
+import 'package:ieum_app/core/feedback/feedback_service.dart';
+import 'package:ieum_app/core/l10n/ieum_l10n.dart';
+import 'package:ieum_app/core/theme/ieum_tokens.dart';
+import 'package:ieum_app/core/widgets/block_progress.dart';
+import 'package:ieum_app/core/widgets/count_up.dart';
+import 'package:ieum_app/core/widgets/ieum_bottom_nav.dart';
+import 'package:ieum_app/core/widgets/ieum_sheet.dart';
+import 'package:ieum_app/core/widgets/pressable_block.dart';
+import 'package:ieum_app/core/widgets/stagger_in.dart';
+import 'package:ieum_app/core/widgets/voxel_button.dart';
+import 'package:ieum_app/domain/readiness_calculator.dart';
+import 'package:ieum_app/features/avatar/avatar_state.dart';
+import 'package:ieum_app/features/avatar/voxel_avatar.dart';
+import 'package:ieum_app/models/profile_models.dart';
+import 'package:ieum_app/routing/app_router.dart';
+import 'package:ieum_app/state/session_controller.dart';
+import 'package:ieum_app/state/srs_controller.dart';
+
+class DashboardScreen extends ConsumerStatefulWidget {
+  const DashboardScreen({super.key});
+
+  @override
+  ConsumerState<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends ConsumerState<DashboardScreen> {
+  IeumCharacterState _headerState = IeumCharacterState.wave;
+  Timer? _waveTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _waveTimer = Timer(const Duration(milliseconds: 1800), () {
+      if (mounted) {
+        setState(() => _headerState = IeumCharacterState.idle);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _waveTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = ref.watch(profileProvider);
+    final deck = ref.watch(srsProvider);
+    final l10n = IeumL10n.of(profile.preferredLanguage);
+    final textTheme = Theme.of(context).textTheme;
+    final mastered = deck.cards.where((c) => c.state.repetitions >= 2).length;
+    final readiness = ReadinessCalculator.computePercent(
+      masteredCards: mastered,
+      totalCards: deck.cards.length,
+      avgTopikScore: 0,
+    );
+
+    final stages = [
+      (
+        title: l10n.stage1Title,
+        subtitle: l10n.stage1Sub,
+        assetId: 'world.hangul.hangul_tile_consonant',
+        progress: 1.0,
+        badge: l10n.statusDone(100),
+        badgeColor: IeumColors.sage,
+        badgeText: IeumColors.indigoDeep,
+        route: IeumRoutes.hangul,
+      ),
+      (
+        title: l10n.stage2Title,
+        subtitle: l10n.stage2Sub,
+        assetId: 'world.learning_objects.srs_flashcard',
+        progress: deck.cards.isEmpty
+            ? 0.0
+            : (mastered / deck.cards.length).clamp(0.15, 1.0),
+        badge: l10n.statusProgress(
+          deck.cards.isEmpty ? 0 : ((mastered * 100) ~/ deck.cards.length),
+        ),
+        badgeColor: IeumColors.indigoDeep,
+        badgeText: IeumColors.cream,
+        route: IeumRoutes.flashcards,
+      ),
+      (
+        title: l10n.stage3Title,
+        subtitle: l10n.stage3Sub,
+        assetId: 'world.learning_objects.vocab_book',
+        progress: 0.4,
+        badge: l10n.statusAvailable,
+        badgeColor: IeumColors.indigoTop,
+        badgeText: IeumColors.cream,
+        route: IeumRoutes.tutor,
+      ),
+      (
+        title: l10n.stage4Title,
+        subtitle: l10n.stage4Sub,
+        assetId: 'world.topik_objects.topik_reading_object',
+        progress: (readiness / 100).clamp(0.0, 1.0),
+        badge: l10n.statusAvailable,
+        badgeColor: IeumColors.terracotta,
+        badgeText: IeumColors.paper,
+        route: IeumRoutes.topik,
+      ),
+    ];
+
+    return Scaffold(
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(IeumSpace.m),
+          children: [
+            StaggerIn(
+                index: 0, child: _buildHeaderCard(profile, l10n, textTheme)),
+            const SizedBox(height: IeumSpace.m),
+            Text(l10n.dashboardStatsTitle, style: textTheme.titleMedium),
+            const SizedBox(height: IeumSpace.s),
+            StaggerIn(
+              index: 1,
+              child:
+                  _buildStatsRow(profile, mastered, readiness, l10n, textTheme),
+            ),
+            const SizedBox(height: IeumSpace.m),
+            VoxelButton(
+              label: l10n.continueLearningCta,
+              variant: VoxelButtonVariant.primary,
+              expand: true,
+              onTap: () => context.push(IeumRoutes.flashcards),
+            ),
+            const SizedBox(height: IeumSpace.l),
+            Text(l10n.learningRoadmapTitle, style: textTheme.titleMedium),
+            const SizedBox(height: IeumSpace.s),
+            for (var i = 0; i < stages.length; i++) ...[
+              StaggerIn(
+                index: i + 2,
+                child: _buildRoadmapIsland(
+                  context: context,
+                  stage: stages[i],
+                  l10n: l10n,
+                  textTheme: textTheme,
+                ),
+              ),
+              if (i < stages.length - 1)
+                Padding(
+                  padding: const EdgeInsets.only(left: 44),
+                  child: Container(
+                    width: 4,
+                    height: 16,
+                    color: IeumColors.sand,
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
+      bottomNavigationBar: IeumBottomNav(currentIndex: 0, l10n: l10n),
+    );
+  }
+
+  Widget _buildHeaderCard(
+    UserProfile profile,
+    IeumL10n l10n,
+    TextTheme textTheme,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(IeumSpace.m),
+      decoration: BoxDecoration(
+        color: IeumColors.indigoDeep,
+        borderRadius: BorderRadius.circular(IeumRadius.l),
+        boxShadow: const [
+          BoxShadow(
+            color: IeumColors.indigoRight,
+            offset: Offset(0, 5),
+            blurRadius: 0,
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          VoxelAvatar(
+            config: profile.avatarConfig,
+            size: 64,
+            state: _headerState,
+            semanticLabel: l10n.navProfile,
+            onTap: () => context.go(IeumRoutes.profile),
+          ),
+          const SizedBox(width: IeumSpace.m),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.greeting(profile.displayName),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.titleMedium?.copyWith(
+                    color: IeumColors.cream,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  l10n.targetAndLevel(
+                    profile.targetTopikLevel,
+                    profile.stats.level,
+                  ),
+                  style: textTheme.bodySmall?.copyWith(color: IeumColors.gold),
+                ),
+              ],
+            ),
+          ),
+          PressableBlock(
+            onTap: () => context.push(IeumRoutes.settings),
+            backgroundColor: IeumColors.indigoLeft,
+            borderColor: IeumColors.indigoTop,
+            shadowColor: IeumColors.indigoRight,
+            borderRadius: IeumRadius.s,
+            shadowDepth: 2,
+            padding: const EdgeInsets.all(IeumSpace.s),
+            semanticLabel: l10n.settingsTitle,
+            child: Image.asset(
+              AssetCatalog.resolve('ui.icon.settings'),
+              width: 28,
+              height: 28,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatsRow(
+    UserProfile profile,
+    int mastered,
+    int readiness,
+    IeumL10n l10n,
+    TextTheme textTheme,
+  ) {
+    return Row(
+      children: [
+        Expanded(
+          child: PressableBlock(
+            onTap: () => context.push(IeumRoutes.stats),
+            padding: const EdgeInsets.all(IeumSpace.m),
+            semanticLabel: l10n.statsTitle,
+            child: Row(
+              children: [
+                Image.asset(
+                  AssetCatalog.resolve('ui.icon.flame'),
+                  width: 44,
+                  height: 44,
+                ),
+                const SizedBox(width: IeumSpace.s),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      CountUp(
+                        value: profile.stats.streakDays,
+                        suffix: ' ${l10n.daysLabel(0).split(' ').last}',
+                        playTick: false,
+                        style: textTheme.titleMedium,
+                      ),
+                      CountUp(
+                        value: profile.stats.exp,
+                        suffix: ' EXP',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: IeumColors.sageDark,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        l10n.masteredLabel(mastered),
+                        style: textTheme.bodySmall,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: IeumSpace.s),
+        Expanded(
+          child: PressableBlock(
+            onTap: () => context.push(IeumRoutes.stats),
+            padding: const EdgeInsets.all(IeumSpace.m),
+            semanticLabel: l10n.topikReadyLabel,
+            child: Row(
+              children: [
+                Image.asset(
+                  AssetCatalog.resolve(
+                      'world.topik_objects.topik_timer_target'),
+                  width: 44,
+                  height: 44,
+                ),
+                const SizedBox(width: IeumSpace.s),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      CountUp(
+                        value: readiness,
+                        suffix: '%',
+                        playTick: false,
+                        style: textTheme.titleMedium,
+                      ),
+                      Text(
+                        l10n.topikReadyLabel,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: IeumColors.terracotta,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        l10n.attemptsLabel(0),
+                        style: textTheme.bodySmall,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRoadmapIsland({
+    required BuildContext context,
+    required ({
+      String title,
+      String subtitle,
+      String assetId,
+      double progress,
+      String badge,
+      Color badgeColor,
+      Color badgeText,
+      String route,
+    }) stage,
+    required IeumL10n l10n,
+    required TextTheme textTheme,
+  }) {
+    return PressableBlock(
+      feedbackType: FeedbackType.open,
+      onTap: () {
+        showIeumSheet<void>(
+          context: context,
+          builder: (_) => Padding(
+            padding: const EdgeInsets.all(IeumSpace.l),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Image.asset(
+                      AssetCatalog.resolve(stage.assetId),
+                      width: 56,
+                      height: 56,
+                    ),
+                    const SizedBox(width: IeumSpace.m),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(stage.title, style: textTheme.titleMedium),
+                          Text(stage.subtitle, style: textTheme.bodySmall),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: IeumSpace.m),
+                BlockProgress(value: stage.progress, totalBlocks: 8),
+                const Spacer(),
+                VoxelButton(
+                  label: l10n.continueLearningCta,
+                  expand: true,
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    context.push(stage.route);
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+      padding: const EdgeInsets.all(IeumSpace.m),
+      child: Row(
+        children: [
+          Image.asset(
+            AssetCatalog.resolve(stage.assetId),
+            width: 58,
+            height: 58,
+          ),
+          const SizedBox(width: IeumSpace.m),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(stage.title, style: textTheme.titleMedium),
+                const SizedBox(height: 2),
+                Text(stage.subtitle, style: textTheme.bodySmall),
+                const SizedBox(height: IeumSpace.s),
+                BlockProgress(
+                  value: stage.progress,
+                  totalBlocks: 8,
+                  height: 10,
+                  fillColor: stage.badgeColor,
+                ),
+                const SizedBox(height: IeumSpace.s),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: IeumSpace.m,
+                    vertical: IeumSpace.xs,
+                  ),
+                  decoration: BoxDecoration(
+                    color: stage.badgeColor,
+                    borderRadius: BorderRadius.circular(IeumRadius.pill),
+                  ),
+                  child: Text(
+                    stage.badge,
+                    style: TextStyle(
+                      fontSize: IeumTypography.captionSize,
+                      fontWeight: FontWeight.w700,
+                      color: stage.badgeText,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

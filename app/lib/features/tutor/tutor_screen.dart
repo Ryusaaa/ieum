@@ -1,0 +1,445 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:ieum_app/assets/asset_catalog.dart';
+import 'package:ieum_app/core/feedback/feedback_service.dart';
+import 'package:ieum_app/core/feedback/voice_service.dart';
+import 'package:ieum_app/core/l10n/ieum_l10n.dart';
+import 'package:ieum_app/core/theme/ieum_tokens.dart';
+import 'package:ieum_app/core/widgets/ieum_bottom_nav.dart';
+import 'package:ieum_app/core/widgets/pressable_block.dart';
+import 'package:ieum_app/core/widgets/stagger_in.dart';
+import 'package:ieum_app/features/avatar/avatar_state.dart';
+import 'package:ieum_app/features/avatar/voxel_tutor.dart';
+import 'package:ieum_app/features/settings/settings_controller.dart';
+import 'package:ieum_app/routing/app_router.dart';
+import 'package:ieum_app/state/session_controller.dart';
+import 'package:ieum_app/state/tutor_controller.dart';
+
+class TutorChatScreen extends ConsumerStatefulWidget {
+  const TutorChatScreen({super.key});
+
+  @override
+  ConsumerState<TutorChatScreen> createState() => _TutorChatScreenState();
+}
+
+class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
+  final TextEditingController _inputController = TextEditingController();
+  Timer? _sleepTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _resetSleepTimer();
+  }
+
+  @override
+  void dispose() {
+    _sleepTimer?.cancel();
+    _inputController.dispose();
+    super.dispose();
+  }
+
+  void _resetSleepTimer() {
+    _sleepTimer?.cancel();
+    ref.read(tutorProvider.notifier).wakeUp();
+    _sleepTimer = Timer(const Duration(seconds: 30), () {
+      if (mounted) {
+        ref.read(tutorProvider.notifier).markSleep();
+      }
+    });
+  }
+
+  Future<void> _submit([String? overrideText]) async {
+    _resetSleepTimer();
+    final text = overrideText ?? _inputController.text;
+    if (overrideText == null) {
+      _inputController.clear();
+    }
+    await ref.read(tutorProvider.notifier).sendMessage(text);
+    if (!mounted) {
+      return;
+    }
+    final state = ref.read(tutorProvider);
+    if (ref.read(settingsProvider).voiceOverEnabled &&
+        state.messages.isNotEmpty &&
+        !state.messages.last.isUser) {
+      _speakMessage(state.messages.last.text);
+    }
+  }
+
+  Future<void> _toggleMic() async {
+    _resetSleepTimer();
+    final notifier = ref.read(tutorProvider.notifier);
+    final current = ref.read(tutorProvider);
+    if (current.isListening) {
+      IeumFeedback.play(FeedbackType.micOff);
+      await ref.read(speechCaptureProvider).stopListening();
+      notifier.setListening(false);
+      return;
+    }
+    IeumFeedback.play(FeedbackType.micOn);
+    notifier.setListening(true, amplitude: 0.5);
+    final started = await ref.read(speechCaptureProvider).startListening(
+      onResult: (words) {
+        if (mounted && words.isNotEmpty) {
+          _inputController.text = words;
+        }
+      },
+      onSoundLevel: (lvl) {
+        if (mounted) {
+          notifier.setListening(true, amplitude: lvl);
+        }
+      },
+    );
+    if (!started && mounted) {
+      notifier.setListening(false);
+    }
+  }
+
+  Future<void> _speakMessage(String text) async {
+    final notifier = ref.read(tutorProvider.notifier);
+    notifier.setTalkingAmplitude(0.8);
+    await ref.read(voiceOverProvider).speakKorean(text);
+    if (mounted) {
+      notifier.setTalkingAmplitude(0);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = ref.watch(profileProvider);
+    final tutorState = ref.watch(tutorProvider);
+    final l10n = IeumL10n.of(profile.preferredLanguage);
+    final textTheme = Theme.of(context).textTheme;
+
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(IeumSpace.m),
+              child: _buildHeaderCard(tutorState, l10n, textTheme),
+            ),
+            Expanded(
+              child: tutorState.messages.isEmpty
+                  ? _buildEmptyHero(l10n, textTheme)
+                  : ListView.builder(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: IeumSpace.m,
+                      ),
+                      itemCount: tutorState.messages.length,
+                      itemBuilder: (_, idx) => _buildBubble(
+                        tutorState.messages[idx],
+                        l10n,
+                        textTheme,
+                      ),
+                    ),
+            ),
+            if (!tutorState.isStreaming) _buildQuickReplies(l10n, textTheme),
+            if (tutorState.canRetry)
+              Padding(
+                padding: const EdgeInsets.only(bottom: IeumSpace.s),
+                child: PressableBlock(
+                  onTap: () => ref.read(tutorProvider.notifier).retryLast(),
+                  backgroundColor: IeumColors.gold,
+                  borderColor: IeumColors.goldDark,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: IeumSpace.m,
+                    vertical: IeumSpace.s,
+                  ),
+                  child: Text(
+                    l10n.nextButton,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: IeumColors.indigoDeep,
+                    ),
+                  ),
+                ),
+              ),
+            _buildComposer(tutorState, l10n),
+          ],
+        ),
+      ),
+      bottomNavigationBar: IeumBottomNav(currentIndex: 3, l10n: l10n),
+    );
+  }
+
+  Widget _buildHeaderCard(
+    TutorState tutorState,
+    IeumL10n l10n,
+    TextTheme textTheme,
+  ) {
+    final statusText = switch (tutorState.characterState) {
+      IeumCharacterState.listen => l10n.tutorListening,
+      IeumCharacterState.think || IeumCharacterState.talk => l10n.tutorTyping,
+      IeumCharacterState.sleep => l10n.tutorSleeping,
+      _ => l10n.tutorSubtitleActive,
+    };
+
+    return Container(
+      padding: const EdgeInsets.all(IeumSpace.m),
+      decoration: BoxDecoration(
+        color: IeumColors.indigoDeep,
+        borderRadius: BorderRadius.circular(IeumRadius.l),
+        boxShadow: const [
+          BoxShadow(
+            color: IeumColors.indigoRight,
+            offset: Offset(0, 4),
+            blurRadius: 0,
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            onPressed: () {
+              IeumFeedback.play(FeedbackType.tap);
+              context.go(IeumRoutes.home);
+            },
+            icon: const Icon(Icons.arrow_back, color: IeumColors.cream),
+          ),
+          VoxelTutor(
+            size: 64,
+            state: tutorState.characterState,
+            amplitude: tutorState.amplitude,
+            onTap: _resetSleepTimer,
+          ),
+          const SizedBox(width: IeumSpace.s),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.tutorTitle,
+                  style: textTheme.titleMedium?.copyWith(
+                    color: IeumColors.cream,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  statusText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodySmall?.copyWith(color: IeumColors.gold),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyHero(IeumL10n l10n, TextTheme textTheme) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Image.asset(
+            AssetCatalog.resolve('world.learning_objects.tutor_chat_bubble'),
+            width: 96,
+            height: 96,
+          ),
+          const SizedBox(height: IeumSpace.s),
+          Text(l10n.tutorSubtitleActive, style: textTheme.bodyMedium),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBubble(
+    TutorMessage msg,
+    IeumL10n l10n,
+    TextTheme textTheme,
+  ) {
+    final isUser = msg.isUser;
+    return Align(
+      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: IeumSpace.s),
+        padding: const EdgeInsets.all(IeumSpace.m),
+        constraints: const BoxConstraints(maxWidth: 300),
+        decoration: BoxDecoration(
+          color: isUser ? IeumColors.indigoDeep : IeumColors.paper,
+          borderRadius: BorderRadius.circular(IeumRadius.m),
+          border: Border.all(
+            color: isUser ? IeumColors.indigoRight : IeumColors.sand,
+            width: 1.5,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              msg.text,
+              style: textTheme.bodyMedium?.copyWith(
+                color: isUser ? IeumColors.cream : IeumColors.indigoDeep,
+              ),
+            ),
+            if (!isUser && msg.text.isNotEmpty) ...[
+              const SizedBox(height: IeumSpace.s),
+              PressableBlock(
+                onTap: () => _speakMessage(msg.text),
+                backgroundColor: IeumColors.indigoDeep,
+                borderColor: IeumColors.indigoRight,
+                borderRadius: IeumRadius.pill,
+                shadowDepth: 2,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: IeumSpace.m,
+                  vertical: IeumSpace.xs + 2,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Image.asset(
+                      AssetCatalog.resolve('ui.icon.speaker'),
+                      width: 18,
+                      height: 18,
+                    ),
+                    const SizedBox(width: IeumSpace.xs),
+                    Text(
+                      l10n.replayVoice,
+                      style: const TextStyle(
+                        fontSize: IeumTypography.captionSize,
+                        fontWeight: FontWeight.w700,
+                        color: IeumColors.cream,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuickReplies(IeumL10n l10n, TextTheme textTheme) {
+    final chips = l10n.quickReplies;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        horizontal: IeumSpace.m,
+        vertical: IeumSpace.s,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.quickReplyLabel, style: textTheme.bodySmall),
+          const SizedBox(height: IeumSpace.xs),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: List.generate(chips.length, (idx) {
+                return Padding(
+                  padding: const EdgeInsets.only(right: IeumSpace.s),
+                  child: StaggerIn(
+                    index: idx,
+                    child: PressableBlock(
+                      onTap: () => _submit(chips[idx]),
+                      backgroundColor: IeumColors.sand.withValues(alpha: 0.45),
+                      borderColor: IeumColors.sand,
+                      borderRadius: IeumRadius.pill,
+                      shadowDepth: 2,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: IeumSpace.m,
+                        vertical: IeumSpace.s,
+                      ),
+                      child: Text(
+                        chips[idx],
+                        style: const TextStyle(
+                          fontSize: IeumTypography.captionSize,
+                          fontWeight: FontWeight.w700,
+                          color: IeumColors.indigoDeep,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildComposer(TutorState tutorState, IeumL10n l10n) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        IeumSpace.m,
+        0,
+        IeumSpace.m,
+        IeumSpace.s,
+      ),
+      child: Row(
+        children: [
+          PressableBlock(
+            onTap: _toggleMic,
+            backgroundColor: tutorState.isListening
+                ? IeumColors.terracotta
+                : IeumColors.paper,
+            borderColor: tutorState.isListening
+                ? IeumColors.terracottaDark
+                : IeumColors.sand,
+            borderRadius: IeumRadius.pill,
+            padding: const EdgeInsets.all(IeumSpace.s + 2),
+            semanticLabel: l10n.voiceOverToggleTitle,
+            child: Image.asset(
+              AssetCatalog.resolve('ui.icon.mic'),
+              width: 24,
+              height: 24,
+            ),
+          ),
+          const SizedBox(width: IeumSpace.s),
+          Expanded(
+            child: TextField(
+              controller: _inputController,
+              onChanged: (_) => _resetSleepTimer(),
+              decoration: InputDecoration(
+                hintText: l10n.tutorPlaceholder,
+                filled: true,
+                fillColor: IeumColors.paper,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: IeumSpace.m,
+                  vertical: IeumSpace.s + 2,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(IeumRadius.pill),
+                  borderSide: const BorderSide(color: IeumColors.sand),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(IeumRadius.pill),
+                  borderSide:
+                      const BorderSide(color: IeumColors.indigoDeep, width: 2),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: IeumSpace.s),
+          PressableBlock(
+            onTap: tutorState.isStreaming ? null : () => _submit(),
+            backgroundColor: IeumColors.indigoDeep,
+            borderColor: IeumColors.indigoRight,
+            borderRadius: IeumRadius.pill,
+            padding: const EdgeInsets.symmetric(
+              horizontal: IeumSpace.m,
+              vertical: IeumSpace.s + 4,
+            ),
+            child: Text(
+              l10n.sendLabel,
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                color: IeumColors.cream,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
