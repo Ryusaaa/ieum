@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ieum_app/assets/asset_catalog.dart';
 import 'package:ieum_app/routing/app_router.dart';
+import 'package:ieum_app/state/session_controller.dart';
 import 'package:ieum_app/theme/ieum_tokens.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   static const double _tileSize = 72;
+  static const double _avatarThumb = 48;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(profileProvider);
     final textTheme = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(
@@ -28,6 +32,21 @@ class HomeScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Card(
+              child: ListTile(
+                leading: Image.asset(
+                  AssetCatalog.resolve(profile.avatarConfig.assetId()),
+                  width: _avatarThumb,
+                  height: _avatarThumb,
+                ),
+                title: Text(profile.displayName, style: textTheme.titleMedium),
+                subtitle: Text(
+                  'Lv.${profile.stats.level} • ${profile.stats.exp} EXP • Streak ${profile.stats.streakDays}d • ${profile.preferredLanguage.label}',
+                  style: textTheme.bodySmall,
+                ),
+              ),
+            ),
+            const SizedBox(height: IeumSpacing.md),
             Text('Jalur Belajar', style: textTheme.titleMedium),
             const SizedBox(height: IeumSpacing.md),
             Row(
