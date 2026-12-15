@@ -409,6 +409,20 @@ class SrsController extends Notifier<SrsDeckState> {
       pendingEvents: [...state.pendingEvents, event],
     );
   }
+
+  void resetAllCards() {
+    final initialDue = DateTime.utc(2026, 1, 1);
+    final initialState = SrsCardState(
+      easeFactor: Sm2Scheduler.defaultEaseFactor,
+      intervalDays: 0,
+      repetitions: 0,
+      dueAt: initialDue,
+    );
+    state = SrsDeckState(
+      cards: _starterDeck(initialState),
+      pendingEvents: const [],
+    );
+  }
 }
 
 final srsProvider =

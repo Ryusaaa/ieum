@@ -14,8 +14,10 @@ import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
 import 'package:ieum_app/domain/topik_session.dart';
 import 'package:ieum_app/features/rewards/celebration_dialog.dart';
+import 'package:ieum_app/models/profile_models.dart';
 import 'package:ieum_app/routing/app_router.dart';
 import 'package:ieum_app/state/session_controller.dart';
+import 'package:ieum_app/state/topik_controller.dart';
 
 class TopikPracticeScreen extends ConsumerStatefulWidget {
   const TopikPracticeScreen({super.key});
@@ -26,19 +28,16 @@ class TopikPracticeScreen extends ConsumerStatefulWidget {
 }
 
 class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
-  static const int _initialSeconds = 300;
-  final Map<String, int> _answers = {};
-  int _remainingSeconds = _initialSeconds;
-  bool _submitted = false;
   bool _focusMode = true;
+  int? _pendingLevel;
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (_remainingSeconds > 0 && !_submitted) {
-        setState(() => _remainingSeconds--);
+      if (mounted) {
+        ref.read(topikSessionProvider.notifier).tickSecond();
       }
     });
   }
@@ -52,12 +51,17 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(profileProvider);
+    final topikState = ref.watch(topikSessionProvider);
+    final topikCtrl = ref.read(topikSessionProvider.notifier);
     final l10n = IeumL10n.of(profile.preferredLanguage);
-    final questions = TopikCatalog.sampleQuestions;
+    final questions = topikState.questions;
     final textTheme = Theme.of(context).textTheme;
-    final minutes = (_remainingSeconds ~/ 60).toString().padLeft(2, '0');
-    final seconds = (_remainingSeconds % 60).toString().padLeft(2, '0');
-    final score = TopikCatalog.scoreAnswers(questions, _answers);
+    final minutes =
+        (topikState.remainingSeconds ~/ 60).toString().padLeft(2, '0');
+    final seconds =
+        (topikState.remainingSeconds % 60).toString().padLeft(2, '0');
+    final score = TopikCatalog.scoreAnswers(questions, topikState.answers);
+    final chosenTarget = _pendingLevel ?? profile.targetTopikLevel;
 
     return MotionScope(
       reduceMotionOverride: _focusMode || MotionScope.of(context).reduceMotion,
@@ -86,38 +90,151 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
         body: ListView(
           padding: const EdgeInsets.all(IeumSpace.m),
           children: [
-            _buildHeaderBanner(l10n, textTheme, score, questions.length),
-            const SizedBox(height: IeumSpace.m),
-            for (final q in questions) ...[
-              _buildQuestionCard(q, profile.preferredLanguage, l10n, textTheme),
-              const SizedBox(height: IeumSpace.s),
-            ],
-            const SizedBox(height: IeumSpace.m),
-            VoxelButton(
-              label: l10n.submitExam,
-              variant: VoxelButtonVariant.primary,
-              expand: true,
-              feedbackType: FeedbackType.complete,
-              onTap: _submitted
-                  ? null
-                  : () {
-                      final prevLevel = ref.read(profileProvider).stats.level;
-                      ref.read(profileProvider.notifier).addExp(20);
-                      setState(() => _submitted = true);
-                      final updated = ref.read(profileProvider);
-                      showCelebrationMoment(
-                        context: context,
-                        kind: updated.stats.level > prevLevel
-                            ? CelebrationKind.levelUp
-                            : CelebrationKind.lessonComplete,
-                        profile: updated,
-                        l10n: l10n,
-                      );
-                    },
+            _buildHeaderBanner(
+              l10n,
+              textTheme,
+              score,
+              questions.length,
+              topikState.submitted,
             ),
+            const SizedBox(height: IeumSpace.s),
+            _buildTargetLevelApplyCard(
+              chosenTarget: chosenTarget,
+              isRefreshing: topikState.isRefreshing,
+              l10n: l10n,
+              textTheme: textTheme,
+              onApply: () async {
+                IeumFeedback.play(FeedbackType.open);
+                await topikCtrl.applyTargetLevel(chosenTarget);
+                if (mounted) {
+                  IeumFeedback.play(FeedbackType.complete);
+                }
+              },
+            ),
+            const SizedBox(height: IeumSpace.m),
+            if (topikState.isRefreshing)
+              _buildRefreshingCard(l10n, textTheme)
+            else ...[
+              for (final q in questions) ...[
+                _buildQuestionCard(
+                  q,
+                  profile.preferredLanguage,
+                  topikState,
+                  l10n,
+                  textTheme,
+                ),
+                const SizedBox(height: IeumSpace.s),
+              ],
+              const SizedBox(height: IeumSpace.m),
+              VoxelButton(
+                label: l10n.submitExam,
+                variant: VoxelButtonVariant.primary,
+                expand: true,
+                feedbackType: FeedbackType.complete,
+                onTap: topikState.submitted
+                    ? null
+                    : () {
+                        final prevLevel = ref.read(profileProvider).stats.level;
+                        ref.read(profileProvider.notifier).addExp(20);
+                        topikCtrl.submit();
+                        final updated = ref.read(profileProvider);
+                        showCelebrationMoment(
+                          context: context,
+                          kind: updated.stats.level > prevLevel
+                              ? CelebrationKind.levelUp
+                              : CelebrationKind.lessonComplete,
+                          profile: updated,
+                          l10n: l10n,
+                        );
+                      },
+              ),
+            ],
           ],
         ),
         bottomNavigationBar: IeumBottomNav(currentIndex: 2, l10n: l10n),
+      ),
+    );
+  }
+
+  Widget _buildTargetLevelApplyCard({
+    required int chosenTarget,
+    required bool isRefreshing,
+    required IeumL10n l10n,
+    required TextTheme textTheme,
+    required VoidCallback onApply,
+  }) {
+    return PressableBlock(
+      padding: const EdgeInsets.all(IeumSpace.m),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.targetTopikTitle, style: textTheme.bodySmall),
+          const SizedBox(height: IeumSpace.xs),
+          Row(
+            children: List.generate(6, (idx) {
+              final level = idx + 1;
+              final active = level == chosenTarget;
+              return Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(right: idx == 5 ? 0 : IeumSpace.xs),
+                  child: PressableBlock(
+                    onTap: isRefreshing
+                        ? null
+                        : () => setState(() => _pendingLevel = level),
+                    feedbackType: FeedbackType.toggle,
+                    backgroundColor:
+                        active ? IeumColors.gold : IeumColors.cream,
+                    borderColor: active ? IeumColors.goldDark : IeumColors.sand,
+                    borderRadius: IeumRadius.s,
+                    padding:
+                        const EdgeInsets.symmetric(vertical: IeumSpace.xs + 2),
+                    child: Center(
+                      child: Text(
+                        '$level',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: IeumColors.indigoDeep,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+          const SizedBox(height: IeumSpace.s),
+          VoxelButton(
+            label: l10n.applyTargetCta,
+            variant: VoxelButtonVariant.secondary,
+            expand: true,
+            isLoading: isRefreshing,
+            onTap: isRefreshing ? null : onApply,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRefreshingCard(IeumL10n l10n, TextTheme textTheme) {
+    return Container(
+      padding: const EdgeInsets.all(IeumSpace.l),
+      decoration: BoxDecoration(
+        color: IeumColors.paper,
+        borderRadius: BorderRadius.circular(IeumRadius.m),
+        border: Border.all(color: IeumColors.indigoDeep, width: 1.5),
+      ),
+      child: Column(
+        children: [
+          const CircularProgressIndicator(),
+          const SizedBox(height: IeumSpace.m),
+          Text(
+            l10n.refreshingQuestionsLabel,
+            textAlign: TextAlign.center,
+            style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: IeumSpace.s),
+          const LinearProgressIndicator(),
+        ],
       ),
     );
   }
@@ -127,6 +244,7 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
     TextTheme textTheme,
     int score,
     int total,
+    bool submitted,
   ) {
     return PressableBlock(
       padding: const EdgeInsets.all(IeumSpace.m),
@@ -140,7 +258,7 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
           const SizedBox(width: IeumSpace.s),
           Expanded(
             child: Text(
-              _submitted ? l10n.scoreResult(score, total) : l10n.topikTitle,
+              submitted ? l10n.scoreResult(score, total) : l10n.topikTitle,
               style: textTheme.titleMedium,
             ),
           ),
@@ -165,11 +283,12 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
 
   Widget _buildQuestionCard(
     TopikQuestion q,
-    dynamic preferredLanguage,
+    PreferredLanguage preferredLanguage,
+    TopikSessionState topikState,
     IeumL10n l10n,
     TextTheme textTheme,
   ) {
-    final chosen = _answers[q.id];
+    final chosen = topikState.answers[q.id];
     final explanation = q.explanationFor(preferredLanguage);
 
     return PressableBlock(
@@ -210,13 +329,16 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
             runSpacing: IeumSpace.s,
             children: List.generate(q.options.length, (idx) {
               final selected = chosen == idx;
-              final isCorrectChoice = _submitted && idx == q.correctIndex;
+              final isCorrectChoice =
+                  topikState.submitted && idx == q.correctIndex;
               final isWrongChoice =
-                  _submitted && selected && idx != q.correctIndex;
+                  topikState.submitted && selected && idx != q.correctIndex;
               return PressableBlock(
-                onTap: _submitted
+                onTap: topikState.submitted
                     ? null
-                    : () => setState(() => _answers[q.id] = idx),
+                    : () => ref
+                        .read(topikSessionProvider.notifier)
+                        .selectAnswer(q.id, idx),
                 backgroundColor: isCorrectChoice
                     ? IeumColors.sage.withValues(alpha: 0.4)
                     : isWrongChoice
@@ -247,7 +369,7 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
               );
             }),
           ),
-          if (_submitted && explanation.isNotEmpty) ...[
+          if (topikState.submitted && explanation.isNotEmpty) ...[
             const SizedBox(height: IeumSpace.s),
             Text(
               '${l10n.explanationLabel}: $explanation',

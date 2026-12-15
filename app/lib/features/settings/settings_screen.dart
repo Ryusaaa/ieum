@@ -14,19 +14,44 @@ import 'package:ieum_app/models/profile_models.dart';
 import 'package:ieum_app/routing/app_router.dart';
 import 'package:ieum_app/state/session_controller.dart';
 import 'package:ieum_app/state/srs_controller.dart';
+import 'package:ieum_app/state/topik_controller.dart';
 
-class SettingsScreen extends ConsumerWidget {
+class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  int? _pendingTopikLevel;
+  String? _appliedBanner;
+
+  Future<void> _applyTargetTopik(int level, IeumL10n l10n) async {
+    IeumFeedback.play(FeedbackType.open);
+    setState(() => _appliedBanner = null);
+    await ref.read(topikSessionProvider.notifier).applyTargetLevel(level);
+    if (!mounted) {
+      return;
+    }
+    IeumFeedback.play(FeedbackType.complete);
+    setState(() {
+      _pendingTopikLevel = level;
+      _appliedBanner = l10n.targetAppliedNotice(level);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final profile = ref.watch(profileProvider);
     final settings = ref.watch(settingsProvider);
     final settingsCtrl = ref.read(settingsProvider.notifier);
     final auth = ref.watch(authProvider);
     final deck = ref.watch(srsProvider);
+    final topikState = ref.watch(topikSessionProvider);
     final l10n = IeumL10n.of(profile.preferredLanguage);
     final textTheme = Theme.of(context).textTheme;
+    final selectedLevel = _pendingTopikLevel ?? profile.targetTopikLevel;
 
     return Scaffold(
       body: SafeArea(
@@ -82,11 +107,75 @@ class SettingsScreen extends ConsumerWidget {
             const SizedBox(height: IeumSpace.m),
             Text(l10n.interfaceLangTitle, style: textTheme.titleMedium),
             const SizedBox(height: IeumSpace.s),
-            _buildLanguageSelector(ref, profile.preferredLanguage),
+            _buildLanguageSelector(profile.preferredLanguage),
             const SizedBox(height: IeumSpace.m),
             Text(l10n.targetTopikTitle, style: textTheme.titleMedium),
             const SizedBox(height: IeumSpace.s),
-            _buildTopikLevels(ref, profile.targetTopikLevel),
+            _buildTopikLevels(selectedLevel),
+            const SizedBox(height: IeumSpace.s),
+            VoxelButton(
+              label: l10n.applyTargetCta,
+              variant: VoxelButtonVariant.primary,
+              expand: true,
+              isLoading: topikState.isRefreshing,
+              onTap: topikState.isRefreshing
+                  ? null
+                  : () => _applyTargetTopik(selectedLevel, l10n),
+            ),
+            if (topikState.isRefreshing) ...[
+              const SizedBox(height: IeumSpace.s),
+              Container(
+                padding: const EdgeInsets.all(IeumSpace.m),
+                decoration: BoxDecoration(
+                  color: IeumColors.paper,
+                  borderRadius: BorderRadius.circular(IeumRadius.m),
+                  border: Border.all(color: IeumColors.indigoDeep),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2.5),
+                        ),
+                        const SizedBox(width: IeumSpace.s),
+                        Expanded(
+                          child: Text(
+                            l10n.refreshingQuestionsLabel,
+                            style: textTheme.bodySmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: IeumSpace.xs),
+                    const LinearProgressIndicator(),
+                  ],
+                ),
+              ),
+            ],
+            if (_appliedBanner != null && !topikState.isRefreshing) ...[
+              const SizedBox(height: IeumSpace.s),
+              Container(
+                padding: const EdgeInsets.all(IeumSpace.s),
+                decoration: BoxDecoration(
+                  color: IeumColors.sage.withValues(alpha: 0.25),
+                  borderRadius: BorderRadius.circular(IeumRadius.s),
+                  border: Border.all(color: IeumColors.sageDark),
+                ),
+                child: Text(
+                  _appliedBanner!,
+                  textAlign: TextAlign.center,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: IeumColors.sageDark,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: IeumSpace.m),
             Text(l10n.accountSyncTitle, style: textTheme.titleMedium),
             const SizedBox(height: IeumSpace.s),
@@ -240,7 +329,7 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildLanguageSelector(WidgetRef ref, PreferredLanguage current) {
+  Widget _buildLanguageSelector(PreferredLanguage current) {
     return Row(
       children: PreferredLanguage.values.map((lang) {
         final active = lang == current;
@@ -273,17 +362,19 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildTopikLevels(WidgetRef ref, int currentLevel) {
+  Widget _buildTopikLevels(int selectedLevel) {
     return Row(
       children: List.generate(6, (idx) {
         final level = idx + 1;
-        final active = level == currentLevel;
+        final active = level == selectedLevel;
         return Expanded(
           child: Padding(
             padding: EdgeInsets.only(right: idx == 5 ? 0 : IeumSpace.xs),
             child: PressableBlock(
-              onTap: () =>
-                  ref.read(profileProvider.notifier).setTargetTopikLevel(level),
+              onTap: () => setState(() {
+                _pendingTopikLevel = level;
+                _appliedBanner = null;
+              }),
               feedbackType: FeedbackType.toggle,
               backgroundColor: active ? IeumColors.gold : IeumColors.paper,
               borderColor: active ? IeumColors.goldDark : IeumColors.sand,

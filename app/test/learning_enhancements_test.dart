@@ -106,4 +106,65 @@ void main() {
     await tester.tap(find.text('은').first);
     await tester.pumpAndSettle();
   });
+
+  testWidgets(
+      'Hangul writing board captures drag strokes and updates mastery %',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const ProviderScope(child: IeumApp()));
+    await tester.ensureVisible(find.text('Lanjut Mode Offline'));
+    await tester.tap(find.text('Lanjut Mode Offline'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Tahap 1 • Hangul Dasar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lanjutkan Belajar').last);
+    await tester.pumpAndSettle();
+
+    final board = find.byKey(const ValueKey('hangul_writing_board'));
+    await tester.ensureVisible(board);
+    final start = tester.getCenter(board) - const Offset(30, 30);
+    final gesture = await tester.startGesture(start);
+    await gesture.moveBy(const Offset(60, 0));
+    await gesture.moveBy(const Offset(0, 60));
+    await gesture.moveBy(const Offset(10, 10));
+    await gesture.moveBy(const Offset(10, 10));
+    await gesture.up();
+    await tester.pump();
+
+    await tester.tap(find.text('Cek Goresan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Benar! +5 EXP'), findsOneWidget);
+    expect(find.text('25%'), findsAtLeastNWidgets(1));
+
+    await tester.tap(find.text('Penguatan Semua Huruf Hangul'));
+    await tester.pumpAndSettle();
+    expect(find.text('Penguatan Huruf Hangul'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsAtLeastNWidgets(1));
+  });
+
+  testWidgets('Target TOPIK Apply shows loading refresh and resets questions',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const ProviderScope(child: IeumApp()));
+    await tester.ensureVisible(find.text('Lanjut Mode Offline'));
+    await tester.tap(find.text('Lanjut Mode Offline'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('TOPIK'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('공부합니다'), 200);
+    await tester.tap(find.text('공부합니다'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('4'), -200);
+    await tester.tap(find.text('4'));
+    await tester.pump();
+
+    await tester.tap(find.text('Terapkan Target & Reset Soal'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(CircularProgressIndicator), findsAtLeastNWidgets(1));
+
+    await tester.pumpAndSettle();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.textContaining('연습하는'), findsOneWidget);
+  });
 }

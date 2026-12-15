@@ -389,4 +389,47 @@ class IeumL10n {
       );
   String get stopVoice => _pick('Hentikan Suara', 'Stop Audio', '음성 정지');
   String get explanationLabel => _pick('Penjelasan', 'Explanation', '해설');
+
+  String get hangulReinforceCta => _pick(
+        'Penguatan Semua Huruf Hangul',
+        'Reinforce All Hangul Letters',
+        '전체 한글 집중 강화',
+      );
+  String get hangulReinforceTitle => _pick(
+        'Penguatan Huruf Hangul',
+        'Hangul Mastery Drill',
+        '한글 전체 강화 학습',
+      );
+  String get hangulOverallMastery => _pick(
+        'Penguasaan Keseluruhan',
+        'Overall Mastery',
+        '전체 숙련도',
+      );
+  String get hangulAllFilter => _pick('Semua', 'All', '전체');
+  String get hangulDrillPrompt => _pick(
+        'Dengar suara atau lihat contoh, lalu pilih huruf Hangul yang tepat:',
+        'Listen or check the hint, then pick the matching Hangul letter:',
+        '소리를 듣거나 힌트를 보고 알맞은 한글 글자를 고르세요:',
+      );
+  String hangulMasteryRatio(int mastered, int total) => _pick(
+        '$mastered / $total huruf kuat (≥80%)',
+        '$mastered / $total letters strong (≥80%)',
+        '$mastered / $total 글자 숙달 (≥80%)',
+      );
+
+  String get applyTargetCta => _pick(
+        'Terapkan Target & Reset Soal',
+        'Apply Target & Reset Questions',
+        '목표 적용 및 문제 초기화',
+      );
+  String get refreshingQuestionsLabel => _pick(
+        'Mereset & memuat ulang semua soal TOPIK...',
+        'Resetting & reloading all TOPIK questions...',
+        '모든 TOPIK 문제를 초기화하고 새로고침하는 중...',
+      );
+  String targetAppliedNotice(int level) => _pick(
+        'Target TOPIK Level $level diterapkan — semua soal telah di-reset!',
+        'TOPIK Level $level applied — all questions have been reset!',
+        'TOPIK $level급 목표가 적용되었으며 문제가 초기화되었습니다!',
+      );
 }

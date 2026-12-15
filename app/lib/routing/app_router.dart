@@ -3,6 +3,7 @@ import 'package:ieum_app/core/routing/ieum_page_route.dart';
 import 'package:ieum_app/features/debug/avatar_debug_screen.dart';
 import 'package:ieum_app/features/debug/widget_gallery_screen.dart';
 import 'package:ieum_app/features/practice/grammar_screen.dart';
+import 'package:ieum_app/features/practice/hangul_reinforcement_screen.dart';
 import 'package:ieum_app/features/room/voxel_room_screen.dart';
 import 'package:ieum_app/features/settings/settings_screen.dart';
 import 'package:ieum_app/screens/flashcard_screen.dart';
@@ -21,6 +22,7 @@ class IeumRoutes {
   static const String home = '/home';
   static const String profile = '/profile';
   static const String hangul = '/hangul';
+  static const String hangulReinforcement = '/hangul/reinforcement';
   static const String grammar = '/grammar';
   static const String flashcards = '/flashcards';
   static const String topik = '/topik';
@@ -64,6 +66,13 @@ GoRouter buildAppRouter() {
         pageBuilder: (_, state) => buildIeumTransitionPage(
           state: state,
           child: const HangulScreen(),
+        ),
+      ),
+      GoRoute(
+        path: IeumRoutes.hangulReinforcement,
+        pageBuilder: (_, state) => buildIeumTransitionPage(
+          state: state,
+          child: const HangulReinforcementScreen(),
         ),
       ),
       GoRoute(

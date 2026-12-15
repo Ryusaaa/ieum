@@ -195,6 +195,67 @@ class TopikCatalog {
     ),
   ];
 
+  static const List<TopikQuestion> topik2Questions = [
+    TopikQuestion(
+      id: 'q-t2-1',
+      section: TopikSection.reading,
+      prompt: '한국어를 유창하게 말하려면 매일 조금씩이라도 꾸준히 (   ) 것이 중요합니다.',
+      options: ['연습하는', '잊어버리는', '포기하는', '미루는'],
+      correctIndex: 0,
+      explanationId: '연습하는 것 berarti "berlatih" secara konsisten.',
+      explanationEn: '연습하는 것 means "practicing" consistently.',
+      explanationKo: '실력을 키우려면 꾸준히 "연습하는" 것이 중요합니다.',
+    ),
+    TopikQuestion(
+      id: 'q-t2-2',
+      section: TopikSection.listening,
+      prompt: '가: 회의 자료는 다 준비했나요?  나: 네, 방금 이메일로 (   ).',
+      speechScript: '회의 자료는 다 준비했나요? 네, 방금 이메일로 보냈습니다.',
+      options: ['보냈습니다', '지웠습니다', '잃어버렸습니다', '물었습니다'],
+      correctIndex: 0,
+      explanationId:
+          '방금 이메일로 보냈습니다 berarti "baru saja mengirimkannya lewat email".',
+      explanationEn: '방금 이메일로 보냈습니다 means "just sent it by email".',
+      explanationKo: '자료를 이메일로 전송했으므로 "보냈습니다"가 맞습니다.',
+    ),
+    TopikQuestion(
+      id: 'q-t2-3',
+      section: TopikSection.writing,
+      prompt:
+          'Pilih penghubung sebab-akibat yang tepat: 비가 많이 (   ) 소풍을 취소했습니다.',
+      promptEn:
+          'Choose the cause connector: It rained heavily, so the picnic was canceled.',
+      promptKo: '원인 연결어미 고르기: 비가 많이 (   ) 소풍을 취소했습니다.',
+      options: ['와서', '오지만', '오거나', '오려고'],
+      correctIndex: 0,
+      explanationId: '-아/어서 (와서) menyatakan alasan/sebab pembatalan.',
+      explanationEn: '-아/어서 (와서) indicates the reason for canceling.',
+      explanationKo: '앞 문장이 뒤 문장의 이유이므로 "-아서(와서)"를 씁니다.',
+    ),
+    TopikQuestion(
+      id: 'q-t2-4',
+      section: TopikSection.reading,
+      prompt: '최근에는 종이 신문 대신 스마트폰으로 뉴스를 (   ) 사람들이 늘고 있습니다.',
+      options: ['보는', '쓰는', '닫는', '묻는'],
+      correctIndex: 0,
+      explanationId: '뉴스를 보다 berarti "membaca/melihat berita".',
+      explanationEn: '뉴스를 보다 means "to read or watch the news".',
+      explanationKo: '뉴스는 보통 "보다(보는)" 동사와 결합합니다.',
+    ),
+  ];
+
+  static List<TopikQuestion> questionsForTarget(int targetLevel) {
+    if (targetLevel >= 3) {
+      return [...topik2Questions, ...sampleQuestions];
+    }
+    if (targetLevel == 2) {
+      return [
+        ...sampleQuestions.reversed,
+      ];
+    }
+    return sampleQuestions;
+  }
+
   static int scoreAnswers(
       List<TopikQuestion> questions, Map<String, int> answers) {
     var correct = 0;

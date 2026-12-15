@@ -11,6 +11,7 @@ import 'package:ieum_app/core/widgets/voxel_button.dart';
 import 'package:ieum_app/domain/hangul_catalog.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_avatar.dart';
+import 'package:ieum_app/features/practice/hangul_mastery_controller.dart';
 import 'package:ieum_app/features/quests/daily_quest_controller.dart';
 import 'package:ieum_app/features/settings/settings_controller.dart';
 import 'package:ieum_app/routing/app_router.dart';
@@ -24,9 +25,15 @@ class HangulStudioScreen extends ConsumerStatefulWidget {
 }
 
 class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
+  static const double _boardWidth = 240;
+  static const double _boardHeight = 190;
+
   HangulEntry _selected = HangulCatalog.entries.first;
   final List<List<Offset>> _strokes = [];
   List<Offset> _activeStroke = [];
+  int? _activePointer;
+  bool _isDrawing = false;
+  int _strokeVersion = 0;
   IeumCharacterState _avatarState = IeumCharacterState.idle;
   String? _strokeFeedback;
 
@@ -34,12 +41,57 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
     setState(() {
       _selected = entry;
       _strokes.clear();
+      _activeStroke = [];
+      _activePointer = null;
+      _isDrawing = false;
+      _strokeVersion++;
       _strokeFeedback = null;
       _avatarState = IeumCharacterState.idle;
     });
     if (ref.read(settingsProvider).voiceOverEnabled) {
       ref.read(voiceOverProvider).speakKorean(entry.glyph);
     }
+  }
+
+  Offset _clampPoint(Offset local) {
+    return Offset(
+      local.dx.clamp(0.0, _boardWidth),
+      local.dy.clamp(0.0, _boardHeight),
+    );
+  }
+
+  void _onPointerDown(PointerDownEvent event) {
+    final point = _clampPoint(event.localPosition);
+    setState(() {
+      _activePointer = event.pointer;
+      _isDrawing = true;
+      _strokeFeedback = null;
+      _activeStroke = [point];
+      _strokes.add(_activeStroke);
+      _strokeVersion++;
+    });
+  }
+
+  void _onPointerMove(PointerMoveEvent event) {
+    if (!_isDrawing || _activePointer != event.pointer) {
+      return;
+    }
+    final point = _clampPoint(event.localPosition);
+    setState(() {
+      _activeStroke.add(point);
+      _strokeVersion++;
+    });
+  }
+
+  void _onPointerEnd(int pointer) {
+    if (_activePointer != pointer) {
+      return;
+    }
+    setState(() {
+      _isDrawing = false;
+      _activePointer = null;
+      _strokeVersion++;
+    });
   }
 
   void _checkStroke(IeumL10n l10n) {
@@ -55,6 +107,9 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
     IeumFeedback.play(FeedbackType.correct);
     ref.read(profileProvider.notifier).addExp(5);
     ref
+        .read(hangulMasteryProvider.notifier)
+        .recordSuccess(_selected.glyph, delta: 25);
+    ref
         .read(dailyQuestProvider.notifier)
         .increment(DailyQuestKind.drillPractice);
     setState(() {
@@ -66,6 +121,7 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(profileProvider);
+    final mastery = ref.watch(hangulMasteryProvider);
     final l10n = IeumL10n.of(profile.preferredLanguage);
     final textTheme = Theme.of(context).textTheme;
 
@@ -86,14 +142,28 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
         ),
       ),
       body: ListView(
+        physics: _isDrawing ? const NeverScrollableScrollPhysics() : null,
         padding: const EdgeInsets.all(IeumSpace.m),
         children: [
           _buildTracingCard(profile.avatarConfig, l10n, textTheme),
+          const SizedBox(height: IeumSpace.m),
+          VoxelButton(
+            label: l10n.hangulReinforceCta,
+            variant: VoxelButtonVariant.secondary,
+            expand: true,
+            leading: Image.asset(
+              AssetCatalog.resolve('world.hangul.hangul_tile_syllable'),
+              width: 24,
+              height: 24,
+            ),
+            onTap: () => context.push(IeumRoutes.hangulReinforcement),
+          ),
           const SizedBox(height: IeumSpace.m),
           _section(
             l10n.consonants,
             'world.hangul.hangul_tile_consonant',
             HangulKind.consonant,
+            mastery,
             textTheme,
           ),
           const SizedBox(height: IeumSpace.m),
@@ -101,6 +171,7 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
             l10n.vowels,
             'world.hangul.hangul_tile_vowel',
             HangulKind.vowel,
+            mastery,
             textTheme,
           ),
           const SizedBox(height: IeumSpace.m),
@@ -108,6 +179,7 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
             l10n.syllables,
             'world.hangul.hangul_tile_syllable',
             HangulKind.syllable,
+            mastery,
             textTheme,
           ),
         ],
@@ -172,26 +244,29 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
           ),
           const SizedBox(height: IeumSpace.m),
           Center(
-            child: GestureDetector(
-              onPanStart: (d) => setState(() {
-                _activeStroke = [d.localPosition];
-                _strokes.add(_activeStroke);
-              }),
-              onPanUpdate: (d) => setState(() {
-                _activeStroke.add(d.localPosition);
-              }),
-              child: Container(
-                width: 220,
-                height: 180,
-                decoration: BoxDecoration(
-                  color: IeumColors.cream,
-                  borderRadius: BorderRadius.circular(IeumRadius.m),
-                  border: Border.all(color: IeumColors.sand, width: 1.5),
-                ),
-                child: CustomPaint(
-                  painter: _HangulTracePainter(
-                    glyph: _selected.glyph,
-                    strokes: _strokes,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(IeumRadius.m),
+              child: Listener(
+                key: const ValueKey('hangul_writing_board'),
+                behavior: HitTestBehavior.opaque,
+                onPointerDown: _onPointerDown,
+                onPointerMove: _onPointerMove,
+                onPointerUp: (e) => _onPointerEnd(e.pointer),
+                onPointerCancel: (e) => _onPointerEnd(e.pointer),
+                child: Container(
+                  width: _boardWidth,
+                  height: _boardHeight,
+                  decoration: BoxDecoration(
+                    color: IeumColors.cream,
+                    borderRadius: BorderRadius.circular(IeumRadius.m),
+                    border: Border.all(color: IeumColors.indigoDeep, width: 2),
+                  ),
+                  child: CustomPaint(
+                    painter: _HangulTracePainter(
+                      glyph: _selected.glyph,
+                      strokes: _strokes,
+                      version: _strokeVersion,
+                    ),
                   ),
                 ),
               ),
@@ -220,6 +295,10 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
                   variant: VoxelButtonVariant.surface,
                   onTap: () => setState(() {
                     _strokes.clear();
+                    _activeStroke = [];
+                    _activePointer = null;
+                    _isDrawing = false;
+                    _strokeVersion++;
                     _strokeFeedback = null;
                   }),
                 ),
@@ -243,6 +322,7 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
     String title,
     String assetId,
     HangulKind kind,
+    Map<String, int> mastery,
     TextTheme textTheme,
   ) {
     final items = HangulCatalog.byKind(kind);
@@ -264,6 +344,7 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
             runSpacing: IeumSpace.s,
             children: items.map((e) {
               final active = e.glyph == _selected.glyph;
+              final pct = (mastery[e.glyph] ?? 0).clamp(0, 100);
               return PressableBlock(
                 onTap: () => _selectEntry(e),
                 backgroundColor:
@@ -275,12 +356,47 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
                   horizontal: IeumSpace.m,
                   vertical: IeumSpace.s,
                 ),
-                child: Text(
-                  '${e.glyph} (${e.romanization})',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: active ? IeumColors.cream : IeumColors.indigoDeep,
-                  ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '${e.glyph} (${e.romanization})',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color:
+                            active ? IeumColors.cream : IeumColors.indigoDeep,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    SizedBox(
+                      width: 56,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(IeumRadius.pill),
+                        child: LinearProgressIndicator(
+                          value: pct / 100,
+                          minHeight: 5,
+                          backgroundColor:
+                              active ? IeumColors.indigoLeft : IeumColors.sand,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            pct >= 80
+                                ? IeumColors.sage
+                                : (pct >= 40
+                                    ? IeumColors.gold
+                                    : IeumColors.terracotta),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '$pct%',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: active ? IeumColors.gold : IeumColors.indigoTop,
+                      ),
+                    ),
+                  ],
                 ),
               );
             }).toList(),
@@ -292,19 +408,38 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
 }
 
 class _HangulTracePainter extends CustomPainter {
-  const _HangulTracePainter({required this.glyph, required this.strokes});
+  const _HangulTracePainter({
+    required this.glyph,
+    required this.strokes,
+    required this.version,
+  });
 
   final String glyph;
   final List<List<Offset>> strokes;
+  final int version;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final guideLinePaint = Paint()
+      ..color = IeumColors.sand.withValues(alpha: 0.55)
+      ..strokeWidth = 1;
+    canvas.drawLine(
+      Offset(size.width / 2, 0),
+      Offset(size.width / 2, size.height),
+      guideLinePaint,
+    );
+    canvas.drawLine(
+      Offset(0, size.height / 2),
+      Offset(size.width, size.height / 2),
+      guideLinePaint,
+    );
+
     final guidePainter = TextPainter(
       text: TextSpan(
         text: glyph,
         style: TextStyle(
           fontFamily: IeumTypography.displayFontFamily,
-          fontSize: 112,
+          fontSize: 116,
           color: IeumColors.sand.withValues(alpha: 0.45),
         ),
       ),
@@ -321,11 +456,20 @@ class _HangulTracePainter extends CustomPainter {
     final strokePaint = Paint()
       ..color = IeumColors.indigoDeep
       ..strokeCap = StrokeCap.round
-      ..strokeWidth = 7
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = 9
       ..style = PaintingStyle.stroke;
 
+    final dotPaint = Paint()
+      ..color = IeumColors.indigoDeep
+      ..style = PaintingStyle.fill;
+
     for (final stroke in strokes) {
-      if (stroke.length < 2) {
+      if (stroke.isEmpty) {
+        continue;
+      }
+      if (stroke.length == 1) {
+        canvas.drawCircle(stroke.first, 4.5, dotPaint);
         continue;
       }
       final path = Path()..moveTo(stroke.first.dx, stroke.first.dy);
@@ -338,6 +482,6 @@ class _HangulTracePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _HangulTracePainter oldDelegate) {
-    return oldDelegate.glyph != glyph || oldDelegate.strokes != strokes;
+    return oldDelegate.glyph != glyph || oldDelegate.version != version;
   }
 }
