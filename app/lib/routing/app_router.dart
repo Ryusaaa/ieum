@@ -5,6 +5,7 @@ import 'package:ieum_app/screens/hangul_screen.dart';
 import 'package:ieum_app/screens/home_screen.dart';
 import 'package:ieum_app/screens/onboarding_screen.dart';
 import 'package:ieum_app/screens/profile_screen.dart';
+import 'package:ieum_app/screens/stats_screen.dart';
 import 'package:ieum_app/screens/topik_screen.dart';
 import 'package:ieum_app/screens/tutor_screen.dart';
 
@@ -18,6 +19,7 @@ class IeumRoutes {
   static const String flashcards = '/flashcards';
   static const String topik = '/topik';
   static const String tutor = '/tutor';
+  static const String stats = '/stats';
 }
 
 final GoRouter appRouter = GoRouter(
@@ -57,6 +59,11 @@ final GoRouter appRouter = GoRouter(
       path: IeumRoutes.tutor,
       builder: (BuildContext context, GoRouterState state) =>
           const TutorScreen(),
+    ),
+    GoRoute(
+      path: IeumRoutes.stats,
+      builder: (BuildContext context, GoRouterState state) =>
+          const StatsScreen(),
     ),
   ],
 );
