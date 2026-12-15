@@ -21,6 +21,11 @@ class HomeScreen extends ConsumerWidget {
         title: const Text('Beranda Ieum'),
         actions: [
           IconButton(
+            onPressed: () => context.go(IeumRoutes.stats),
+            icon: const Icon(Icons.bar_chart_outlined),
+            tooltip: 'Statistik',
+          ),
+          IconButton(
             onPressed: () => context.go(IeumRoutes.profile),
             icon: const Icon(Icons.person_outline),
             tooltip: 'Profil',
