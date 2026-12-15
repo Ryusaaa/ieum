@@ -80,16 +80,19 @@ class HomeScreen extends ConsumerWidget {
                     ],
                   ),
                 ),
-                Column(
-                  children: [
-                    Image.asset(
-                      AssetCatalog.resolve(
-                          'world.topik_objects.topik_timer_target'),
-                      width: _tileSize,
-                      height: _tileSize,
-                    ),
-                    Text('TOPIK', style: textTheme.bodySmall),
-                  ],
+                InkWell(
+                  onTap: () => context.go(IeumRoutes.topik),
+                  child: Column(
+                    children: [
+                      Image.asset(
+                        AssetCatalog.resolve(
+                            'world.topik_objects.topik_timer_target'),
+                        width: _tileSize,
+                        height: _tileSize,
+                      ),
+                      Text('TOPIK', style: textTheme.bodySmall),
+                    ],
+                  ),
                 ),
               ],
             ),
