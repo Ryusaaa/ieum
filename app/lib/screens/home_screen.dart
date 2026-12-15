@@ -52,21 +52,44 @@ class HomeScreen extends ConsumerWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-                Image.asset(
-                  AssetCatalog.resolve('world.hangul.hangul_tile_consonant'),
-                  width: _tileSize,
-                  height: _tileSize,
+                InkWell(
+                  onTap: () => context.go(IeumRoutes.hangul),
+                  child: Column(
+                    children: [
+                      Image.asset(
+                        AssetCatalog.resolve(
+                            'world.hangul.hangul_tile_consonant'),
+                        width: _tileSize,
+                        height: _tileSize,
+                      ),
+                      Text('Hangul', style: textTheme.bodySmall),
+                    ],
+                  ),
                 ),
-                Image.asset(
-                  AssetCatalog.resolve('world.learning_objects.srs_flashcard'),
-                  width: _tileSize,
-                  height: _tileSize,
+                InkWell(
+                  onTap: () => context.go(IeumRoutes.flashcards),
+                  child: Column(
+                    children: [
+                      Image.asset(
+                        AssetCatalog.resolve(
+                            'world.learning_objects.srs_flashcard'),
+                        width: _tileSize,
+                        height: _tileSize,
+                      ),
+                      Text('Flashcard', style: textTheme.bodySmall),
+                    ],
+                  ),
                 ),
-                Image.asset(
-                  AssetCatalog.resolve(
-                      'world.topik_objects.topik_timer_target'),
-                  width: _tileSize,
-                  height: _tileSize,
+                Column(
+                  children: [
+                    Image.asset(
+                      AssetCatalog.resolve(
+                          'world.topik_objects.topik_timer_target'),
+                      width: _tileSize,
+                      height: _tileSize,
+                    ),
+                    Text('TOPIK', style: textTheme.bodySmall),
+                  ],
                 ),
               ],
             ),

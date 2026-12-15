@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ieum_app/screens/flashcard_screen.dart';
+import 'package:ieum_app/screens/hangul_screen.dart';
 import 'package:ieum_app/screens/home_screen.dart';
 import 'package:ieum_app/screens/onboarding_screen.dart';
 import 'package:ieum_app/screens/profile_screen.dart';
@@ -10,6 +12,8 @@ class IeumRoutes {
   static const String onboarding = '/';
   static const String home = '/home';
   static const String profile = '/profile';
+  static const String hangul = '/hangul';
+  static const String flashcards = '/flashcards';
 }
 
 final GoRouter appRouter = GoRouter(
@@ -29,6 +33,16 @@ final GoRouter appRouter = GoRouter(
       path: IeumRoutes.profile,
       builder: (BuildContext context, GoRouterState state) =>
           const ProfileScreen(),
+    ),
+    GoRoute(
+      path: IeumRoutes.hangul,
+      builder: (BuildContext context, GoRouterState state) =>
+          const HangulScreen(),
+    ),
+    GoRoute(
+      path: IeumRoutes.flashcards,
+      builder: (BuildContext context, GoRouterState state) =>
+          const FlashcardScreen(),
     ),
   ],
 );
