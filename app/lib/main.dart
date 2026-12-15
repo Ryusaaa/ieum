@@ -27,17 +27,27 @@ class IeumApp extends ConsumerStatefulWidget {
   ConsumerState<IeumApp> createState() => _IeumAppState();
 }
 
-class _IeumAppState extends ConsumerState<IeumApp> {
+class _IeumAppState extends ConsumerState<IeumApp> with WidgetsBindingObserver {
   late final GoRouter _router;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _router = buildAppRouter();
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      IeumFeedback.instance.duckFor(Duration.zero);
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _router.dispose();
     super.dispose();
   }

@@ -34,6 +34,7 @@ class DashboardScreen extends ConsumerStatefulWidget {
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   IeumCharacterState _headerState = IeumCharacterState.wave;
   Timer? _waveTimer;
+  bool _precached = false;
 
   @override
   void initState() {
@@ -43,6 +44,28 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         setState(() => _headerState = IeumCharacterState.idle);
       }
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_precached) {
+      return;
+    }
+    _precached = true;
+    const warmIds = [
+      'world.learning_objects.learning_path_node',
+      'world.learning_objects.srs_flashcard',
+      'world.topik_objects.topik_timer_target',
+      'world.learning_objects.tutor_chat_bubble',
+      'world.hangul.hangul_tile_consonant',
+      'ui.icon.settings',
+      'ui.icon.speaker',
+      'ui.icon.mic',
+    ];
+    for (final id in warmIds) {
+      precacheImage(AssetImage(AssetCatalog.resolve(id)), context);
+    }
   }
 
   @override

@@ -11,7 +11,7 @@ Branch: `feat/ieum-voxel-redesign`
 - [x] **Fase 4 — Redesign 6 Layar & L10n (`ID/EN/KO`)**
 - [x] **Fase 5 — Momen Besar (`BreakIntoBlocks`, Level/Streak/Chest)**
 - [x] **Fase 6 — Fitur P1 Client & Proposal API Backend**
-- [ ] **Fase 7 — Polish, Profiling & Release Notes**
+- [x] **Fase 7 — Polish, Profiling & Release Notes**
 
 ## Keputusan & Asumsi Kerja
 
@@ -31,4 +31,4 @@ Branch: `feat/ieum-voxel-redesign`
 
 ## TODO Berikutnya
 
-1. Masuk Fase 7: uji polish aksesibilitas (Reduce Motion, font scale 1.6x, mode offline, audio interruption), optimasi `precacheImage` untuk layar berikut, dan tulis `docs/redesign/99-release-notes.md`.
+Semua fase (0–7) selesai di branch `feat/ieum-voxel-redesign`. Menunggu review & persetujuan user untuk proposal API backend dan penggantian aset placeholder final.
