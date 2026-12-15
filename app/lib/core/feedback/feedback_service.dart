@@ -6,6 +6,7 @@ enum FeedbackType {
   open,
   close,
   toggle,
+  toggleOff,
   blockPlace,
   correct,
   wrong,
@@ -71,6 +72,7 @@ class HapticFeedbackService implements FeedbackService {
       case FeedbackType.tap:
       case FeedbackType.tab:
       case FeedbackType.toggle:
+      case FeedbackType.toggleOff:
       case FeedbackType.expTick:
       case FeedbackType.cardFlip:
         HapticFeedback.selectionClick();
