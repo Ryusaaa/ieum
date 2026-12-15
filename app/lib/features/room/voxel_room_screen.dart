@@ -43,6 +43,65 @@ class VoxelRoomScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(IeumSpace.m),
         children: [
+          Container(
+            padding: const EdgeInsets.all(IeumSpace.m),
+            decoration: BoxDecoration(
+              color: IeumColors.gold.withValues(alpha: 0.22),
+              borderRadius: BorderRadius.circular(IeumRadius.m),
+              border: Border.all(color: IeumColors.goldDark, width: 1.5),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.view_in_ar_rounded,
+                  color: IeumColors.indigoDeep,
+                  size: 28,
+                ),
+                const SizedBox(width: IeumSpace.s),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: IeumSpace.s,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: IeumColors.indigoDeep,
+                          borderRadius: BorderRadius.circular(IeumRadius.pill),
+                        ),
+                        child: Text(
+                          l10n.voxelRoomDevBadge,
+                          style: textTheme.labelSmall?.copyWith(
+                            color: IeumColors.gold,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: IeumSpace.xs),
+                      Text(
+                        l10n.voxelRoomDevTitle,
+                        style: textTheme.titleSmall?.copyWith(
+                          color: IeumColors.indigoDeep,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.voxelRoomDevBody,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: IeumColors.indigoDeep,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: IeumSpace.m),
           PressableBlock(
             backgroundColor: IeumColors.indigoDeep,
             borderColor: IeumColors.indigoRight,

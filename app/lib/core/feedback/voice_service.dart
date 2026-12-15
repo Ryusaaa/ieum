@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
+import 'package:ieum_app/core/feedback/korean_speech_normalizer.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 abstract interface class VoiceOverService {
@@ -14,38 +15,81 @@ abstract interface class VoiceOverService {
 class TtsVoiceOverService implements VoiceOverService {
   TtsVoiceOverService() : _tts = FlutterTts();
 
+  static const double _baselineRate = 0.5;
+  static const double _minRate = 0.3;
+  static const double _maxRate = 0.95;
+
   final FlutterTts _tts;
   bool _configured = false;
+  Future<void>? _configuring;
 
-  Future<void> _ensureConfigured() async {
+  Future<void> init() => _ensureConfigured();
+
+  Future<void> _ensureConfigured() {
     if (_configured) {
-      return;
+      return Future<void>.value();
     }
-    _configured = true;
+    return _configuring ??= _configureInternal();
+  }
+
+  Future<void> _configureInternal() async {
     try {
       await _tts.setLanguage('ko-KR');
+      await _selectKoreanVoice();
+      await _tts.setPitch(1.0);
       await _tts.setVolume(1.0);
+      await _tts.awaitSpeakCompletion(true);
+      _configured = true;
     } on MissingPluginException {
-      return;
+      _configured = true;
     } on PlatformException {
+      _configured = true;
+    } finally {
+      _configuring = null;
+    }
+  }
+
+  Future<void> _selectKoreanVoice() async {
+    final rawVoices = await _tts.getVoices;
+    if (rawVoices is! List) {
       return;
+    }
+    Map<String, String>? best;
+    for (final entry in rawVoices) {
+      if (entry is! Map) {
+        continue;
+      }
+      final locale = (entry['locale'] ?? '').toString().toLowerCase();
+      final name = (entry['name'] ?? '').toString();
+      if (!locale.startsWith('ko') || name.isEmpty) {
+        continue;
+      }
+      best = {'name': name, 'locale': (entry['locale'] ?? 'ko-KR').toString()};
+      if (locale == 'ko-kr' || locale == 'ko_kr') {
+        break;
+      }
+    }
+    if (best != null) {
+      await _tts.setVoice(best);
     }
   }
 
   @override
   Future<void> speakKorean(String text, {double rate = 1.0}) async {
-    final trimmed = text.trim();
-    if (trimmed.isEmpty) {
+    final spoken = KoreanSpeechNormalizer.normalizeForTts(text);
+    if (spoken.isEmpty) {
       return;
     }
     final duckDuration = Duration(
-      milliseconds: (trimmed.length * 140 ~/ rate).clamp(900, 6000),
+      milliseconds: (spoken.length * 130 ~/ rate).clamp(700, 6000),
     );
     unawaited(IeumFeedback.instance.duckFor(duckDuration));
     await _ensureConfigured();
     try {
-      await _tts.setSpeechRate((0.45 * rate).clamp(0.25, 0.9));
-      await _tts.speak(trimmed);
+      await _tts.stop();
+      await _tts
+          .setSpeechRate((_baselineRate * rate).clamp(_minRate, _maxRate));
+      await _tts.speak(spoken);
     } on MissingPluginException {
       return;
     } on PlatformException {
@@ -92,7 +136,11 @@ class SttSpeechCaptureService implements SpeechCaptureService {
         return false;
       }
       await _stt.listen(
-        listenOptions: SpeechListenOptions(localeId: 'ko_KR'),
+        listenOptions: SpeechListenOptions(
+          localeId: 'ko_KR',
+          partialResults: true,
+          listenMode: ListenMode.dictation,
+        ),
         onResult: (res) => onResult(res.recognizedWords),
         onSoundLevelChange: (lvl) =>
             onSoundLevel(((lvl + 2) / 12).clamp(0.0, 1.0)),
@@ -118,7 +166,7 @@ class SttSpeechCaptureService implements SpeechCaptureService {
 }
 
 final voiceOverProvider = Provider<VoiceOverService>(
-  (_) => TtsVoiceOverService(),
+  (_) => TtsVoiceOverService()..init(),
 );
 
 final speechCaptureProvider = Provider<SpeechCaptureService>(

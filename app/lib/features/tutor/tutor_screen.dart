@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ieum_app/assets/asset_catalog.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
+import 'package:ieum_app/core/feedback/korean_speech_normalizer.dart';
 import 'package:ieum_app/core/feedback/voice_service.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
@@ -28,7 +29,9 @@ class TutorChatScreen extends ConsumerStatefulWidget {
 
 class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
   final TextEditingController _inputController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
   Timer? _sleepTimer;
+  String? _checkingTarget;
 
   @override
   void initState() {
@@ -40,7 +43,17 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
   void dispose() {
     _sleepTimer?.cancel();
     _inputController.dispose();
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) {
+        return;
+      }
+      _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+    });
   }
 
   void _resetSleepTimer() {
@@ -59,11 +72,13 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
     if (overrideText == null) {
       _inputController.clear();
     }
+    _scrollToBottom();
     await ref.read(tutorProvider.notifier).sendMessage(text);
     ref.read(dailyQuestProvider.notifier).increment(DailyQuestKind.tutorChat);
     if (!mounted) {
       return;
     }
+    _scrollToBottom();
     final state = ref.read(tutorProvider);
     if (ref.read(settingsProvider).voiceOverEnabled &&
         state.messages.isNotEmpty &&
@@ -72,16 +87,32 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
     }
   }
 
-  Future<void> _toggleMic() async {
+  Future<void> _toggleMic({String? pronunciationTarget}) async {
     _resetSleepTimer();
     final notifier = ref.read(tutorProvider.notifier);
     final current = ref.read(tutorProvider);
+    final lang = ref.read(profileProvider).preferredLanguage;
+    final l10n = IeumL10n.of(lang);
+
     if (current.isListening) {
       IeumFeedback.play(FeedbackType.micOff);
       await ref.read(speechCaptureProvider).stopListening();
       notifier.setListening(false);
+      if (_checkingTarget != null) {
+        final target = _checkingTarget!;
+        _checkingTarget = null;
+        notifier.recordPronunciationFeedback(
+          target: target,
+          recognized: _inputController.text,
+          language: lang,
+        );
+        _inputController.clear();
+        _scrollToBottom();
+      }
       return;
     }
+
+    _checkingTarget = pronunciationTarget;
     IeumFeedback.play(FeedbackType.micOn);
     notifier.setListening(true, amplitude: 0.5);
     final started = await ref.read(speechCaptureProvider).startListening(
@@ -97,14 +128,22 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
       },
     );
     if (!started && mounted) {
+      _checkingTarget = null;
       notifier.setListening(false);
+      notifier.setNotice(l10n.tutorMicUnavailable);
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          content: Text(l10n.tutorMicUnavailable),
+          backgroundColor: IeumColors.terracottaDark,
+        ),
+      );
     }
   }
 
-  Future<void> _speakMessage(String text) async {
+  Future<void> _speakMessage(String text, {double rate = 1.0}) async {
     final notifier = ref.read(tutorProvider.notifier);
     notifier.setTalkingAmplitude(0.8);
-    await ref.read(voiceOverProvider).speakKorean(text);
+    await ref.read(voiceOverProvider).speakKorean(text, rate: rate);
     if (mounted) {
       notifier.setTalkingAmplitude(0);
     }
@@ -117,27 +156,47 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
     final l10n = IeumL10n.of(profile.preferredLanguage);
     final textTheme = Theme.of(context).textTheme;
 
+    if (tutorState.isStreaming) {
+      _scrollToBottom();
+    }
+
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.all(IeumSpace.m),
+              padding: const EdgeInsets.fromLTRB(
+                IeumSpace.m,
+                IeumSpace.m,
+                IeumSpace.m,
+                IeumSpace.s,
+              ),
               child: _buildHeaderCard(tutorState, l10n, textTheme),
             ),
+            if (!tutorState.isLiveMode || tutorState.statusNotice != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: IeumSpace.m),
+                child: _buildModeBanner(tutorState, l10n, textTheme),
+              ),
             Expanded(
               child: tutorState.messages.isEmpty
                   ? _buildEmptyHero(l10n, textTheme)
                   : ListView.builder(
+                      controller: _scrollController,
                       padding: const EdgeInsets.symmetric(
                         horizontal: IeumSpace.m,
+                        vertical: IeumSpace.xs,
                       ),
                       itemCount: tutorState.messages.length,
-                      itemBuilder: (_, idx) => _buildBubble(
-                        tutorState.messages[idx],
-                        l10n,
-                        textTheme,
-                      ),
+                      itemBuilder: (_, idx) {
+                        final isLast = idx == tutorState.messages.length - 1;
+                        return _buildBubble(
+                          tutorState.messages[idx],
+                          isStreamingTail: isLast && tutorState.isStreaming,
+                          l10n: l10n,
+                          textTheme: textTheme,
+                        );
+                      },
                     ),
             ),
             if (!tutorState.isStreaming) _buildQuickReplies(l10n, textTheme),
@@ -169,6 +228,34 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
     );
   }
 
+  Widget _buildModeBanner(
+    TutorState tutorState,
+    IeumL10n l10n,
+    TextTheme textTheme,
+  ) {
+    final text = tutorState.statusNotice ?? l10n.tutorOfflineNotice;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: IeumSpace.xs),
+      padding: const EdgeInsets.symmetric(
+        horizontal: IeumSpace.m,
+        vertical: IeumSpace.xs + 2,
+      ),
+      decoration: BoxDecoration(
+        color: IeumColors.gold.withValues(alpha: 0.2),
+        borderRadius: BorderRadius.circular(IeumRadius.s),
+        border: Border.all(color: IeumColors.goldDark),
+      ),
+      child: Text(
+        text,
+        style: textTheme.bodySmall?.copyWith(
+          color: IeumColors.indigoDeep,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+
   Widget _buildHeaderCard(
     TutorState tutorState,
     IeumL10n l10n,
@@ -178,7 +265,7 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
       IeumCharacterState.listen => l10n.tutorListening,
       IeumCharacterState.think || IeumCharacterState.talk => l10n.tutorTyping,
       IeumCharacterState.sleep => l10n.tutorSleeping,
-      _ => l10n.tutorSubtitleActive,
+      _ => tutorState.isLiveMode ? l10n.tutorModeLive : l10n.tutorModeOffline,
     };
 
     return Container(
@@ -253,17 +340,24 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
   }
 
   Widget _buildBubble(
-    TutorMessage msg,
-    IeumL10n l10n,
-    TextTheme textTheme,
-  ) {
+    TutorMessage msg, {
+    required bool isStreamingTail,
+    required IeumL10n l10n,
+    required TextTheme textTheme,
+  }) {
     final isUser = msg.isUser;
+    final displayText = isStreamingTail
+        ? '${msg.text} ▍'
+        : (msg.text.isEmpty ? '...' : msg.text);
+    final koreanTarget =
+        isUser ? '' : KoreanSpeechNormalizer.extractKoreanPreview(msg.text);
+
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         margin: const EdgeInsets.only(bottom: IeumSpace.s),
         padding: const EdgeInsets.all(IeumSpace.m),
-        constraints: const BoxConstraints(maxWidth: 300),
+        constraints: const BoxConstraints(maxWidth: 320),
         decoration: BoxDecoration(
           color: isUser ? IeumColors.indigoDeep : IeumColors.paper,
           borderRadius: BorderRadius.circular(IeumRadius.m),
@@ -276,42 +370,130 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              msg.text,
+              displayText,
               style: textTheme.bodyMedium?.copyWith(
                 color: isUser ? IeumColors.cream : IeumColors.indigoDeep,
               ),
             ),
-            if (!isUser && msg.text.isNotEmpty) ...[
+            if (!isUser && msg.feedbackNote != null) ...[
               const SizedBox(height: IeumSpace.s),
-              PressableBlock(
-                onTap: () => _speakMessage(msg.text),
-                backgroundColor: IeumColors.indigoDeep,
-                borderColor: IeumColors.indigoRight,
-                borderRadius: IeumRadius.pill,
-                shadowDepth: 2,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: IeumSpace.m,
-                  vertical: IeumSpace.xs + 2,
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(IeumSpace.s),
+                decoration: BoxDecoration(
+                  color: IeumColors.sage.withValues(alpha: 0.22),
+                  borderRadius: BorderRadius.circular(IeumRadius.s),
+                  border: Border.all(color: IeumColors.sageDark),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Image.asset(
-                      AssetCatalog.resolve('ui.icon.speaker'),
-                      width: 18,
-                      height: 18,
-                    ),
-                    const SizedBox(width: IeumSpace.xs),
                     Text(
-                      l10n.replayVoice,
-                      style: const TextStyle(
-                        fontSize: IeumTypography.captionSize,
+                      l10n.tutorFeedbackLabel,
+                      style: textTheme.labelSmall?.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: IeumColors.cream,
+                        color: IeumColors.sageDark,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      msg.feedbackNote!,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: IeumColors.indigoDeep,
                       ),
                     ),
                   ],
                 ),
+              ),
+            ],
+            if (!isUser && !isStreamingTail && msg.text.isNotEmpty) ...[
+              const SizedBox(height: IeumSpace.s),
+              Wrap(
+                spacing: IeumSpace.xs,
+                runSpacing: IeumSpace.xs,
+                children: [
+                  PressableBlock(
+                    onTap: () => _speakMessage(msg.text),
+                    backgroundColor: IeumColors.indigoDeep,
+                    borderColor: IeumColors.indigoRight,
+                    borderRadius: IeumRadius.pill,
+                    shadowDepth: 2,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: IeumSpace.m,
+                      vertical: IeumSpace.xs + 2,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Image.asset(
+                          AssetCatalog.resolve('ui.icon.speaker'),
+                          width: 18,
+                          height: 18,
+                        ),
+                        const SizedBox(width: IeumSpace.xs),
+                        Text(
+                          l10n.replayVoice,
+                          style: const TextStyle(
+                            fontSize: IeumTypography.captionSize,
+                            fontWeight: FontWeight.w700,
+                            color: IeumColors.cream,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  PressableBlock(
+                    onTap: () => _speakMessage(msg.text, rate: 0.75),
+                    backgroundColor: IeumColors.cream,
+                    borderColor: IeumColors.sand,
+                    borderRadius: IeumRadius.pill,
+                    shadowDepth: 1,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: IeumSpace.s + 2,
+                      vertical: IeumSpace.xs + 2,
+                    ),
+                    child: Text(
+                      l10n.tutorSlowVoice,
+                      style: const TextStyle(
+                        fontSize: IeumTypography.captionSize,
+                        fontWeight: FontWeight.w700,
+                        color: IeumColors.indigoDeep,
+                      ),
+                    ),
+                  ),
+                  if (koreanTarget.isNotEmpty)
+                    PressableBlock(
+                      onTap: () =>
+                          _toggleMic(pronunciationTarget: koreanTarget),
+                      backgroundColor: IeumColors.gold.withValues(alpha: 0.4),
+                      borderColor: IeumColors.goldDark,
+                      borderRadius: IeumRadius.pill,
+                      shadowDepth: 1,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: IeumSpace.s + 2,
+                        vertical: IeumSpace.xs + 2,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Image.asset(
+                            AssetCatalog.resolve('ui.icon.mic'),
+                            width: 16,
+                            height: 16,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            l10n.tutorCheckPronunciation,
+                            style: const TextStyle(
+                              fontSize: IeumTypography.captionSize,
+                              fontWeight: FontWeight.w700,
+                              color: IeumColors.indigoDeep,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
               ),
             ],
           ],
@@ -402,6 +584,7 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
             child: TextField(
               controller: _inputController,
               onChanged: (_) => _resetSleepTimer(),
+              onSubmitted: tutorState.isStreaming ? null : (_) => _submit(),
               decoration: InputDecoration(
                 hintText: l10n.tutorPlaceholder,
                 filled: true,

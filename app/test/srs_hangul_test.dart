@@ -39,7 +39,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Huruf Hangul'), findsOneWidget);
-    await tester.drag(find.byType(ListView), const Offset(0, -320));
+    await tester.scrollUntilVisible(
+      find.text('ㅏ (a)'),
+      220,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text('ㅏ (a)'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('ㅏ (a)'));
     await tester.pumpAndSettle();
@@ -50,7 +55,7 @@ void main() {
 
     await tester.tap(find.text('Belajar'));
     await tester.pumpAndSettle();
-    expect(find.text('Jatuh tempo: 2 kartu'), findsOneWidget);
+    expect(find.text('Jatuh tempo: 24 kartu'), findsOneWidget);
 
     await tester.scrollUntilVisible(find.text('Putar Voice Over (ko-KR)'), 200);
     await tester.tap(find.text('Putar Voice Over (ko-KR)'));
@@ -65,6 +70,6 @@ void main() {
     await tester.scrollUntilVisible(find.text('Baik'), 200);
     await tester.tap(find.text('Baik'));
     await tester.pumpAndSettle();
-    expect(find.text('Jatuh tempo: 1 kartu'), findsOneWidget);
+    expect(find.text('Jatuh tempo: 23 kartu'), findsOneWidget);
   });
 }

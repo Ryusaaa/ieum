@@ -141,6 +141,14 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
                       '${_selected.glyph}  (${_selected.romanization})',
                       style: textTheme.headlineMedium,
                     ),
+                    if (_selected.sampleWord.isNotEmpty)
+                      Text(
+                        _selected.sampleWord,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: IeumColors.indigoTop,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     Text(l10n.traceHint, style: textTheme.bodySmall),
                   ],
                 ),

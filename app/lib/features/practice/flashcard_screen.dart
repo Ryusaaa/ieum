@@ -38,17 +38,13 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
   bool _flashcardMode = true;
   bool _revealed = false;
   bool _slowVoice = false;
+  bool _listeningPronunciation = false;
+  String _recognizedPronunciation = '';
   int? _selectedOption;
   bool? _answerCorrect;
   PronunciationEvaluation? _pronunciation;
   IeumCharacterState _avatarState = IeumCharacterState.idle;
   late final AnimationController _shakeController;
-
-  static const List<String> _distractorsId = [
-    'Sekolah',
-    'Perpustakaan',
-    'Guru',
-  ];
 
   @override
   void initState() {
@@ -65,24 +61,54 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
     super.dispose();
   }
 
-  Future<void> _runPronunciationCheck(String target) async {
+  Future<void> _runPronunciationCheck(
+    String target,
+    IeumL10n l10n,
+  ) async {
+    if (_listeningPronunciation) {
+      IeumFeedback.play(FeedbackType.micOff);
+      await ref.read(speechCaptureProvider).stopListening();
+      final eval = PronunciationScorer.evaluate(
+        target: target,
+        recognized: _recognizedPronunciation,
+      );
+      if (mounted) {
+        setState(() {
+          _listeningPronunciation = false;
+          _pronunciation = eval;
+          _avatarState = eval.percent >= 70
+              ? IeumCharacterState.cheer
+              : IeumCharacterState.sadSoft;
+        });
+      }
+      return;
+    }
+
     IeumFeedback.play(FeedbackType.micOn);
-    final captured = StringBuffer();
+    _recognizedPronunciation = '';
+    setState(() => _listeningPronunciation = true);
     final started = await ref.read(speechCaptureProvider).startListening(
           onResult: (words) {
-            captured.clear();
-            captured.write(words);
+            if (!mounted || words.isEmpty) {
+              return;
+            }
+            _recognizedPronunciation = words;
+            final liveEval = PronunciationScorer.evaluate(
+              target: target,
+              recognized: words,
+            );
+            setState(() => _pronunciation = liveEval);
           },
           onSoundLevel: (_) {},
         );
-    final recognized =
-        started && captured.isNotEmpty ? captured.toString() : '';
-    final eval = PronunciationScorer.evaluate(
-      target: target,
-      recognized: recognized,
-    );
-    if (mounted) {
-      setState(() => _pronunciation = eval);
+    if (!started && mounted) {
+      setState(() => _listeningPronunciation = false);
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          content: Text(l10n.tutorMicUnavailable),
+          backgroundColor: IeumColors.terracottaDark,
+        ),
+      );
     }
   }
 
@@ -189,6 +215,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
                     ? _buildCompletedEmpty(deck, l10n, textTheme)
                     : _buildActiveCardArea(
                         due: due,
+                        allCards: deck.cards,
                         profile: profile,
                         l10n: l10n,
                         textTheme: textTheme,
@@ -340,6 +367,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
 
   Widget _buildActiveCardArea({
     required List<VocabCard> due,
+    required List<VocabCard> allCards,
     required UserProfile profile,
     required IeumL10n l10n,
     required TextTheme textTheme,
@@ -347,6 +375,8 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
     final card = due.first;
     final motion = MotionScope.of(context);
     final meaning = card.meaningFor(profile.preferredLanguage);
+    final exampleTranslation =
+        card.exampleTranslationFor(profile.preferredLanguage);
 
     return SingleChildScrollView(
       child: Column(
@@ -397,6 +427,23 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
                           color: IeumColors.indigoTop,
                         ),
                       ),
+                      if (card.exampleKo.isNotEmpty) ...[
+                        const SizedBox(height: IeumSpace.s),
+                        Text(
+                          card.exampleKo,
+                          textAlign: TextAlign.center,
+                          style: textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (exampleTranslation.isNotEmpty &&
+                            exampleTranslation != card.exampleKo)
+                          Text(
+                            exampleTranslation,
+                            textAlign: TextAlign.center,
+                            style: textTheme.bodySmall,
+                          ),
+                      ],
                     ],
                     const SizedBox(height: IeumSpace.m),
                     VoxelButton(
@@ -411,14 +458,18 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
                     ),
                     const SizedBox(height: IeumSpace.s),
                     VoxelButton(
-                      label: l10n.pronunciationCheckCta,
-                      variant: VoxelButtonVariant.surface,
+                      label: _listeningPronunciation
+                          ? l10n.tutorListening
+                          : l10n.pronunciationCheckCta,
+                      variant: _listeningPronunciation
+                          ? VoxelButtonVariant.danger
+                          : VoxelButtonVariant.surface,
                       leading: Image.asset(
                         AssetCatalog.resolve('ui.icon.mic'),
                         width: 20,
                         height: 20,
                       ),
-                      onTap: () => _runPronunciationCheck(card.hangul),
+                      onTap: () => _runPronunciationCheck(card.hangul, l10n),
                     ),
                     if (_pronunciation != null) ...[
                       const SizedBox(height: IeumSpace.s),
@@ -453,7 +504,14 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
           if (_flashcardMode)
             _buildFlashcardControls(card, l10n)
           else
-            _buildQuizOptions(card, meaning, l10n, textTheme),
+            _buildQuizOptions(
+              card,
+              allCards,
+              profile.preferredLanguage,
+              meaning,
+              l10n,
+              textTheme,
+            ),
         ],
       ),
     );
@@ -496,11 +554,27 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
 
   Widget _buildQuizOptions(
     VocabCard card,
+    List<VocabCard> allCards,
+    PreferredLanguage language,
     String meaning,
     IeumL10n l10n,
     TextTheme textTheme,
   ) {
-    final options = [meaning, ..._distractorsId];
+    final distractors = allCards
+        .where((c) => c.id != card.id)
+        .map((c) => c.meaningFor(language))
+        .where((m) => m != meaning && m.isNotEmpty)
+        .take(3)
+        .toList();
+    final rawOptions = [meaning, ...distractors];
+    final shift =
+        rawOptions.isEmpty ? 0 : card.id.hashCode.abs() % rawOptions.length;
+    final options = [
+      for (var i = 0; i < rawOptions.length; i++)
+        rawOptions[(i + shift) % rawOptions.length],
+    ];
+    final correctIndex = options.indexOf(meaning);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -516,7 +590,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
             final isRight = selected && _answerCorrect == true;
             final isWrong = selected && _answerCorrect == false;
             return PressableBlock(
-              onTap: () => _selectQuizOption(idx, 0),
+              onTap: () => _selectQuizOption(idx, correctIndex),
               backgroundColor: isRight
                   ? IeumColors.sage.withValues(alpha: 0.35)
                   : isWrong

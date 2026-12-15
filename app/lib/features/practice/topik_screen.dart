@@ -89,7 +89,7 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
             _buildHeaderBanner(l10n, textTheme, score, questions.length),
             const SizedBox(height: IeumSpace.m),
             for (final q in questions) ...[
-              _buildQuestionCard(q, textTheme),
+              _buildQuestionCard(q, profile.preferredLanguage, l10n, textTheme),
               const SizedBox(height: IeumSpace.s),
             ],
             const SizedBox(height: IeumSpace.m),
@@ -163,7 +163,15 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
     );
   }
 
-  Widget _buildQuestionCard(TopikQuestion q, TextTheme textTheme) {
+  Widget _buildQuestionCard(
+    TopikQuestion q,
+    dynamic preferredLanguage,
+    IeumL10n l10n,
+    TextTheme textTheme,
+  ) {
+    final chosen = _answers[q.id];
+    final explanation = q.explanationFor(preferredLanguage);
+
     return PressableBlock(
       padding: const EdgeInsets.all(IeumSpace.m),
       child: Column(
@@ -173,16 +181,16 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
             children: [
               Expanded(
                 child: Text(
-                  '${q.section.label}: ${q.prompt}',
+                  '${q.section.label}: ${q.promptFor(preferredLanguage)}',
                   style: textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
-              if (q.section == TopikSection.listening)
+              if (q.section == TopikSection.listening || q.speechScript != null)
                 PressableBlock(
                   onTap: () =>
-                      ref.read(voiceOverProvider).speakKorean(q.prompt),
+                      ref.read(voiceOverProvider).speakKorean(q.ttsText),
                   backgroundColor: IeumColors.indigoDeep,
                   borderColor: IeumColors.indigoRight,
                   borderRadius: IeumRadius.s,
@@ -201,13 +209,28 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
             spacing: IeumSpace.s,
             runSpacing: IeumSpace.s,
             children: List.generate(q.options.length, (idx) {
-              final selected = _answers[q.id] == idx;
+              final selected = chosen == idx;
+              final isCorrectChoice = _submitted && idx == q.correctIndex;
+              final isWrongChoice =
+                  _submitted && selected && idx != q.correctIndex;
               return PressableBlock(
                 onTap: _submitted
                     ? null
                     : () => setState(() => _answers[q.id] = idx),
-                backgroundColor: selected ? IeumColors.gold : IeumColors.cream,
-                borderColor: selected ? IeumColors.goldDark : IeumColors.sand,
+                backgroundColor: isCorrectChoice
+                    ? IeumColors.sage.withValues(alpha: 0.4)
+                    : isWrongChoice
+                        ? IeumColors.terracotta.withValues(alpha: 0.25)
+                        : selected
+                            ? IeumColors.gold
+                            : IeumColors.cream,
+                borderColor: isCorrectChoice
+                    ? IeumColors.sageDark
+                    : isWrongChoice
+                        ? IeumColors.terracotta
+                        : selected
+                            ? IeumColors.goldDark
+                            : IeumColors.sand,
                 borderRadius: IeumRadius.s,
                 shadowDepth: selected ? 2 : 1,
                 padding: const EdgeInsets.symmetric(
@@ -224,6 +247,18 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
               );
             }),
           ),
+          if (_submitted && explanation.isNotEmpty) ...[
+            const SizedBox(height: IeumSpace.s),
+            Text(
+              '${l10n.explanationLabel}: $explanation',
+              style: textTheme.bodySmall?.copyWith(
+                color: chosen == q.correctIndex
+                    ? IeumColors.sageDark
+                    : IeumColors.terracottaDark,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ],
       ),
     );

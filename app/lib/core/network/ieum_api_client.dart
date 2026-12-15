@@ -66,6 +66,7 @@ abstract interface class IeumApiClient {
     required String accessToken,
     required String prompt,
     required String languageCode,
+    List<Map<String, String>> history = const [],
   });
 }
 
@@ -175,11 +176,17 @@ class HttpIeumApiClient implements IeumApiClient {
     required String accessToken,
     required String prompt,
     required String languageCode,
+    List<Map<String, String>> history = const [],
   }) async* {
     final request = http.Request('POST', Uri.parse('$baseUrl/v1/tutor/stream'))
       ..headers['Content-Type'] = 'application/json'
+      ..headers['Accept'] = 'text/event-stream'
       ..headers['Authorization'] = 'Bearer $accessToken'
-      ..body = jsonEncode({'prompt': prompt, 'language': languageCode});
+      ..body = jsonEncode({
+        'prompt': prompt,
+        'language': languageCode,
+        if (history.isNotEmpty) 'history': history,
+      });
     final response =
         await _client.send(request).timeout(const Duration(seconds: 15));
     if (response.statusCode != 200) {
@@ -188,12 +195,15 @@ class HttpIeumApiClient implements IeumApiClient {
     final lines =
         response.stream.transform(utf8.decoder).transform(const LineSplitter());
     await for (final line in lines) {
-      if (!line.startsWith('data: ')) {
+      if (!line.startsWith('data:')) {
         continue;
       }
-      final raw = line.substring(6).trim();
+      final raw = line.substring(5).trim();
       if (raw == '[DONE]' || raw.isEmpty) {
-        break;
+        if (raw == '[DONE]') {
+          break;
+        }
+        continue;
       }
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
       if (decoded.containsKey('error')) {

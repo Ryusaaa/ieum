@@ -11,6 +11,9 @@ class VocabCard {
     required this.meaningEn,
     required this.meaningKo,
     required this.state,
+    this.exampleKo = '',
+    this.exampleId = '',
+    this.exampleEn = '',
   });
 
   final String id;
@@ -20,12 +23,23 @@ class VocabCard {
   final String meaningEn;
   final String meaningKo;
   final SrsCardState state;
+  final String exampleKo;
+  final String exampleId;
+  final String exampleEn;
 
   String meaningFor(PreferredLanguage language) {
     return switch (language) {
       PreferredLanguage.id => meaningId,
       PreferredLanguage.en => meaningEn,
       PreferredLanguage.ko => meaningKo,
+    };
+  }
+
+  String exampleTranslationFor(PreferredLanguage language) {
+    return switch (language) {
+      PreferredLanguage.id => exampleId,
+      PreferredLanguage.en => exampleEn,
+      PreferredLanguage.ko => exampleKo,
     };
   }
 
@@ -38,6 +52,9 @@ class VocabCard {
       meaningEn: meaningEn,
       meaningKo: meaningKo,
       state: state ?? this.state,
+      exampleKo: exampleKo,
+      exampleId: exampleId,
+      exampleEn: exampleEn,
     );
   }
 }
@@ -73,6 +90,290 @@ class SrsDeckState {
 class SrsController extends Notifier<SrsDeckState> {
   final SrsScheduler _scheduler = const Sm2Scheduler();
 
+  static List<VocabCard> _starterDeck(SrsCardState initialState) {
+    const raw = [
+      (
+        'seed-ieum',
+        '이음',
+        'ieum',
+        'penghubung',
+        'connection',
+        '서로를 잇다',
+        '우리는 한국어로 마음을 이어요.',
+        'Kita menghubungkan hati lewat bahasa Korea.',
+        'We connect hearts through Korean.'
+      ),
+      (
+        'seed-gongbu',
+        '공부',
+        'gongbu',
+        'belajar',
+        'study',
+        '배움',
+        '매일 한국어 공부를 해요.',
+        'Saya belajar bahasa Korea setiap hari.',
+        'I study Korean every day.'
+      ),
+      (
+        'seed-annyeong',
+        '안녕하세요',
+        'annyeonghaseyo',
+        'halo / apa kabar',
+        'hello',
+        '인사말',
+        '선생님, 안녕하세요!',
+        'Halo, guru!',
+        'Hello, teacher!'
+      ),
+      (
+        'seed-gamsa',
+        '감사합니다',
+        'gamsahamnida',
+        'terima kasih',
+        'thank you',
+        '고마움 표현',
+        '도와주셔서 감사합니다.',
+        'Terima kasih sudah membantu.',
+        'Thank you for helping.'
+      ),
+      (
+        'seed-hakgyo',
+        '학교',
+        'hakgyo',
+        'sekolah',
+        'school',
+        '배우는 곳',
+        '아침에 학교에 갑니다.',
+        'Pagi hari saya pergi ke sekolah.',
+        'I go to school in the morning.'
+      ),
+      (
+        'seed-doseogwan',
+        '도서관',
+        'doseogwan',
+        'perpustakaan',
+        'library',
+        '책 읽는 곳',
+        '도서관에서 책을 빌렸어요.',
+        'Saya meminjam buku di perpustakaan.',
+        'I borrowed a book at the library.'
+      ),
+      (
+        'seed-seonsaengnim',
+        '선생님',
+        'seonsaengnim',
+        'guru',
+        'teacher',
+        '가르치는 분',
+        '선생님께서 문법을 설명해요.',
+        'Guru menjelaskan tata bahasa.',
+        'The teacher explains grammar.'
+      ),
+      (
+        'seed-haksaeng',
+        '학생',
+        'haksaeng',
+        'siswa / pelajar',
+        'student',
+        '배우는 사람',
+        '저는 한국어 학생이에요.',
+        'Saya adalah pelajar bahasa Korea.',
+        'I am a Korean language student.'
+      ),
+      (
+        'seed-chingu',
+        '친구',
+        'chingu',
+        'teman',
+        'friend',
+        '가까운 벗',
+        '주말에 친구를 만나요.',
+        'Akhir pekan saya bertemu teman.',
+        'I meet my friend on the weekend.'
+      ),
+      (
+        'seed-gajok',
+        '가족',
+        'gajok',
+        'keluarga',
+        'family',
+        '부모와 형제',
+        '가족과 저녁을 먹어요.',
+        'Saya makan malam bersama keluarga.',
+        'I eat dinner with my family.'
+      ),
+      (
+        'seed-jip',
+        '집',
+        'jip',
+        'rumah',
+        'home',
+        '사는 곳',
+        '수업 후에 집에 돌아가요.',
+        'Setelah kelas saya pulang ke rumah.',
+        'I return home after class.'
+      ),
+      (
+        'seed-mul',
+        '물',
+        'mul',
+        'air',
+        'water',
+        '마시는 액체',
+        '시원한 물을 한 잔 주세요.',
+        'Tolong beri segelas air dingin.',
+        'Please give me a glass of cold water.'
+      ),
+      (
+        'seed-bap',
+        '밥',
+        'bap',
+        'nasi / makan',
+        'rice / meal',
+        '끼니 음식',
+        '점심에 맛있는 밥을 먹어요.',
+        'Siang ini makan nasi yang lezat.',
+        'I eat delicious rice for lunch.'
+      ),
+      (
+        'seed-keopi',
+        '커피',
+        'keopi',
+        'kopi',
+        'coffee',
+        '카페 음료',
+        '공부하면서 커피를 마셔요.',
+        'Saya minum kopi sambil belajar.',
+        'I drink coffee while studying.'
+      ),
+      (
+        'seed-sigan',
+        '시간',
+        'sigan',
+        'waktu',
+        'time',
+        '시각과 동안',
+        '내일 시간이 있어요?',
+        'Apakah besok ada waktu?',
+        'Do you have time tomorrow?'
+      ),
+      (
+        'seed-oneul',
+        '오늘',
+        'oneul',
+        'hari ini',
+        'today',
+        '지금 날짜',
+        '오늘 날씨가 참 맑아요.',
+        'Hari ini cuacanya sangat cerah.',
+        'The weather is very clear today.'
+      ),
+      (
+        'seed-naeil',
+        '내일',
+        'naeil',
+        'besok',
+        'tomorrow',
+        '오늘 다음 날',
+        '내일 아침에 일찍 일어나요.',
+        'Besok pagi saya bangun pagi-pagi.',
+        'I wake up early tomorrow morning.'
+      ),
+      (
+        'seed-hangugeo',
+        '한국어',
+        'hangugeo',
+        'bahasa Korea',
+        'Korean language',
+        '한국의 말',
+        '한국어 발음이 점점 좋아져요.',
+        'Pelafalan bahasa Korea semakin membaik.',
+        'My Korean pronunciation is getting better.'
+      ),
+      (
+        'seed-siheom',
+        '시험',
+        'siheom',
+        'ujian',
+        'exam',
+        '실력 평가',
+        '다음 달에 TOPIK 시험을 봐요.',
+        'Bulan depan saya ikut ujian TOPIK.',
+        'I will take the TOPIK exam next month.'
+      ),
+      (
+        'seed-yeonseup',
+        '연습',
+        'yeonseup',
+        'latihan',
+        'practice',
+        '반복 학습',
+        '말하기 연습을 꾸준히 해요.',
+        'Saya rutin latihan berbicara.',
+        'I practice speaking consistently.'
+      ),
+      (
+        'seed-deutgi',
+        '듣기',
+        'deutgi',
+        'mendengar',
+        'listening',
+        '소리 이해',
+        '듣기 문제를 다시 들었어요.',
+        'Saya mendengarkan ulang soal listening.',
+        'I listened to the listening question again.'
+      ),
+      (
+        'seed-ilgi',
+        '읽기',
+        'ilgi',
+        'membaca',
+        'reading',
+        '글 이해',
+        '짧은 한국어 글을 읽어요.',
+        'Saya membaca teks pendek bahasa Korea.',
+        'I read a short Korean passage.'
+      ),
+      (
+        'seed-sseugi',
+        '쓰기',
+        'sseugi',
+        'menulis',
+        'writing',
+        '글 작성',
+        '매일 일기 쓰기를 연습해요.',
+        'Setiap hari saya berlatih menulis buku harian.',
+        'I practice writing a diary every day.'
+      ),
+      (
+        'seed-jilmun',
+        '질문',
+        'jilmun',
+        'pertanyaan',
+        'question',
+        '묻는 말',
+        '모르는 단어는 질문하세요.',
+        'Silakan tanya kosakata yang belum tahu.',
+        'Please ask about words you do not know.'
+      ),
+    ];
+    return [
+      for (final item in raw)
+        VocabCard(
+          id: item.$1,
+          hangul: item.$2,
+          romanization: item.$3,
+          meaningId: item.$4,
+          meaningEn: item.$5,
+          meaningKo: item.$6,
+          state: initialState,
+          exampleKo: item.$7,
+          exampleId: item.$8,
+          exampleEn: item.$9,
+        ),
+    ];
+  }
+
   @override
   SrsDeckState build() {
     final initialDue = DateTime.utc(2026, 1, 1);
@@ -83,26 +384,7 @@ class SrsController extends Notifier<SrsDeckState> {
       dueAt: initialDue,
     );
     return SrsDeckState(
-      cards: [
-        VocabCard(
-          id: 'seed-ieum',
-          hangul: '이음',
-          romanization: 'ieum',
-          meaningId: 'penghubung',
-          meaningEn: 'connection',
-          meaningKo: '서로를 잇다',
-          state: initialState,
-        ),
-        VocabCard(
-          id: 'seed-gongbu',
-          hangul: '공부',
-          romanization: 'gongbu',
-          meaningId: 'belajar',
-          meaningEn: 'study',
-          meaningKo: '배움',
-          state: initialState,
-        ),
-      ],
+      cards: _starterDeck(initialState),
       pendingEvents: const [],
     );
   }

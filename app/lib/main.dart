@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ieum_app/core/feedback/audio_feedback_service.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
+import 'package:ieum_app/core/feedback/voice_service.dart';
 import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/features/settings/settings_controller.dart';
 import 'package:ieum_app/routing/app_router.dart';
@@ -35,6 +36,10 @@ class _IeumAppState extends ConsumerState<IeumApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _router = buildAppRouter();
+    final voice = ref.read(voiceOverProvider);
+    if (voice is TtsVoiceOverService) {
+      unawaited(voice.init());
+    }
   }
 
   @override

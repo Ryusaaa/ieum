@@ -120,7 +120,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         badge: l10n.statusAvailable,
         badgeColor: IeumColors.indigoTop,
         badgeText: IeumColors.cream,
-        route: IeumRoutes.tutor,
+        route: IeumRoutes.grammar,
       ),
       (
         title: l10n.stage4Title,

@@ -3,12 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:ieum_app/assets/asset_catalog.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
-import 'package:ieum_app/core/motion/ieum_motion.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/routing/app_router.dart';
 
-class IeumBottomNav extends StatelessWidget {
+class IeumBottomNav extends StatefulWidget {
   const IeumBottomNav({
     super.key,
     required this.currentIndex,
@@ -18,6 +16,17 @@ class IeumBottomNav extends StatelessWidget {
   final int currentIndex;
   final IeumL10n l10n;
 
+  @override
+  State<IeumBottomNav> createState() => _IeumBottomNavState();
+}
+
+class _IeumBottomNavState extends State<IeumBottomNav>
+    with SingleTickerProviderStateMixin {
+  static const Duration _slideDuration = Duration(milliseconds: 240);
+  static const double _barHeight = 68;
+  static const double _indicatorAccentHeight = 3;
+  static int _lastActiveIndex = 0;
+
   static const List<String> _routes = [
     IeumRoutes.home,
     IeumRoutes.flashcards,
@@ -26,9 +35,74 @@ class IeumBottomNav extends StatelessWidget {
     IeumRoutes.profile,
   ];
 
+  late final AnimationController _slideController;
+  late Animation<double> _positionAnim;
+  bool _startedInitialSlide = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final clampedStart = _lastActiveIndex.clamp(0, _routes.length - 1);
+    final clampedEnd = widget.currentIndex.clamp(0, _routes.length - 1);
+    _slideController = AnimationController(
+      vsync: this,
+      duration: _slideDuration,
+    );
+    _positionAnim = Tween<double>(
+      begin: clampedStart.toDouble(),
+      end: clampedEnd.toDouble(),
+    ).animate(
+      CurvedAnimation(parent: _slideController, curve: Curves.easeOutCubic),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_startedInitialSlide) {
+      return;
+    }
+    _startedInitialSlide = true;
+    final clampedEnd = widget.currentIndex.clamp(0, _routes.length - 1);
+    final systemDisabled =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (systemDisabled || _lastActiveIndex == clampedEnd) {
+      _slideController.value = 1;
+    } else {
+      _slideController.forward(from: 0);
+    }
+    _lastActiveIndex = clampedEnd;
+  }
+
+  @override
+  void didUpdateWidget(covariant IeumBottomNav oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.currentIndex != widget.currentIndex) {
+      final from = _positionAnim.value;
+      final to = widget.currentIndex.clamp(0, _routes.length - 1).toDouble();
+      _positionAnim = Tween<double>(begin: from, end: to).animate(
+        CurvedAnimation(parent: _slideController, curve: Curves.easeOutCubic),
+      );
+      final systemDisabled =
+          MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+      if (systemDisabled) {
+        _slideController.value = 1;
+      } else {
+        _slideController.forward(from: 0);
+      }
+      _lastActiveIndex = widget.currentIndex.clamp(0, _routes.length - 1);
+    }
+  }
+
+  @override
+  void dispose() {
+    _slideController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final motion = MotionScope.of(context);
+    final l10n = widget.l10n;
     final items = [
       (
         label: l10n.navHome,
@@ -62,7 +136,7 @@ class IeumBottomNav extends StatelessWidget {
           IeumSpace.s,
         ),
         child: Container(
-          height: 68,
+          height: _barHeight,
           decoration: BoxDecoration(
             color: IeumColors.paper,
             borderRadius: BorderRadius.circular(IeumRadius.l),
@@ -75,66 +149,109 @@ class IeumBottomNav extends StatelessWidget {
               ),
             ],
           ),
-          child: Row(
-            children: List.generate(items.length, (idx) {
-              final active = idx == currentIndex;
-              final item = items[idx];
-              return Expanded(
-                child: Semantics(
-                  button: true,
-                  selected: active,
-                  label: item.label,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () {
-                      if (active) {
-                        return;
-                      }
-                      IeumFeedback.play(FeedbackType.tab);
-                      context.go(_routes[idx]);
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final slotWidth = constraints.maxWidth / items.length;
+              return Stack(
+                children: [
+                  AnimatedBuilder(
+                    animation: _positionAnim,
+                    builder: (context, _) {
+                      final left =
+                          (_positionAnim.value * slotWidth) + IeumSpace.xs;
+                      return Positioned(
+                        left: left,
+                        top: IeumSpace.xs,
+                        bottom: IeumSpace.xs,
+                        width: (slotWidth - IeumSpace.xs * 2).clamp(
+                          0.0,
+                          constraints.maxWidth,
+                        ),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: IeumColors.cream,
+                            borderRadius: BorderRadius.circular(IeumRadius.m),
+                            border: Border.all(
+                              color: IeumColors.sand,
+                              width: 1,
+                            ),
+                          ),
+                          child: Align(
+                            alignment: Alignment.bottomCenter,
+                            child: Container(
+                              height: _indicatorAccentHeight,
+                              width: 28,
+                              margin: const EdgeInsets.only(bottom: 3),
+                              decoration: BoxDecoration(
+                                color: IeumColors.indigoDeep,
+                                borderRadius:
+                                    BorderRadius.circular(IeumRadius.pill),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
                     },
-                    child: AnimatedContainer(
-                      duration: motion.duration(IeumMotion.quick),
-                      curve: motion.curve(IeumMotion.easeOutExpo),
-                      margin: const EdgeInsets.all(IeumSpace.xs),
-                      decoration: BoxDecoration(
-                        color: active ? IeumColors.cream : Colors.transparent,
-                        borderRadius: BorderRadius.circular(IeumRadius.m),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          AnimatedSlide(
-                            duration: motion.duration(IeumMotion.quick),
-                            curve: motion.curve(IeumMotion.easeOutExpo),
-                            offset:
-                                active ? const Offset(0, -0.15) : Offset.zero,
-                            child: Image.asset(
-                              AssetCatalog.resolve(item.assetId),
-                              width: 26,
-                              height: 26,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            item.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: IeumTypography.uiFontFamily,
-                              fontSize: 11,
-                              fontWeight:
-                                  active ? FontWeight.w700 : FontWeight.w500,
-                              color: IeumColors.indigoDeep,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                   ),
-                ),
+                  Row(
+                    children: List.generate(items.length, (idx) {
+                      final active = idx == widget.currentIndex;
+                      final item = items[idx];
+                      return Expanded(
+                        child: Semantics(
+                          button: true,
+                          selected: active,
+                          label: item.label,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              if (active) {
+                                return;
+                              }
+                              IeumFeedback.play(FeedbackType.tab);
+                              context.go(_routes[idx]);
+                            },
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                AnimatedContainer(
+                                  duration: _slideDuration,
+                                  curve: Curves.easeOutCubic,
+                                  transform: Matrix4.translationValues(
+                                    0,
+                                    active ? -2 : 0,
+                                    0,
+                                  ),
+                                  child: Image.asset(
+                                    AssetCatalog.resolve(item.assetId),
+                                    width: 26,
+                                    height: 26,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  item.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: IeumTypography.uiFontFamily,
+                                    fontSize: 11,
+                                    fontWeight: active
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                    color: IeumColors.indigoDeep,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                ],
               );
-            }),
+            },
           ),
         ),
       ),

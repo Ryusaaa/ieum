@@ -46,7 +46,7 @@ class SettingsController extends Notifier<AppSettingsState> {
       sfxEnabled: true,
       hapticsEnabled: true,
       voiceOverEnabled: true,
-      reduceMotion: false,
+      reduceMotion: true,
     );
   }
 

@@ -339,10 +339,54 @@ class IeumL10n {
         'Select an object, then tap a floor tile to place it.',
         '오브젝트를 선택하고 바닥 타일을 눌러 배치하세요.',
       );
+  String get voxelRoomDevBadge =>
+      _pick('Pratinjau 3D', '3D Preview', '3D 개발 중');
+  String get voxelRoomDevTitle => _pick(
+        'Fitur sedang dalam pengembangan',
+        'Feature in development',
+        '기능 개발 중입니다',
+      );
+  String get voxelRoomDevBody => _pick(
+        'Implementasi ruang voxel 3D penuh sedang disiapkan. Saat ini Anda dapat mencoba pratinjau tata letak 2D di bawah.',
+        'Full 3D voxel room implementation is in progress. You can try the 2D grid layout preview below for now.',
+        '전체 3D 복셀 방 기능이 준비 중입니다. 현재는 아래에서 2D 배치 미리보기를 체험할 수 있습니다.',
+      );
   String get clearTile => _pick('Kosongkan Ubin', 'Clear Tile', '타일 비우기');
 
   String get pronunciationCheckCta =>
       _pick('Uji Pelafalan (Mic)', 'Pronunciation Check', '발음 테스트');
   String pronunciationScoreLabel(int pct) =>
       _pick('Skor Pelafalan: $pct%', 'Pronunciation: $pct%', '발음 점수: $pct%');
+
+  String get grammarTitle =>
+      _pick('Tata Bahasa Korea', 'Korean Grammar', '한국어 문법');
+  String get grammarCheckLabel =>
+      _pick('Latihan Singkat', 'Quick Check', '간단 퀴즈');
+  String get grammarSampleLabel =>
+      _pick('Contoh Kalimat', 'Example Sentence', '예문');
+
+  String get tutorModeLive => _pick('Live Agnes AI • Real-time',
+      'Live Agnes AI • Real-time', '실시간 Agnes AI 연결됨');
+  String get tutorModeOffline => _pick(
+        'Tutor Offline Cerdas • Pratinjau',
+        'Smart Offline Coach • Preview',
+        '스마트 오프라인 튜터 • 미리보기',
+      );
+  String get tutorOfflineNotice => _pick(
+        'Backend belum aktif atau mode offline — memakai umpan balik tutor lokal.',
+        'Backend offline or unauthenticated — using local tutor feedback.',
+        '서버 미연결 또는 오프라인 모드 — 로컬 튜터 피드백으로 응답합니다.',
+      );
+  String get tutorFeedbackLabel =>
+      _pick('Umpan Balik Tutor', 'Tutor Feedback', '튜터 피드백');
+  String get tutorSlowVoice => _pick('0.75× Pelan', '0.75× Slow', '0.75× 천천히');
+  String get tutorCheckPronunciation =>
+      _pick('Cek Ucap', 'Speak Check', '발음 확인');
+  String get tutorMicUnavailable => _pick(
+        'Izin mikrofon atau pengenalan suara Korea (ko-KR) belum tersedia di perangkat ini.',
+        'Microphone permission or Korean speech recognition (ko-KR) is unavailable on this device.',
+        '마이크 권한 또는 한국어 음성 인식(ko-KR)을 사용할 수 없습니다.',
+      );
+  String get stopVoice => _pick('Hentikan Suara', 'Stop Audio', '음성 정지');
+  String get explanationLabel => _pick('Penjelasan', 'Explanation', '해설');
 }
