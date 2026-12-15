@@ -115,13 +115,8 @@ def collect_final_entries(root: Path) -> list[ManifestEntry]:
                 )
             )
     for path in sorted((root / "assets/characters").rglob("*.webp")):
-        is_c2 = any(
-            part in path.parts
-            for part in ("hair", "outfit", "accessory", "expression")
-        ) or path.stem.startswith("tutor_expression_")
-        status = "In Progress" if is_c2 else "Approved"
         entries.append(
-            build_manifest_entry(f"characters.{path.stem}", "characters", path, root, status)
+            build_manifest_entry(f"characters.{path.stem}", "characters", path, root, "Approved")
         )
     for path in sorted((root / "assets/world").rglob("*.webp")):
         entries.append(
