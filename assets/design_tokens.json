@@ -1,0 +1,19 @@
+{
+  "status": "Proposed",
+  "note": "Nilai belum final; kontras WCAG belum diuji. Arah palet (krem hangat + indigo) Approved di Checkpoint A.",
+  "colors": {
+    "cream": "#F2DDB4",
+    "sand": "#D8B47E",
+    "indigo_top": "#4C5EA8",
+    "indigo_left": "#33438A",
+    "indigo_right": "#222F66",
+    "indigo_deep": "#26346E",
+    "gold": "#F7D46E",
+    "terracotta": "#E4694A",
+    "sage": "#9CC08F"
+  },
+  "typography": {
+    "ui": "Noto Sans KR",
+    "display": "Do Hyeon"
+  }
+}
