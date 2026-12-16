@@ -7,7 +7,14 @@ SOURCE_ROOT = Path(__file__).resolve().parents[1]
 if str(SOURCE_ROOT) not in sys.path:
     sys.path.insert(0, str(SOURCE_ROOT))
 
-from stage_f_assets.character_scenes import avatar_idle_frames, tutor_talk_frames
+from stage_f_assets.character_scenes import (
+    avatar_cheer_frames,
+    avatar_idle_frames,
+    avatar_walk_frames,
+    tutor_cheer_frames,
+    tutor_idle_frames,
+    tutor_talk_frames,
+)
 from stage_f_assets.icon_scenes import streak_flame_frames
 from stage_f_assets.world_3d_scenes import build_all_world_3d_scenes, build_room_floor_tile
 from voxel_engine.camera import CHARACTER_CAMERA, WORLD_CAMERA, project_point
@@ -105,3 +112,28 @@ def test_avatar_eyes_and_expression_are_not_occluded() -> None:
             & (smile_band[:, :, 2] < 80)
         )
         assert int(np.count_nonzero(ink)) > 20
+
+
+def test_character_poses_have_single_connected_body_component() -> None:
+    sequences = (
+        avatar_idle_frames()
+        + avatar_walk_frames()
+        + avatar_cheer_frames()
+        + tutor_idle_frames()
+        + tutor_talk_frames()
+        + tutor_cheer_frames()
+    )
+    neighbors = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
+    for scene in sequences:
+        cells = set(scene.expand_voxels().keys())
+        start = next(iter(cells))
+        visited = {start}
+        stack = [start]
+        while stack:
+            cx, cy, cz = stack.pop()
+            for dx, dy, dz in neighbors:
+                nxt = (cx + dx, cy + dy, cz + dz)
+                if nxt in cells and nxt not in visited:
+                    visited.add(nxt)
+                    stack.append(nxt)
+        assert visited == cells, f"Disconnected voxels in {scene.name}"

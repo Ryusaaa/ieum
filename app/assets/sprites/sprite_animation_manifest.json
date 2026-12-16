@@ -40,8 +40,8 @@
       "loop": false,
       "runtime_webp": "assets/sprites/characters/tutor_cheer_sheet.webp",
       "master_png": "assets/sprites/characters/tutor_cheer_sheet.png",
-      "png_bytes": 65154,
-      "webp_bytes": 29264
+      "png_bytes": 64694,
+      "webp_bytes": 29324
     },
     {
       "id": "sprite.character.tutor_think_sheet",
@@ -96,8 +96,8 @@
       "loop": false,
       "runtime_webp": "assets/sprites/characters/avatar_cheer_sheet.webp",
       "master_png": "assets/sprites/characters/avatar_cheer_sheet.png",
-      "png_bytes": 64011,
-      "webp_bytes": 33526
+      "png_bytes": 63335,
+      "webp_bytes": 33226
     },
     {
       "id": "sprite.icon.ui_icon_streak_flame_sheet",

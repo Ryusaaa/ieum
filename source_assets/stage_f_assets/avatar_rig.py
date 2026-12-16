@@ -36,10 +36,14 @@ def _add_arms(scene: VoxelScene, cfg: AvatarRigConfig) -> None:
         sleeve = BrandColors.CREAM
 
     if cfg.arms_up:
-        scene.add_box(-1, 7 + dy, 1, 1, 3, 2, sleeve)
-        scene.add_box(-2, 10 + dy, 1, 1, 3, 2, BrandColors.SKIN_WARM)
-        scene.add_box(6, 7 + dy, 1, 1, 3, 2, sleeve)
-        scene.add_box(7, 10 + dy, 1, 1, 3, 2, BrandColors.SKIN_WARM)
+        scene.add_box(0, 7 + dy, 1, 1, 2, 2, sleeve)
+        scene.add_box(-1, 8 + dy, 1, 1, 2, 2, sleeve)
+        scene.add_box(-2, 9 + dy, 1, 1, 1, 2, sleeve)
+        scene.add_box(-2, 10 + dy, 1, 1, 2, 2, BrandColors.SKIN_WARM)
+        scene.add_box(5, 7 + dy, 1, 1, 2, 2, sleeve)
+        scene.add_box(6, 8 + dy, 1, 1, 2, 2, sleeve)
+        scene.add_box(7, 9 + dy, 1, 1, 1, 2, sleeve)
+        scene.add_box(7, 10 + dy, 1, 1, 2, 2, BrandColors.SKIN_WARM)
         return
 
     scene.add_box(0, 4 + dy, 1, 1, 2, 2, BrandColors.SKIN_WARM)
