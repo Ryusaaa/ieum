@@ -15,6 +15,7 @@ __pycache__/
 .dart_tool/
 .packages
 app/build/
+app/coverage/
 app/.flutter-plugins
 app/.flutter-plugins-dependencies
 
