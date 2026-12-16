@@ -82,6 +82,7 @@ class AssetCatalog {
         'assets/world/topik_objects/topik_timer_target.webp',
     'world.topik_objects.topik_writing_object':
         'assets/world/topik_objects/topik_writing_object.webp',
+    'world.voxel_stage_bg': 'assets/world/backgrounds/voxel_stage_bg.webp',
     'ui.icon.settings': 'assets/ui/icons/ui_icon_settings_gear.webp',
     'ui.icon.mic': 'assets/ui/icons/ui_icon_mic_voice.webp',
     'ui.icon.speaker': 'assets/ui/icons/ui_icon_speaker_sound.webp',
@@ -143,6 +144,8 @@ class AssetCatalog {
         'assets/models_3d/voxel_topik_listening.glb',
     'model3d.voxel_topik_reading': 'assets/models_3d/voxel_topik_reading.glb',
     'model3d.voxel_topik_writing': 'assets/models_3d/voxel_topik_writing.glb',
+    'model3d.voxel_stage_backdrop': 'assets/models_3d/voxel_stage_backdrop.glb',
+    'model3d.voxel_sky_clouds': 'assets/models_3d/voxel_sky_clouds.glb',
   };
 
   static String resolve(String assetId) {

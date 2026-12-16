@@ -75,6 +75,18 @@ void main() {
       AssetCatalog.resolve('model3d.voxel_reward_chest'),
       'assets/models_3d/voxel_reward_chest.glb',
     );
+    expect(
+      AssetCatalog.resolve('model3d.voxel_stage_backdrop'),
+      'assets/models_3d/voxel_stage_backdrop.glb',
+    );
+    expect(
+      AssetCatalog.resolve('model3d.voxel_sky_clouds'),
+      'assets/models_3d/voxel_sky_clouds.glb',
+    );
+    expect(
+      AssetCatalog.resolve('world.voxel_stage_bg'),
+      'assets/world/backgrounds/voxel_stage_bg.webp',
+    );
   });
 
   test('Animated GLB binaries avoid root collision and bind valid clips', () {
@@ -90,6 +102,7 @@ void main() {
       'assets/models_3d/voxel_reward_chest.glb': ['open'],
       'assets/models_3d/voxel_streak_flame.glb': ['pulse'],
       'assets/models_3d/voxel_learning_path_node.glb': ['hover'],
+      'assets/models_3d/voxel_sky_clouds.glb': ['drift'],
     };
 
     for (final entry in expectedClips.entries) {
@@ -204,18 +217,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
 
     expect(find.byKey(const ValueKey('room_3d_play_toggle')), findsOneWidget);
-    expect(find.byKey(const ValueKey('room_3d_zoom_in')), findsOneWidget);
-    expect(find.byKey(const ValueKey('room_3d_zoom_out')), findsOneWidget);
-    expect(find.byKey(const ValueKey('room_3d_camera_reset')), findsOneWidget);
+    expect(find.byKey(const ValueKey('room_3d_touch_surface')), findsOneWidget);
+    expect(find.byIcon(Icons.add_rounded), findsNothing);
+    expect(find.byIcon(Icons.remove_rounded), findsNothing);
     expect(find.text('Avatar: walk'), findsOneWidget);
     expect(find.text('Tutor: talk'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('room_3d_zoom_in')));
-    await tester.pump(const Duration(milliseconds: 40));
-    await tester.tap(find.byKey(const ValueKey('room_3d_zoom_out')));
-    await tester.pump(const Duration(milliseconds: 40));
-    await tester.tap(find.byKey(const ValueKey('room_3d_camera_reset')));
-    await tester.pump(const Duration(milliseconds: 40));
     await tester.tap(find.byKey(const ValueKey('room_3d_play_toggle')));
     await tester.pump(const Duration(milliseconds: 50));
     await tester.tap(find.text('Avatar: cheer'));
@@ -235,12 +242,10 @@ void main() {
 
     expect(
         find.byKey(const ValueKey('dashboard_voxel_3d_card')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('dashboard_3d_zoom_in')));
-    await tester.pump(const Duration(milliseconds: 40));
-    await tester.tap(find.byKey(const ValueKey('dashboard_3d_zoom_out')));
-    await tester.pump(const Duration(milliseconds: 40));
-    await tester.tap(find.byKey(const ValueKey('dashboard_3d_camera_reset')));
-    await tester.pump(const Duration(milliseconds: 40));
+    expect(find.byKey(const ValueKey('dashboard_3d_touch_surface')),
+        findsOneWidget);
+    expect(find.byIcon(Icons.add_rounded), findsNothing);
+    expect(find.byIcon(Icons.remove_rounded), findsNothing);
     await tester.tap(find.byKey(const ValueKey('dashboard_3d_preset_cheer')));
     await tester.pump(const Duration(milliseconds: 80));
     await tester.tap(find.byKey(const ValueKey('dashboard_3d_play_toggle')));
@@ -316,8 +321,9 @@ void main() {
     }
   });
 
-  test('VoxelOrbitCamera handles horizontal orbit, pinch zoom, and clamping',
-      () {
+  testWidgets(
+      'VoxelOrbitTouchSurface handles finger drag orbit and two-finger pinch inside scroll view',
+      (WidgetTester tester) async {
     final cam = VoxelOrbitCamera(
       initialAzimuth: 3.4,
       initialElevation: 1.8,
@@ -328,29 +334,59 @@ void main() {
       minElevation: 1.0,
       maxElevation: 4.0,
     );
+    final scrollCtrl = ScrollController();
+    addTearDown(scrollCtrl.dispose);
 
-    cam.beginGesture(const Offset(100, 100));
-    cam.updateGesture(
-      focalPoint: const Offset(150, 110),
-      scale: 1.0,
-      pointerCount: 1,
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            controller: scrollCtrl,
+            child: Column(
+              children: [
+                SizedBox(
+                  width: 360,
+                  height: 240,
+                  child: VoxelOrbitTouchSurface(
+                    key: const ValueKey('test_touch_surface'),
+                    camera: cam,
+                    onCameraChanged: () {},
+                    child: const ColoredBox(color: Colors.indigo),
+                  ),
+                ),
+                const SizedBox(height: 900),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
+
+    final center =
+        tester.getCenter(find.byKey(const ValueKey('test_touch_surface')));
+    final drag = await tester.startGesture(center);
+    await drag.moveBy(const Offset(60, 0));
+    await drag.moveBy(const Offset(30, 12));
+    await drag.up();
+    await tester.pump();
     expect(cam.azimuth, greaterThan(3.4));
-    expect(cam.elevation, greaterThan(1.8));
-    expect(cam.distance, 4.0);
+    expect(scrollCtrl.offset, 0.0);
 
-    cam.beginGesture(const Offset(100, 100));
-    cam.updateGesture(
-      focalPoint: const Offset(100, 100),
-      scale: 2.0,
-      pointerCount: 2,
-    );
-    expect(cam.distance, closeTo(2.0, 0.001));
+    final vDrag = await tester.startGesture(center);
+    await vDrag.moveBy(const Offset(0, -32));
+    await vDrag.moveBy(const Offset(0, -96));
+    await vDrag.up();
+    await tester.pump();
+    expect(scrollCtrl.offset, greaterThan(0.0));
 
-    cam.zoomOut();
-    expect(cam.distance, greaterThan(2.0));
-    cam.zoomIn();
-    expect(cam.distance, closeTo(2.0, 0.05));
+    final p1 = await tester.startGesture(center - const Offset(30, 0));
+    final p2 = await tester.startGesture(center + const Offset(30, 0));
+    await p1.moveBy(const Offset(-30, 0));
+    await p2.moveBy(const Offset(30, 0));
+    await p1.up();
+    await p2.up();
+    await tester.pump();
+    expect(cam.distance, lessThan(4.0));
 
     cam.applyWheelZoom(500);
     expect(cam.distance, greaterThan(2.0));

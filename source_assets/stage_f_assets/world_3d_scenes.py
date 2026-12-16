@@ -135,6 +135,49 @@ def build_topik_writing() -> VoxelScene:
     return scene
 
 
+def build_stage_backdrop() -> VoxelScene:
+    scene = VoxelScene(name="voxel_stage_backdrop")
+    scene.add_box(0, 0, 0, 26, 1, 4, BrandColors.SAND)
+    scene.add_box(1, 1, 1, 24, 9, 1, BrandColors.CREAM)
+    for col_x in (0, 7, 18, 25):
+        scene.add_box(col_x, 1, 1, 1, 10, 2, BrandColors.WOOD_DARK)
+    scene.add_box(0, 1, 2, 26, 1, 1, BrandColors.WOOD_WARM)
+    scene.add_box(0, 10, 1, 26, 1, 2, BrandColors.WOOD_DARK)
+
+    scene.add_box(9, 4, 1, 8, 5, 1, BrandColors.GOLD)
+    scene.add_box(10, 5, 2, 6, 3, 1, BrandColors.CREAM_LIGHT)
+    scene.add_box(8, 3, 2, 10, 1, 1, BrandColors.WOOD_DARK)
+    scene.add_box(8, 9, 2, 10, 1, 1, BrandColors.WOOD_DARK)
+    scene.add_box(8, 4, 2, 1, 5, 1, BrandColors.WOOD_DARK)
+    scene.add_box(17, 4, 2, 1, 5, 1, BrandColors.WOOD_DARK)
+    scene.add_box(12, 4, 2, 2, 5, 1, BrandColors.WOOD_DARK)
+    scene.add_box(9, 6, 2, 8, 1, 1, BrandColors.WOOD_DARK)
+
+    scene.add_box(0, 11, 0, 26, 1, 4, BrandColors.INDIGO_DEEP)
+    scene.add_box(1, 12, 0, 24, 1, 3, BrandColors.INDIGO_TOP)
+    scene.add_box(0, 12, 1, 2, 1, 3, BrandColors.TERRACOTTA)
+    scene.add_box(24, 12, 1, 2, 1, 3, BrandColors.TERRACOTTA)
+
+    scene.add_box(2, 2, 2, 3, 2, 2, BrandColors.TERRACOTTA)
+    scene.add_box(2, 4, 2, 3, 2, 2, BrandColors.SAGE)
+    scene.add_box(3, 6, 2, 1, 1, 2, BrandColors.SAGE_DARK)
+
+    scene.add_box(20, 2, 2, 4, 1, 2, BrandColors.WOOD_WARM)
+    scene.add_box(20, 3, 2, 2, 2, 2, BrandColors.INDIGO_LEFT)
+    scene.add_box(22, 3, 2, 2, 3, 2, BrandColors.GOLD)
+    return scene
+
+
+def build_sky_clouds() -> VoxelScene:
+    scene = VoxelScene(name="voxel_sky_clouds")
+    scene.add_box(0, 2, 1, 6, 2, 3, BrandColors.CREAM_LIGHT)
+    scene.add_box(1, 4, 1, 4, 1, 2, BrandColors.CREAM)
+    scene.add_box(15, 3, 2, 7, 2, 3, BrandColors.CREAM_LIGHT)
+    scene.add_box(17, 5, 2, 4, 1, 2, BrandColors.CREAM)
+    scene.add_box(10, 5, 2, 2, 2, 2, BrandColors.GOLD)
+    return scene
+
+
 def build_all_world_3d_scenes() -> List[VoxelScene]:
     avatar = build_avatar_scene(
         "voxel_avatar_learner",
@@ -181,4 +224,6 @@ def build_all_world_3d_scenes() -> List[VoxelScene]:
         build_topik_listening(),
         build_topik_reading(),
         build_topik_writing(),
+        build_stage_backdrop(),
+        build_sky_clouds(),
     ]

@@ -21,6 +21,7 @@ from stage_f_assets.icon_scenes import (
     streak_flame_frames,
     trophy_sparkle_frames,
 )
+from stage_f_assets.stage_backdrop_2d import render_voxel_stage_background
 from stage_f_assets.world_3d_animated import build_all_animated_glb_specs
 from stage_f_assets.world_3d_scenes import build_all_world_3d_scenes
 from voxel_engine.camera import CHARACTER_CAMERA, ICON_CAMERA, WORLD_CAMERA, CameraConfig
@@ -207,9 +208,17 @@ def run_stage_f_pipeline(repo_root: Path) -> Dict[str, object]:
     models_manifest_path.write_text(json.dumps(models_manifest, indent=2), encoding="utf-8")
     shutil.copy2(models_manifest_path, app_assets_root / "models_3d" / "models_3d_manifest.json")
 
+    bg_png = assets_root / "world" / "backgrounds" / "voxel_stage_bg.png"
+    bg_webp = assets_root / "world" / "backgrounds" / "voxel_stage_bg.webp"
+    render_voxel_stage_background(bg_png, bg_webp)
+    app_bg_webp = app_assets_root / "world" / "backgrounds" / "voxel_stage_bg.webp"
+    app_bg_webp.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(bg_webp, app_bg_webp)
+
     return {
         "sprite_sheets": len(manifest_entries),
         "models_3d": len(model_entries),
+        "stage_background": str(bg_webp),
         "sprite_contact_sheet": str(sprite_sheet_preview),
         "models_contact_sheet": str(world_sheet_path),
     }

@@ -175,6 +175,24 @@
       "nodes": 1,
       "animations": [],
       "size_bytes": 5876
+    },
+    {
+      "id": "model3d.voxel_stage_backdrop",
+      "path": "assets/models_3d/voxel_stage_backdrop.glb",
+      "triangles": 296,
+      "nodes": 1,
+      "animations": [],
+      "size_bytes": 28336
+    },
+    {
+      "id": "model3d.voxel_sky_clouds",
+      "path": "assets/models_3d/voxel_sky_clouds.glb",
+      "triangles": 64,
+      "nodes": 4,
+      "animations": [
+        "drift"
+      ],
+      "size_bytes": 10208
     }
   ]
 }

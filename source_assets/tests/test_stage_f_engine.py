@@ -16,6 +16,7 @@ from stage_f_assets.character_scenes import (
     tutor_talk_frames,
 )
 from stage_f_assets.icon_scenes import streak_flame_frames
+from stage_f_assets.stage_backdrop_2d import render_voxel_stage_background
 from stage_f_assets.world_3d_animated import build_all_animated_glb_specs
 from stage_f_assets.world_3d_scenes import build_all_world_3d_scenes, build_room_floor_tile
 from voxel_engine.camera import CHARACTER_CAMERA, WORLD_CAMERA, project_point
@@ -143,7 +144,7 @@ def test_character_poses_have_single_connected_body_component() -> None:
 
 def test_animated_glb_models_have_valid_nodes_and_keyframes(tmp_path: Path) -> None:
     specs = build_all_animated_glb_specs()
-    assert len(specs) == 12
+    assert len(specs) == 13
     clips_by_name = {}
     for spec in specs:
         glb_path = tmp_path / f"{spec.name}.glb"
@@ -169,3 +170,12 @@ def test_animated_glb_models_have_valid_nodes_and_keyframes(tmp_path: Path) -> N
 
     assert clips_by_name["voxel_avatar_learner"] == ["idle", "walk", "cheer"]
     assert clips_by_name["voxel_tutor_ieum"] == ["idle", "walk", "cheer", "talk", "think"]
+    assert clips_by_name["voxel_sky_clouds"] == ["drift"]
+
+
+def test_voxel_stage_background_exports_png_and_webp(tmp_path: Path) -> None:
+    png_out = tmp_path / "voxel_stage_bg.png"
+    webp_out = tmp_path / "voxel_stage_bg.webp"
+    png_b, webp_b = render_voxel_stage_background(png_out, webp_out)
+    assert png_b > 1000
+    assert webp_b > 500

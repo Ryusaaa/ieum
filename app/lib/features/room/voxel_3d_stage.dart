@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_scene/scene.dart';
 import 'package:ieum_app/assets/asset_catalog.dart';
@@ -23,12 +22,12 @@ class Voxel3DStage extends StatefulWidget {
     super.key,
     required this.profile,
     required this.tiles,
-    this.height = 244,
+    this.height,
   });
 
   final UserProfile profile;
   final Map<int, String> tiles;
-  final double height;
+  final double? height;
 
   @override
   State<Voxel3DStage> createState() => _Voxel3DStageState();
@@ -37,17 +36,21 @@ class Voxel3DStage extends StatefulWidget {
 class _Voxel3DStageState extends State<Voxel3DStage> {
   static const List<String> _avatarClips = ['idle', 'walk', 'cheer'];
   static const List<String> _tutorClips = ['idle', 'talk', 'cheer', 'think'];
+  static const double _widthAspect = 0.76;
+  static const double _heightFraction = 0.38;
+  static const double _minHeight = 216.0;
+  static const double _maxHeight = 360.0;
   static const double _environmentIntensity = 1.35;
   static const double _exposure = 1.05;
   static const double _maxFps = 60.0;
 
   late final VoxelOrbitCamera _camera = VoxelOrbitCamera(
-    initialAzimuth: math.pi + 0.34,
-    initialElevation: 2.15,
-    initialDistance: 5.1,
-    target: vm.Vector3(0, 0.72, 0),
+    initialAzimuth: math.pi + 0.32,
+    initialElevation: 2.25,
+    initialDistance: 5.4,
+    target: vm.Vector3(0, 0.82, 0.2),
     minDistance: 2.3,
-    maxDistance: 8.8,
+    maxDistance: 9.2,
     minElevation: 1.0,
     maxElevation: 4.8,
   );
@@ -100,41 +103,61 @@ class _Voxel3DStageState extends State<Voxel3DStage> {
     final reduce = MotionScope.of(context).reduceMotion;
     final fallbackAnimate = _playing && !reduce;
 
-    return Container(
-      height: widget.height,
-      decoration: BoxDecoration(
-        color: IeumColors.indigoDeep,
-        borderRadius: BorderRadius.circular(IeumRadius.l),
-        border: Border.all(color: IeumColors.indigoRight, width: 2),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: _gpuReady && !_gpuFailed
-                ? _buildInteractiveSceneView(fallbackAnimate)
-                : _buildFallbackStage(fallbackAnimate),
-          ),
-          Positioned(
-            top: IeumSpace.s,
-            right: IeumSpace.s,
-            child: VoxelCameraControls(
-              keyPrefix: 'room_3d',
-              canZoomIn: _camera.canZoomIn,
-              canZoomOut: _camera.canZoomOut,
-              onZoomIn: () => setState(_camera.zoomIn),
-              onZoomOut: () => setState(_camera.zoomOut),
-              onReset: () => setState(_camera.reset),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final screen = MediaQuery.sizeOf(context);
+        final width = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : screen.width - IeumSpace.l;
+        final responsiveHeight = math
+            .min(width * _widthAspect, screen.height * _heightFraction)
+            .clamp(_minHeight, _maxHeight);
+        final stageHeight = widget.height ?? responsiveHeight;
+        final borderWidth = width >= 420 ? 3.0 : 2.5;
+
+        return Container(
+          key: const ValueKey('room_voxel_3d_card'),
+          width: double.infinity,
+          height: stageHeight,
+          decoration: BoxDecoration(
+            color: IeumColors.indigoDeep,
+            borderRadius: BorderRadius.circular(IeumRadius.l),
+            border: Border.all(
+              color: IeumColors.indigoRight,
+              width: borderWidth,
             ),
+            boxShadow: const [
+              BoxShadow(
+                color: IeumColors.indigoRight,
+                offset: Offset(0, 5),
+                blurRadius: 0,
+              ),
+            ],
           ),
-          Positioned(
-            left: IeumSpace.s,
-            right: IeumSpace.s,
-            bottom: IeumSpace.s,
-            child: _buildControlBar(),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: Image.asset(
+                  AssetCatalog.resolve('world.voxel_stage_bg'),
+                  fit: BoxFit.cover,
+                ),
+              ),
+              Positioned.fill(
+                child: _gpuReady && !_gpuFailed
+                    ? _buildInteractiveSceneView(fallbackAnimate)
+                    : _buildFallbackStage(fallbackAnimate),
+              ),
+              Positioned(
+                left: IeumSpace.s,
+                right: IeumSpace.s,
+                bottom: IeumSpace.s,
+                child: _buildControlBar(),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -146,6 +169,19 @@ class _Voxel3DStageState extends State<Voxel3DStage> {
             AssetCatalog.resolve('model3d.voxel_room_floor_tile'),
             position: vm.Vector3(col - 1.5, 0.0, row - 1.5),
           ),
+      SceneModel(
+        AssetCatalog.resolve('model3d.voxel_stage_backdrop'),
+        position: vm.Vector3(0.0, 0.0, 2.28),
+        scale: vm.Vector3(1.18, 1.15, 1.1),
+      ),
+      SceneModel(
+        AssetCatalog.resolve('model3d.voxel_sky_clouds'),
+        position: vm.Vector3(0.0, 2.38, 2.55),
+        scale: vm.Vector3(1.12, 1.12, 1.12),
+        animations: [
+          SceneAnimationSpec('drift', playing: _playing, loop: true),
+        ],
+      ),
       for (final entry in widget.tiles.entries) _buildPlacedModel(entry),
       SceneModel(
         AssetCatalog.resolve('model3d.voxel_avatar_learner'),
@@ -174,39 +210,19 @@ class _Voxel3DStageState extends State<Voxel3DStage> {
       ),
     ];
 
-    return Listener(
-      onPointerSignal: (signal) {
-        if (signal is PointerScrollEvent) {
-          setState(() => _camera.applyWheelZoom(signal.scrollDelta.dy));
-        }
-      },
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onDoubleTap: () {
-          IeumFeedback.play(FeedbackType.tap);
-          setState(_camera.reset);
-        },
-        onScaleStart: (details) =>
-            _camera.beginGesture(details.localFocalPoint),
-        onScaleUpdate: (details) {
-          setState(() {
-            _camera.updateGesture(
-              focalPoint: details.localFocalPoint,
-              scale: details.scale,
-              pointerCount: details.pointerCount,
-            );
-          });
-        },
-        child: SceneView.declarative(
-          camera: _camera.toPerspectiveCamera(),
-          autoTick: _playing,
-          maxFrameRate: _maxFps,
-          environmentIntensity: _environmentIntensity,
-          exposure: _exposure,
-          loadingBuilder: (_, __) => _buildFallbackStage(fallbackAnimate),
-          errorBuilder: (_, __, ___) => _buildFallbackStage(fallbackAnimate),
-          children: nodes,
-        ),
+    return VoxelOrbitTouchSurface(
+      key: const ValueKey('room_3d_touch_surface'),
+      camera: _camera,
+      onCameraChanged: () => setState(() {}),
+      child: SceneView.declarative(
+        camera: _camera.toPerspectiveCamera(),
+        autoTick: _playing,
+        maxFrameRate: _maxFps,
+        environmentIntensity: _environmentIntensity,
+        exposure: _exposure,
+        loadingBuilder: (_, __) => _buildFallbackStage(fallbackAnimate),
+        errorBuilder: (_, __, ___) => _buildFallbackStage(fallbackAnimate),
+        children: nodes,
       ),
     );
   }
@@ -229,52 +245,51 @@ class _Voxel3DStageState extends State<Voxel3DStage> {
   }
 
   Widget _buildFallbackStage(bool animate) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(
-        IeumSpace.m,
-        IeumSpace.m,
-        46,
-        54,
-      ),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [IeumColors.indigoLeft, IeumColors.indigoDeep],
+    return VoxelOrbitTouchSurface(
+      key: const ValueKey('room_3d_touch_surface'),
+      camera: _camera,
+      onCameraChanged: () => setState(() {}),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          IeumSpace.m,
+          IeumSpace.m,
+          IeumSpace.m,
+          54,
         ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          VoxelAvatar(
-            config: widget.profile.avatarConfig,
-            size: 102,
-            useAnimatedSprite: true,
-            state: _mapAvatarClip(_avatarClip),
-          ),
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Wrap(
-                spacing: IeumSpace.s,
-                children: [
-                  for (final id in widget.tiles.values.take(3))
-                    AnimatedVoxelIcon(assetId: id, size: 36, playing: animate),
-                ],
-              ),
-              const SizedBox(height: IeumSpace.s),
-              AnimatedVoxelIcon(
-                assetId: 'world.reward_chest',
-                size: 44,
-                playing: animate,
-              ),
-            ],
-          ),
-          VoxelTutor(
-            size: 102,
-            state: _mapTutorClip(_tutorClip),
-          ),
-        ],
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            VoxelAvatar(
+              config: widget.profile.avatarConfig,
+              size: 102,
+              useAnimatedSprite: true,
+              state: _mapAvatarClip(_avatarClip),
+            ),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Wrap(
+                  spacing: IeumSpace.s,
+                  children: [
+                    for (final id in widget.tiles.values.take(3))
+                      AnimatedVoxelIcon(
+                          assetId: id, size: 36, playing: animate),
+                  ],
+                ),
+                const SizedBox(height: IeumSpace.s),
+                AnimatedVoxelIcon(
+                  assetId: 'world.reward_chest',
+                  size: 44,
+                  playing: animate,
+                ),
+              ],
+            ),
+            VoxelTutor(
+              size: 102,
+              state: _mapTutorClip(_tutorClip),
+            ),
+          ],
+        ),
       ),
     );
   }

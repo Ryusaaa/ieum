@@ -1111,6 +1111,39 @@
       "transparent": false,
       "size_bytes": 5876,
       "status": "In Progress"
+    },
+    {
+      "id": "world.voxel_stage_bg",
+      "category": "world",
+      "path": "assets/world/backgrounds/voxel_stage_bg.webp",
+      "format": "webp",
+      "width": 1024,
+      "height": 640,
+      "transparent": false,
+      "status": "In Progress",
+      "size_bytes": 9600
+    },
+    {
+      "id": "model3d.voxel_stage_backdrop",
+      "category": "models_3d",
+      "path": "assets/models_3d/voxel_stage_backdrop.glb",
+      "format": "glb",
+      "width": 0,
+      "height": 0,
+      "transparent": false,
+      "status": "In Progress",
+      "size_bytes": 28336
+    },
+    {
+      "id": "model3d.voxel_sky_clouds",
+      "category": "models_3d",
+      "path": "assets/models_3d/voxel_sky_clouds.glb",
+      "format": "glb",
+      "width": 0,
+      "height": 0,
+      "transparent": false,
+      "status": "In Progress",
+      "size_bytes": 10208
     }
   ]
 }

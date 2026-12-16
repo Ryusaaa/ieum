@@ -287,6 +287,64 @@ def _topik_target_spec() -> AnimatedGlbSpec:
     return AnimatedGlbSpec("voxel_topik_target", parts, (clip,))
 
 
+def _sky_clouds_spec() -> AnimatedGlbSpec:
+    cloud_l = VoxelScene("cloud_left")
+    cloud_l.add_box(0, 2, 1, 6, 2, 3, BrandColors.CREAM_LIGHT)
+    cloud_l.add_box(1, 4, 1, 4, 1, 2, BrandColors.CREAM)
+
+    cloud_r = VoxelScene("cloud_right")
+    cloud_r.add_box(15, 3, 2, 7, 2, 3, BrandColors.CREAM_LIGHT)
+    cloud_r.add_box(17, 5, 2, 4, 1, 2, BrandColors.CREAM)
+
+    orb = VoxelScene("sky_lantern_star")
+    orb.add_box(10, 5, 2, 2, 2, 2, BrandColors.GOLD)
+
+    parts = (
+        GlbPart("rig_root", None, (22.0, 0.0, 5.0), parent=None),
+        GlbPart("cloud_left", cloud_l, (6.0, 6.0, 5.0), parent="rig_root"),
+        GlbPart("cloud_right", cloud_r, (37.0, 8.0, 7.0), parent="rig_root"),
+        GlbPart("sky_lantern_star", orb, (22.0, 12.0, 6.0), parent="rig_root"),
+    )
+    lx, ly, lz = part_local_translation(parts, "cloud_left")
+    rx, ry, rz = part_local_translation(parts, "cloud_right")
+    sx, sy, sz = part_local_translation(parts, "sky_lantern_star")
+    q0 = axis_angle_quat(0.0, 1.0, 0.0, 0.0)
+    clip = GlbClip(
+        "drift",
+        (
+            GlbTrack(
+                "cloud_left",
+                "translation",
+                (0.0, 1.8, 3.6),
+                ((lx, ly, lz), (lx + 0.22, ly + 0.07, lz), (lx, ly, lz)),
+            ),
+            GlbTrack(
+                "cloud_right",
+                "translation",
+                (0.0, 1.8, 3.6),
+                ((rx, ry, rz), (rx - 0.24, ry - 0.06, rz), (rx, ry, rz)),
+            ),
+            GlbTrack(
+                "sky_lantern_star",
+                "translation",
+                (0.0, 1.8, 3.6),
+                ((sx, sy, sz), (sx, sy + 0.14, sz), (sx, sy, sz)),
+            ),
+            GlbTrack(
+                "sky_lantern_star",
+                "rotation",
+                (0.0, 1.8, 3.6),
+                (
+                    q0,
+                    axis_angle_quat(0.0, 1.0, 0.0, 180.0),
+                    axis_angle_quat(0.0, 1.0, 0.0, 360.0),
+                ),
+            ),
+        ),
+    )
+    return AnimatedGlbSpec("voxel_sky_clouds", parts, (clip,))
+
+
 def build_all_animated_glb_specs() -> List[AnimatedGlbSpec]:
     avatar_spec = build_animated_avatar_spec(
         "voxel_avatar_learner",
@@ -321,6 +379,7 @@ def build_all_animated_glb_specs() -> List[AnimatedGlbSpec]:
         _topik_listening_spec(),
         _srs_flashcard_spec(),
         _topik_target_spec(),
+        _sky_clouds_spec(),
     ]
 
 

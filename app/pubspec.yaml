@@ -1,7 +1,7 @@
 name: ieum_app
 description: Ieum Korean learning and TOPIK preparation mobile app.
 publish_to: "none"
-version: 0.2.2+4
+version: 0.2.3+5
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -38,6 +38,7 @@ flutter:
     - assets/sprites/characters/
     - assets/sprites/icons/
     - assets/ui/icons/
+    - assets/world/backgrounds/
     - assets/world/hangul/
     - assets/world/learning_objects/
     - assets/world/topik_objects/

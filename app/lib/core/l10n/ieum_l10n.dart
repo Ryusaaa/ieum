@@ -337,9 +337,9 @@ class IeumL10n {
   String get dashboard3dTitle =>
       _pick('Dunia Voxel 3D', '3D Voxel Stage', '3D 복셀 무대');
   String get dashboard3dHint => _pick(
-        'Geser horizontal untuk putar 3D',
-        'Swipe horizontally to orbit 3D',
-        '좌우로 밀어 3D 회전',
+        'Geser putar • Cubit zoom',
+        'Drag orbit • Pinch zoom',
+        '드래그 회전 • 핀치 줌',
       );
   String get openVoxelRoomCta => _pick('Buka Ruang', 'Open Room', '방 열기');
   String get voxelRoomHint => _pick(
@@ -347,17 +347,20 @@ class IeumL10n {
         'Select an object, then tap a floor tile to place it.',
         '오브젝트를 선택하고 바닥 타일을 눌러 배치하세요.',
       );
-  String get voxelRoomDevBadge =>
-      _pick('Pratinjau 3D', '3D Preview', '3D 개발 중');
+  String get voxelRoomDevBadge => _pick(
+        'Ruang 3D Interaktif',
+        'Interactive 3D Room',
+        '인터랙티브 3D 방',
+      );
   String get voxelRoomDevTitle => _pick(
-        'Fitur sedang dalam pengembangan',
-        'Feature in development',
-        '기능 개발 중입니다',
+        'Ruang Voxel 3D Aktif (Beta)',
+        'Live 3D Voxel Room (Beta)',
+        '3D 복셀 방 활성화 (베타)',
       );
   String get voxelRoomDevBody => _pick(
-        'Implementasi ruang voxel 3D penuh sedang disiapkan. Saat ini Anda dapat mencoba pratinjau tata letak 2D di bawah.',
-        'Full 3D voxel room implementation is in progress. You can try the 2D grid layout preview below for now.',
-        '전체 3D 복셀 방 기능이 준비 중입니다. 현재는 아래에서 2D 배치 미리보기를 체험할 수 있습니다.',
+        'Geser 1 jari untuk memutar sudut kamera dan cubit 2 jari untuk zoom in/out (ketuk 2× untuk reset). Pilih objek di bawah lalu ketuk ubin untuk menata ruangan — sinkronisasi cloud & dekorasi baru terus dikembangkan.',
+        'Drag with 1 finger to orbit and pinch with 2 fingers to zoom in/out (double-tap to reset). Pick an object below and tap tiles to decorate — cloud sync & more room props are in development.',
+        '한 손가락으로 화면을 돌려 보고 두 손가락으로 확대/축소해 보세요 (두 번 탭하면 초기화). 아래 오브젝트를 선택해 타일에 배치할 수 있으며, 클라우드 동기화와 추가 가구는 계속 개발 중입니다.',
       );
   String get clearTile => _pick('Kosongkan Ubin', 'Clear Tile', '타일 비우기');
 
