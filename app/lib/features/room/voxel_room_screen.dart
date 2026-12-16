@@ -5,9 +5,9 @@ import 'package:ieum_app/assets/asset_catalog.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
+import 'package:ieum_app/core/widgets/animated_voxel_icon.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
-import 'package:ieum_app/features/avatar/avatar_state.dart';
-import 'package:ieum_app/features/avatar/voxel_avatar.dart';
+import 'package:ieum_app/features/room/voxel_3d_stage.dart';
 import 'package:ieum_app/features/room/voxel_room_controller.dart';
 import 'package:ieum_app/routing/app_router.dart';
 import 'package:ieum_app/state/session_controller.dart';
@@ -102,27 +102,9 @@ class VoxelRoomScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: IeumSpace.m),
-          PressableBlock(
-            backgroundColor: IeumColors.indigoDeep,
-            borderColor: IeumColors.indigoRight,
-            padding: const EdgeInsets.all(IeumSpace.m),
-            child: Row(
-              children: [
-                VoxelAvatar(
-                  config: profile.avatarConfig,
-                  size: 64,
-                  state: IeumCharacterState.idle,
-                ),
-                const SizedBox(width: IeumSpace.m),
-                Expanded(
-                  child: Text(
-                    l10n.voxelRoomHint,
-                    style:
-                        textTheme.bodySmall?.copyWith(color: IeumColors.cream),
-                  ),
-                ),
-              ],
-            ),
+          Voxel3DStage(
+            profile: profile,
+            tiles: room.tiles,
           ),
           const SizedBox(height: IeumSpace.m),
           GridView.builder(
@@ -193,10 +175,10 @@ class VoxelRoomScreen extends ConsumerWidget {
                       borderColor: IeumColors.sand,
                       borderRadius: IeumRadius.s,
                       padding: const EdgeInsets.all(IeumSpace.s),
-                      child: Image.asset(
-                        AssetCatalog.resolve(assetId),
-                        width: 36,
-                        height: 36,
+                      child: AnimatedVoxelIcon(
+                        assetId: assetId,
+                        size: 36,
+                        playing: false,
                       ),
                     ),
                   ),

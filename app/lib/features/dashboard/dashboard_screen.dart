@@ -7,6 +7,7 @@ import 'package:ieum_app/assets/asset_catalog.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
+import 'package:ieum_app/core/widgets/animated_voxel_icon.dart';
 import 'package:ieum_app/core/widgets/block_progress.dart';
 import 'package:ieum_app/core/widgets/count_up.dart';
 import 'package:ieum_app/core/widgets/ieum_bottom_nav.dart';
@@ -354,10 +355,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             semanticLabel: l10n.statsTitle,
             child: Row(
               children: [
-                Image.asset(
-                  AssetCatalog.resolve('ui.icon.flame'),
-                  width: 44,
-                  height: 44,
+                const AnimatedVoxelIcon(
+                  assetId: 'ui.icon.flame',
+                  size: 44,
                 ),
                 const SizedBox(width: IeumSpace.s),
                 Expanded(

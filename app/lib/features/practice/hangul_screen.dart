@@ -6,6 +6,7 @@ import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/feedback/voice_service.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
+import 'package:ieum_app/core/widgets/animated_voxel_icon.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
 import 'package:ieum_app/domain/hangul_catalog.dart';
@@ -234,10 +235,10 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
                 borderRadius: IeumRadius.s,
                 padding: const EdgeInsets.all(IeumSpace.s),
                 semanticLabel: l10n.playVoiceOver,
-                child: Image.asset(
-                  AssetCatalog.resolve('ui.icon.speaker'),
-                  width: 24,
-                  height: 24,
+                child: const AnimatedVoxelIcon(
+                  assetId: 'ui.icon.speaker',
+                  size: 24,
+                  playing: false,
                 ),
               ),
             ],

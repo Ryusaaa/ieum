@@ -95,6 +95,54 @@ class AssetCatalog {
         'assets/characters/avatar/accessory/avatar_accessory_cap_01.webp',
     'characters.tutor_ieum_speaking':
         'assets/characters/tutor/tutor_ieum_speaking.webp',
+    'sprite.character.tutor_idle_sheet':
+        'assets/sprites/characters/tutor_idle_sheet.webp',
+    'sprite.character.tutor_talk_sheet':
+        'assets/sprites/characters/tutor_talk_sheet.webp',
+    'sprite.character.tutor_cheer_sheet':
+        'assets/sprites/characters/tutor_cheer_sheet.webp',
+    'sprite.character.tutor_think_sheet':
+        'assets/sprites/characters/tutor_think_sheet.webp',
+    'sprite.character.avatar_idle_sheet':
+        'assets/sprites/characters/avatar_idle_sheet.webp',
+    'sprite.character.avatar_walk_sheet':
+        'assets/sprites/characters/avatar_walk_sheet.webp',
+    'sprite.character.avatar_cheer_sheet':
+        'assets/sprites/characters/avatar_cheer_sheet.webp',
+    'sprite.icon.ui_icon_streak_flame_sheet':
+        'assets/sprites/icons/ui_icon_streak_flame_sheet.webp',
+    'sprite.icon.ui_icon_mic_voice_sheet':
+        'assets/sprites/icons/ui_icon_mic_voice_sheet.webp',
+    'sprite.icon.ui_icon_speaker_sound_sheet':
+        'assets/sprites/icons/ui_icon_speaker_sound_sheet.webp',
+    'sprite.icon.ui_icon_trophy_sparkle_sheet':
+        'assets/sprites/icons/ui_icon_trophy_sparkle_sheet.webp',
+    'sprite.icon.ui_icon_voxel_chest_sheet':
+        'assets/sprites/icons/ui_icon_voxel_chest_sheet.webp',
+    'model3d.voxel_room_floor_tile':
+        'assets/models_3d/voxel_room_floor_tile.glb',
+    'model3d.voxel_avatar_learner': 'assets/models_3d/voxel_avatar_learner.glb',
+    'model3d.voxel_tutor_ieum': 'assets/models_3d/voxel_tutor_ieum.glb',
+    'model3d.voxel_study_desk': 'assets/models_3d/voxel_study_desk.glb',
+    'model3d.voxel_vocab_book': 'assets/models_3d/voxel_vocab_book.glb',
+    'model3d.voxel_srs_flashcard': 'assets/models_3d/voxel_srs_flashcard.glb',
+    'model3d.voxel_progress_trophy':
+        'assets/models_3d/voxel_progress_trophy.glb',
+    'model3d.voxel_hangul_tile_block':
+        'assets/models_3d/voxel_hangul_tile_block.glb',
+    'model3d.voxel_topik_target': 'assets/models_3d/voxel_topik_target.glb',
+    'model3d.voxel_reward_chest': 'assets/models_3d/voxel_reward_chest.glb',
+    'model3d.voxel_streak_flame': 'assets/models_3d/voxel_streak_flame.glb',
+    'model3d.voxel_mic_voice': 'assets/models_3d/voxel_mic_voice.glb',
+    'model3d.voxel_speaker_sound': 'assets/models_3d/voxel_speaker_sound.glb',
+    'model3d.voxel_learning_path_node':
+        'assets/models_3d/voxel_learning_path_node.glb',
+    'model3d.voxel_tutor_chat_bubble':
+        'assets/models_3d/voxel_tutor_chat_bubble.glb',
+    'model3d.voxel_topik_listening':
+        'assets/models_3d/voxel_topik_listening.glb',
+    'model3d.voxel_topik_reading': 'assets/models_3d/voxel_topik_reading.glb',
+    'model3d.voxel_topik_writing': 'assets/models_3d/voxel_topik_writing.glb',
   };
 
   static String resolve(String assetId) {

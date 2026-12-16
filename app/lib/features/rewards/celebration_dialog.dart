@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:ieum_app/assets/asset_catalog.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
+import 'package:ieum_app/core/widgets/animated_voxel_icon.dart';
 import 'package:ieum_app/core/widgets/block_progress.dart';
 import 'package:ieum_app/core/widgets/break_into_blocks_overlay.dart';
 import 'package:ieum_app/core/widgets/count_up.dart';
@@ -151,20 +151,19 @@ class _CelebrationDialogState extends State<CelebrationDialog> {
   }
 
   Widget _buildStreakTower() {
-    return Column(
+    return const Column(
       children: [
-        Image.asset(
-          AssetCatalog.resolve('ui.icon.flame'),
-          width: 48,
-          height: 48,
+        AnimatedVoxelIcon(
+          assetId: 'ui.icon.flame',
+          size: 48,
         ),
-        const SizedBox(height: IeumSpace.s),
-        const BlockProgress(
+        SizedBox(height: IeumSpace.s),
+        BlockProgress(
           value: 0.85,
           totalBlocks: 7,
           fillColor: IeumColors.gold,
         ),
-        const SizedBox(height: IeumSpace.s),
+        SizedBox(height: IeumSpace.s),
       ],
     );
   }
@@ -172,10 +171,10 @@ class _CelebrationDialogState extends State<CelebrationDialog> {
   Widget _buildChestArea(TextTheme textTheme) {
     return Column(
       children: [
-        Image.asset(
-          AssetCatalog.resolve('world.learning_objects.progress_trophy'),
-          width: 68,
-          height: 68,
+        AnimatedVoxelIcon(
+          assetId: 'world.reward_chest',
+          size: 72,
+          playing: _chestOpened,
         ),
         const SizedBox(height: IeumSpace.s),
         if (!_chestOpened)
