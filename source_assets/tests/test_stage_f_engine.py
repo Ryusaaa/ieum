@@ -7,9 +7,9 @@ SOURCE_ROOT = Path(__file__).resolve().parents[1]
 if str(SOURCE_ROOT) not in sys.path:
     sys.path.insert(0, str(SOURCE_ROOT))
 
-from stage_f_assets.character_scenes import tutor_talk_frames
+from stage_f_assets.character_scenes import avatar_idle_frames, tutor_talk_frames
 from stage_f_assets.icon_scenes import streak_flame_frames
-from stage_f_assets.world_3d_scenes import build_room_floor_tile
+from stage_f_assets.world_3d_scenes import build_all_world_3d_scenes, build_room_floor_tile
 from voxel_engine.camera import CHARACTER_CAMERA, WORLD_CAMERA, project_point
 from voxel_engine.glb_export import export_scene_to_glb, validate_glb
 from voxel_engine.palette import BrandColors
@@ -76,3 +76,32 @@ def test_sprite_sheet_dimensions_and_transparent_background() -> None:
             & (arr[:, :, 2] < 120)
         )
         assert int(np.count_nonzero(gold_mask)) > 30
+
+
+def test_avatar_eyes_and_expression_are_not_occluded() -> None:
+    avatar_3d = next(
+        scene for scene in build_all_world_3d_scenes() if scene.name == "voxel_avatar_learner"
+    )
+    img_3d = render_scene(avatar_3d, WORLD_CAMERA, canvas_size=256)
+    arr = np.asarray(img_3d)
+    face_band = arr[65:125, :, :]
+    dark_eyes = (
+        (face_band[:, :, 3] > 220)
+        & (face_band[:, :, 0] < 55)
+        & (face_band[:, :, 1] < 55)
+        & (face_band[:, :, 2] < 80)
+    )
+    assert int(np.count_nonzero(dark_eyes[:, :128])) > 25
+    assert int(np.count_nonzero(dark_eyes[:, 128:])) > 25
+
+    for frame in avatar_idle_frames():
+        rendered = render_scene(frame, CHARACTER_CAMERA, canvas_size=128)
+        f_arr = np.asarray(rendered)
+        smile_band = f_arr[40:64, :, :]
+        ink = (
+            (smile_band[:, :, 3] > 220)
+            & (smile_band[:, :, 0] < 55)
+            & (smile_band[:, :, 1] < 55)
+            & (smile_band[:, :, 2] < 80)
+        )
+        assert int(np.count_nonzero(ink)) > 20

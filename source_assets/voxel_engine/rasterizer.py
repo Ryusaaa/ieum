@@ -54,11 +54,8 @@ def _scene_bounds(
     return min(xs), max(xs), min(ys), max(ys), min_y
 
 
-def _append_cell_faces(
+def _append_full_faces(
     cells: Dict[GridCoord, RgbColor],
-    scale: float,
-    depth_bias: float,
-    edge_factor: float,
     camera: CameraConfig,
     faces: List[Tuple[float, List[Tuple[float, float]], RgbColor, RgbColor]],
 ) -> None:
@@ -70,27 +67,63 @@ def _append_cell_faces(
             pts_2d: List[Tuple[float, float]] = []
             depth_sum = 0.0
             for cx, cy, cz in corners:
-                px, py, depth = project_point(
-                    (x + cx) * scale,
-                    (y + cy) * scale,
-                    (z + cz) * scale,
-                    camera,
-                )
+                px, py, depth = project_point(x + cx, y + cy, z + cz, camera)
                 pts_2d.append((px, py))
                 depth_sum += depth
             fill = shades[shade_idx]
-            edge = shade_rgb(fill, edge_factor)
-            faces.append((depth_sum / 4.0 + depth_bias, pts_2d, fill, edge))
+            edge = shade_rgb(fill, 0.88)
+            faces.append((depth_sum / 4.0, pts_2d, fill, edge))
+
+
+def _append_half_faces(
+    cells: Dict[GridCoord, RgbColor],
+    half_cells: Dict[GridCoord, RgbColor],
+    all_half_cells: Dict[GridCoord, RgbColor],
+    camera: CameraConfig,
+    faces: List[Tuple[float, List[Tuple[float, float]], RgbColor, RgbColor]],
+) -> None:
+    for (hx, hy, hz), color in half_cells.items():
+        shades = face_shades(color)
+        parent = (hx // 2, hy // 2, hz // 2)
+        in_parent = parent in cells
+        for (nx, ny, nz), corners, shade_idx in CUBE_FACES:
+            if (hx + nx, hy + ny, hz + nz) in all_half_cells:
+                continue
+            pts_2d: List[Tuple[float, float]] = []
+            depth_sum = 0.0
+            for cx, cy, cz in corners:
+                px, py, depth = project_point(
+                    (hx + cx) * 0.5,
+                    (hy + cy) * 0.5,
+                    (hz + cz) * 0.5,
+                    camera,
+                )
+                pts_2d.append((px, py))
+                if in_parent:
+                    _, _, p_depth = project_point(
+                        parent[0] + cx,
+                        parent[1] + cy,
+                        parent[2] + cz,
+                        camera,
+                    )
+                    depth_sum += p_depth
+                else:
+                    depth_sum += depth
+            bias = 0.02 if in_parent else HALF_DEPTH_BIAS
+            fill = shades[shade_idx]
+            edge = shade_rgb(fill, 0.94)
+            faces.append((depth_sum / 4.0 + bias, pts_2d, fill, edge))
 
 
 def _collect_visible_faces(
     cells: Dict[GridCoord, RgbColor],
     half_cells: Dict[GridCoord, RgbColor],
+    all_half_cells: Dict[GridCoord, RgbColor],
     camera: CameraConfig,
 ) -> List[Tuple[float, List[Tuple[float, float]], RgbColor, RgbColor]]:
     faces: List[Tuple[float, List[Tuple[float, float]], RgbColor, RgbColor]] = []
-    _append_cell_faces(cells, 1.0, 0.0, 0.88, camera, faces)
-    _append_cell_faces(half_cells, 0.5, HALF_DEPTH_BIAS, 0.94, camera, faces)
+    _append_full_faces(cells, camera, faces)
+    _append_half_faces(cells, half_cells, all_half_cells, camera, faces)
     faces.sort(key=lambda item: item[0])
     return faces
 
@@ -105,6 +138,7 @@ def render_scene(
     if not cells:
         return Image.new("RGBA", (canvas_size, canvas_size), (0, 0, 0, 0))
     half_cells = scene.expand_half_only()
+    all_half_cells = scene.expand_half_voxels()
 
     hi_size = canvas_size * SUPERSAMPLE
     img = Image.new("RGBA", (hi_size, hi_size), (0, 0, 0, 0))
@@ -134,7 +168,7 @@ def render_scene(
     ]
     draw.polygon(shadow_poly, fill=(28, 35, 68, SHADOW_ALPHA))
 
-    for _, pts, fill, edge in _collect_visible_faces(cells, half_cells, camera):
+    for _, pts, fill, edge in _collect_visible_faces(cells, half_cells, all_half_cells, camera):
         mapped = [(half + (px - cx) * fit, half + (py - cy) * fit) for px, py in pts]
         draw.polygon(mapped, fill=(*fill, 255), outline=(*edge, 255))
 

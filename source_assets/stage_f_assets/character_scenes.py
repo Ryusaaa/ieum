@@ -8,7 +8,7 @@ def tutor_idle_frames() -> List[VoxelScene]:
     configs = [
         AvatarRigConfig(expression="happy", body_dy=0),
         AvatarRigConfig(expression="happy", body_dy=0),
-        AvatarRigConfig(expression="blink", body_dy=0),
+        AvatarRigConfig(expression="blink_happy", body_dy=0),
         AvatarRigConfig(expression="happy", body_dy=1),
     ]
     return [build_avatar_scene(f"tutor_idle_{i}", cfg) for i, cfg in enumerate(configs)]
@@ -63,7 +63,7 @@ def avatar_idle_frames() -> List[VoxelScene]:
         AvatarRigConfig(
             hair_style="short_01",
             outfit="hoodie_01",
-            expression="blink",
+            expression="blink_happy",
             accessory="headphones_01",
             body_dy=0,
         ),

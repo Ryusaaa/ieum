@@ -88,9 +88,9 @@ def _add_eyes_half(scene: VoxelScene, hy: int, expression: str) -> None:
         scene.add_half_box(3, hy + 5, 7, 1, 1, 1, BrandColors.EYE_INK)
         scene.add_half_box(8, hy + 5, 7, 1, 1, 1, BrandColors.EYE_INK)
         return
-    if expression == "blink":
-        scene.add_half_box(2, hy + 4, 7, 2, 1, 1, BrandColors.HAIR_NAVY)
-        scene.add_half_box(8, hy + 4, 7, 2, 1, 1, BrandColors.HAIR_NAVY)
+    if expression in ("blink", "blink_happy"):
+        scene.add_half_box(2, hy + 4, 7, 2, 1, 1, BrandColors.EYE_INK)
+        scene.add_half_box(8, hy + 4, 7, 2, 1, 1, BrandColors.EYE_INK)
         return
     eye_y = hy + 4
     scene.add_half_box(2, eye_y, 7, 2, 1, 1, BrandColors.EYE_INK)
@@ -106,7 +106,7 @@ def _add_expression_and_accessory(scene: VoxelScene, cfg: AvatarRigConfig) -> No
     scene.add_half_box(1, hy + 2, 7, 1, 1, 1, BrandColors.BLUSH_CORAL)
     scene.add_half_box(10, hy + 2, 7, 1, 1, 1, BrandColors.BLUSH_CORAL)
 
-    if cfg.expression in ("happy", "happy_arch"):
+    if cfg.expression in ("happy", "happy_arch", "blink_happy"):
         scene.add_half_box(5, hy + 1, 7, 2, 1, 1, BrandColors.EYE_INK)
         scene.add_half_box(4, hy + 2, 7, 1, 1, 1, BrandColors.EYE_INK)
         scene.add_half_box(7, hy + 2, 7, 1, 1, 1, BrandColors.EYE_INK)

@@ -12,8 +12,8 @@
       "loop": true,
       "runtime_webp": "assets/sprites/characters/tutor_idle_sheet.webp",
       "master_png": "assets/sprites/characters/tutor_idle_sheet.png",
-      "png_bytes": 61234,
-      "webp_bytes": 26258
+      "png_bytes": 60812,
+      "webp_bytes": 26884
     },
     {
       "id": "sprite.character.tutor_talk_sheet",
@@ -26,8 +26,8 @@
       "loop": true,
       "runtime_webp": "assets/sprites/characters/tutor_talk_sheet.webp",
       "master_png": "assets/sprites/characters/tutor_talk_sheet.png",
-      "png_bytes": 63839,
-      "webp_bytes": 27078
+      "png_bytes": 64478,
+      "webp_bytes": 27446
     },
     {
       "id": "sprite.character.tutor_cheer_sheet",
@@ -40,8 +40,8 @@
       "loop": false,
       "runtime_webp": "assets/sprites/characters/tutor_cheer_sheet.webp",
       "master_png": "assets/sprites/characters/tutor_cheer_sheet.png",
-      "png_bytes": 64730,
-      "webp_bytes": 28764
+      "png_bytes": 65154,
+      "webp_bytes": 29264
     },
     {
       "id": "sprite.character.tutor_think_sheet",
@@ -54,8 +54,8 @@
       "loop": true,
       "runtime_webp": "assets/sprites/characters/tutor_think_sheet.webp",
       "master_png": "assets/sprites/characters/tutor_think_sheet.png",
-      "png_bytes": 43645,
-      "webp_bytes": 26548
+      "png_bytes": 43923,
+      "webp_bytes": 26826
     },
     {
       "id": "sprite.character.avatar_idle_sheet",
@@ -68,8 +68,8 @@
       "loop": true,
       "runtime_webp": "assets/sprites/characters/avatar_idle_sheet.webp",
       "master_png": "assets/sprites/characters/avatar_idle_sheet.png",
-      "png_bytes": 58633,
-      "webp_bytes": 28960
+      "png_bytes": 60312,
+      "webp_bytes": 30126
     },
     {
       "id": "sprite.character.avatar_walk_sheet",
@@ -82,8 +82,8 @@
       "loop": true,
       "runtime_webp": "assets/sprites/characters/avatar_walk_sheet.webp",
       "master_png": "assets/sprites/characters/avatar_walk_sheet.png",
-      "png_bytes": 64194,
-      "webp_bytes": 29968
+      "png_bytes": 66271,
+      "webp_bytes": 31424
     },
     {
       "id": "sprite.character.avatar_cheer_sheet",
@@ -96,8 +96,8 @@
       "loop": false,
       "runtime_webp": "assets/sprites/characters/avatar_cheer_sheet.webp",
       "master_png": "assets/sprites/characters/avatar_cheer_sheet.png",
-      "png_bytes": 62135,
-      "webp_bytes": 32114
+      "png_bytes": 64011,
+      "webp_bytes": 33526
     },
     {
       "id": "sprite.icon.ui_icon_streak_flame_sheet",
