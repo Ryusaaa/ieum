@@ -781,6 +781,248 @@
       "transparent": true,
       "size_bytes": 13738,
       "status": "Approved"
+    },
+    {
+      "id": "sprite.character.tutor_idle_sheet",
+      "category": "sprites",
+      "path": "assets/sprites/characters/tutor_idle_sheet.webp",
+      "format": "webp",
+      "width": 2048,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 26258,
+      "status": "In Progress"
+    },
+    {
+      "id": "sprite.character.tutor_talk_sheet",
+      "category": "sprites",
+      "path": "assets/sprites/characters/tutor_talk_sheet.webp",
+      "format": "webp",
+      "width": 2048,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 27078,
+      "status": "In Progress"
+    },
+    {
+      "id": "sprite.character.tutor_cheer_sheet",
+      "category": "sprites",
+      "path": "assets/sprites/characters/tutor_cheer_sheet.webp",
+      "format": "webp",
+      "width": 2048,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 28764,
+      "status": "In Progress"
+    },
+    {
+      "id": "sprite.character.tutor_think_sheet",
+      "category": "sprites",
+      "path": "assets/sprites/characters/tutor_think_sheet.webp",
+      "format": "webp",
+      "width": 2048,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 26548,
+      "status": "In Progress"
+    },
+    {
+      "id": "sprite.character.avatar_idle_sheet",
+      "category": "sprites",
+      "path": "assets/sprites/characters/avatar_idle_sheet.webp",
+      "format": "webp",
+      "width": 2048,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 28960,
+      "status": "In Progress"
+    },
+    {
+      "id": "sprite.character.avatar_walk_sheet",
+      "category": "sprites",
+      "path": "assets/sprites/characters/avatar_walk_sheet.webp",
+      "format": "webp",
+      "width": 2048,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 29968,
+      "status": "In Progress"
+    },
+    {
+      "id": "sprite.character.avatar_cheer_sheet",
+      "category": "sprites",
+      "path": "assets/sprites/characters/avatar_cheer_sheet.webp",
+      "format": "webp",
+      "width": 2048,
+      "height": 512,
+      "transparent": true,
+      "size_bytes": 32114,
+      "status": "In Progress"
+    },
+    {
+      "id": "sprite.icon.ui_icon_streak_flame_sheet",
+      "category": "sprites",
+      "path": "assets/sprites/icons/ui_icon_streak_flame_sheet.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 128,
+      "transparent": true,
+      "size_bytes": 8816,
+      "status": "In Progress"
+    },
+    {
+      "id": "sprite.icon.ui_icon_mic_voice_sheet",
+      "category": "sprites",
+      "path": "assets/sprites/icons/ui_icon_mic_voice_sheet.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 128,
+      "transparent": true,
+      "size_bytes": 9650,
+      "status": "In Progress"
+    },
+    {
+      "id": "sprite.icon.ui_icon_speaker_sound_sheet",
+      "category": "sprites",
+      "path": "assets/sprites/icons/ui_icon_speaker_sound_sheet.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 128,
+      "transparent": true,
+      "size_bytes": 6144,
+      "status": "In Progress"
+    },
+    {
+      "id": "sprite.icon.ui_icon_trophy_sparkle_sheet",
+      "category": "sprites",
+      "path": "assets/sprites/icons/ui_icon_trophy_sparkle_sheet.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 128,
+      "transparent": true,
+      "size_bytes": 8556,
+      "status": "In Progress"
+    },
+    {
+      "id": "sprite.icon.ui_icon_voxel_chest_sheet",
+      "category": "sprites",
+      "path": "assets/sprites/icons/ui_icon_voxel_chest_sheet.webp",
+      "format": "webp",
+      "width": 512,
+      "height": 128,
+      "transparent": true,
+      "size_bytes": 10802,
+      "status": "In Progress"
+    },
+    {
+      "id": "model3d.voxel_room_floor_tile",
+      "category": "models_3d",
+      "path": "assets/models_3d/voxel_room_floor_tile.glb",
+      "format": "glb",
+      "width": 0,
+      "height": 0,
+      "transparent": false,
+      "size_bytes": 4216,
+      "status": "In Progress"
+    },
+    {
+      "id": "model3d.voxel_avatar_learner",
+      "category": "models_3d",
+      "path": "assets/models_3d/voxel_avatar_learner.glb",
+      "format": "glb",
+      "width": 0,
+      "height": 0,
+      "transparent": false,
+      "size_bytes": 20056,
+      "status": "In Progress"
+    },
+    {
+      "id": "model3d.voxel_tutor_ieum",
+      "category": "models_3d",
+      "path": "assets/models_3d/voxel_tutor_ieum.glb",
+      "format": "glb",
+      "width": 0,
+      "height": 0,
+      "transparent": false,
+      "size_bytes": 20600,
+      "status": "In Progress"
+    },
+    {
+      "id": "model3d.voxel_study_desk",
+      "category": "models_3d",
+      "path": "assets/models_3d/voxel_study_desk.glb",
+      "format": "glb",
+      "width": 0,
+      "height": 0,
+      "transparent": false,
+      "size_bytes": 9740,
+      "status": "In Progress"
+    },
+    {
+      "id": "model3d.voxel_vocab_book",
+      "category": "models_3d",
+      "path": "assets/models_3d/voxel_vocab_book.glb",
+      "format": "glb",
+      "width": 0,
+      "height": 0,
+      "transparent": false,
+      "size_bytes": 7348,
+      "status": "In Progress"
+    },
+    {
+      "id": "model3d.voxel_srs_flashcard",
+      "category": "models_3d",
+      "path": "assets/models_3d/voxel_srs_flashcard.glb",
+      "format": "glb",
+      "width": 0,
+      "height": 0,
+      "transparent": false,
+      "size_bytes": 6984,
+      "status": "In Progress"
+    },
+    {
+      "id": "model3d.voxel_progress_trophy",
+      "category": "models_3d",
+      "path": "assets/models_3d/voxel_progress_trophy.glb",
+      "format": "glb",
+      "width": 0,
+      "height": 0,
+      "transparent": false,
+      "size_bytes": 9564,
+      "status": "In Progress"
+    },
+    {
+      "id": "model3d.voxel_hangul_tile_block",
+      "category": "models_3d",
+      "path": "assets/models_3d/voxel_hangul_tile_block.glb",
+      "format": "glb",
+      "width": 0,
+      "height": 0,
+      "transparent": false,
+      "size_bytes": 5144,
+      "status": "In Progress"
+    },
+    {
+      "id": "model3d.voxel_topik_target",
+      "category": "models_3d",
+      "path": "assets/models_3d/voxel_topik_target.glb",
+      "format": "glb",
+      "width": 0,
+      "height": 0,
+      "transparent": false,
+      "size_bytes": 7908,
+      "status": "In Progress"
+    },
+    {
+      "id": "model3d.voxel_reward_chest",
+      "category": "models_3d",
+      "path": "assets/models_3d/voxel_reward_chest.glb",
+      "format": "glb",
+      "width": 0,
+      "height": 0,
+      "transparent": false,
+      "size_bytes": 6064,
+      "status": "In Progress"
     }
   ]
 }

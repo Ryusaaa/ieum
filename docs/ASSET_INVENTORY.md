@@ -102,7 +102,46 @@ Status dokumen: In Progress. Hanya aset yang benar-benar ada di repositori yang 
 | `src.brand.fonts.do_hyeon` | Font & lisensi Do Hyeon | `source_assets/fonts/do_hyeon/` (`DoHyeon-Regular.ttf`, `OFL.txt`, `METADATA.pb`) | SIL OFL-1.1 | In Progress |
 | `src.characters.avatar` | Sistem avatar & tutor Tahap C | `source_assets/characters/` (`avatar/palette.py`, `avatar/base.py`, `avatar/parts.py`, `avatar/expressions.py`, `avatar/assembly.py`, `avatar/presets.py`, `render.py`) | Menggunakan `voxel_engine` yang sama | In Progress |
 | `src.characters.cli` | CLI render Tahap C | `source_assets/render_stage_c_avatars.py` | Render sprite & contact sheet Tahap C | In Progress |
-| `src.tests` | Unit test logika murni | `source_assets/tests/` (`test_camera.py`, `test_safe_zone.py`, `test_glyph_i.py`, `test_avatar.py`) | Diuji dengan `pytest` | In Progress |
+| `src.tests` | Unit test logika murni | `source_assets/tests/` (`test_stage_f_engine.py`) | Diuji dengan `pytest` | In Progress |
+| `src.stage_f.engine` | Mesin render & ekspor glTF `.glb` Stage F | `source_assets/voxel_engine/` (`palette.py`, `scene.py`, `camera.py`, `rasterizer.py`, `glb_export.py`, `sprite_sheet.py`) | Renderer sprite sheet & exporter `.glb` `flutter_scene` | In Progress |
+| `src.stage_f.assets` | Definisi animasi & dunia 3D Stage F | `source_assets/stage_f_assets/` (`avatar_rig.py`, `character_scenes.py`, `icon_scenes.py`, `world_3d_scenes.py`, `pipeline.py`) | 12 sprite animasi + 10 model `.glb` | In Progress |
+| `src.stage_f.cli` | CLI render aset Stage F | `source_assets/render_stage_f_assets.py` | Render sprite sheet, ekspor `.glb`, salin ke `app/assets/` | In Progress |
+
+## Aset animasi sprite & ikon interaktif (Tahap F)
+
+| ID | Nama aset | Format | Frame × Ukuran | File runtime (`app/assets/` + `assets/`) | Status | Digunakan di |
+|---|---|---|---|---|---|---|
+| `sprite.character.tutor_idle_sheet` | Sprite animasi Tutor Ieum idle (4 frame, 4 fps) | WebP/PNG | 4 × 512×512 (`2048×512`) | `assets/sprites/characters/tutor_idle_sheet.{webp,png}` | In Progress | AI Tutor |
+| `sprite.character.tutor_talk_sheet` | Sprite animasi Tutor Ieum bicara (4 frame, 8 fps) | WebP/PNG | 4 × 512×512 (`2048×512`) | `assets/sprites/characters/tutor_talk_sheet.{webp,png}` | In Progress | AI Tutor |
+| `sprite.character.tutor_cheer_sheet` | Sprite animasi Tutor Ieum selebrasi (4 frame, 8 fps) | WebP/PNG | 4 × 512×512 (`2048×512`) | `assets/sprites/characters/tutor_cheer_sheet.{webp,png}` | In Progress | Latihan, Tutor |
+| `sprite.character.tutor_think_sheet` | Sprite animasi Tutor Ieum berpikir (4 frame, 4 fps) | WebP/PNG | 4 × 512×512 (`2048×512`) | `assets/sprites/characters/tutor_think_sheet.{webp,png}` | In Progress | AI Tutor |
+| `sprite.character.avatar_idle_sheet` | Sprite animasi Avatar idle (4 frame, 4 fps) | WebP/PNG | 4 × 512×512 (`2048×512`) | `assets/sprites/characters/avatar_idle_sheet.{webp,png}` | In Progress | Dashboard, Profil |
+| `sprite.character.avatar_walk_sheet` | Sprite animasi Avatar jalan (4 frame, 6 fps) | WebP/PNG | 4 × 512×512 (`2048×512`) | `assets/sprites/characters/avatar_walk_sheet.{webp,png}` | In Progress | Roadmap, Dunia Voxel |
+| `sprite.character.avatar_cheer_sheet` | Sprite animasi Avatar selebrasi (4 frame, 8 fps) | WebP/PNG | 4 × 512×512 (`2048×512`) | `assets/sprites/characters/avatar_cheer_sheet.{webp,png}` | In Progress | Selesai Latihan |
+| `sprite.icon.ui_icon_streak_flame_sheet` | Ikon streak api voxel animasi (4 frame, 6 fps) | WebP/PNG | 4 × 128×128 (`512×128`) | `assets/sprites/icons/ui_icon_streak_flame_sheet.{webp,png}` | In Progress | Dashboard, Streak |
+| `sprite.icon.ui_icon_mic_voice_sheet` | Ikon mikrofon suara animasi (4 frame, 6 fps) | WebP/PNG | 4 × 128×128 (`512×128`) | `assets/sprites/icons/ui_icon_mic_voice_sheet.{webp,png}` | In Progress | Latihan Bicara, Tutor |
+| `sprite.icon.ui_icon_speaker_sound_sheet` | Ikon speaker TTS animasi (4 frame, 6 fps) | WebP/PNG | 4 × 128×128 (`512×128`) | `assets/sprites/icons/ui_icon_speaker_sound_sheet.{webp,png}` | In Progress | Listening, TTS |
+| `sprite.icon.ui_icon_trophy_sparkle_sheet` | Ikon piala kilau animasi (4 frame, 5 fps) | WebP/PNG | 4 × 128×128 (`512×128`) | `assets/sprites/icons/ui_icon_trophy_sparkle_sheet.{webp,png}` | In Progress | Pencapaian, Level Up |
+| `sprite.icon.ui_icon_voxel_chest_sheet` | Ikon peti hadiah terbuka (4 frame, 6 fps) | WebP/PNG | 4 × 128×128 (`512×128`) | `assets/sprites/icons/ui_icon_voxel_chest_sheet.{webp,png}` | In Progress | Daily Quest, Hadiah |
+| `sprite.manifest_json` | Kontrak frame, FPS, dan ukuran sprite animasi | JSON | — | `assets/sprites/sprite_animation_manifest.json` | In Progress | Runtime Flutter |
+| `sprite.contact_sheet` | Contact sheet seluruh sprite & ikon Tahap F | PNG | — | `assets/sprites/stage_f_sprites_contact_sheet.png` | In Progress | Review Tahap F |
+
+## Aset 3D Voxel World (`flutter_scene` `.glb` — Tahap F)
+
+| ID | Nama aset | Segitiga | Ukuran file | File path | Status | Digunakan di |
+|---|---|---|---|---|---|---|
+| `model3d.voxel_room_floor_tile` | Lantai ruang belajar voxel | 34 | 4.2 KB | `assets/models_3d/voxel_room_floor_tile.glb` | In Progress | Ruang Voxel 3D |
+| `model3d.voxel_avatar_learner` | Model 3D Avatar pembelajar (rig 16-voxel Stage C2) | 206 | 20.1 KB | `assets/models_3d/voxel_avatar_learner.glb` | In Progress | Ruang Voxel 3D |
+| `model3d.voxel_tutor_ieum` | Model 3D Tutor Ieum (rig 16-voxel Stage C2) | 212 | 20.6 KB | `assets/models_3d/voxel_tutor_ieum.glb` | In Progress | Ruang Voxel 3D |
+| `model3d.voxel_study_desk` | Meja belajar krem hangat & lampu | 94 | 9.7 KB | `assets/models_3d/voxel_study_desk.glb` | In Progress | Ruang Voxel 3D |
+| `model3d.voxel_vocab_book` | Buku kosakata 3D | 68 | 7.3 KB | `assets/models_3d/voxel_vocab_book.glb` | In Progress | Ruang Voxel 3D |
+| `model3d.voxel_srs_flashcard` | Kartu SRS 3D | 64 | 7.0 KB | `assets/models_3d/voxel_srs_flashcard.glb` | In Progress | Ruang Voxel 3D |
+| `model3d.voxel_progress_trophy` | Piala progres 3D | 92 | 9.6 KB | `assets/models_3d/voxel_progress_trophy.glb` | In Progress | Ruang Voxel 3D |
+| `model3d.voxel_hangul_tile_block` | Tile Hangul `ㄱ` 3D | 44 | 5.1 KB | `assets/models_3d/voxel_hangul_tile_block.glb` | In Progress | Ruang Voxel 3D |
+| `model3d.voxel_topik_target` | Target TOPIK 3D | 74 | 7.9 KB | `assets/models_3d/voxel_topik_target.glb` | In Progress | Ruang Voxel 3D |
+| `model3d.voxel_reward_chest` | Peti hadiah 3D | 54 | 6.1 KB | `assets/models_3d/voxel_reward_chest.glb` | In Progress | Ruang Voxel 3D |
+| `model3d.manifest_json` | Daftar model `.glb` & jumlah segitiga | JSON | — | `assets/models_3d/models_3d_manifest.json` | In Progress | Runtime `flutter_scene` |
+| `model3d.contact_sheet` | Contact sheet 10 model voxel 3D | PNG | — | `assets/models_3d/voxel_3d_assets_contact_sheet.png` | In Progress | Review Tahap F |
 
 ## Belum dibuat (jangan dianggap ada)
 

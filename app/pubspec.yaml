@@ -32,6 +32,10 @@ flutter:
     - assets/characters/avatar/hair/
     - assets/characters/avatar/outfit/
     - assets/characters/tutor/
+    - assets/models_3d/
+    - assets/sprites/
+    - assets/sprites/characters/
+    - assets/sprites/icons/
     - assets/ui/icons/
     - assets/world/hangul/
     - assets/world/learning_objects/
