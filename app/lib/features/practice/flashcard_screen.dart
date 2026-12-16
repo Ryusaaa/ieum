@@ -10,6 +10,7 @@ import 'package:ieum_app/core/l10n/ieum_l10n.dart';
 import 'package:ieum_app/core/motion/ieum_motion.dart';
 import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
+import 'package:ieum_app/core/widgets/animated_voxel_icon.dart';
 import 'package:ieum_app/core/widgets/block_progress.dart';
 import 'package:ieum_app/core/widgets/ieum_bottom_nav.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
@@ -449,10 +450,10 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
                     VoxelButton(
                       label: l10n.playVoiceOver,
                       variant: VoxelButtonVariant.secondary,
-                      leading: Image.asset(
-                        AssetCatalog.resolve('ui.icon.speaker'),
-                        width: 22,
-                        height: 22,
+                      leading: const AnimatedVoxelIcon(
+                        assetId: 'ui.icon.speaker',
+                        size: 22,
+                        playing: false,
                       ),
                       onTap: () => _speakCard(card.hangul),
                     ),
@@ -464,10 +465,10 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
                       variant: _listeningPronunciation
                           ? VoxelButtonVariant.danger
                           : VoxelButtonVariant.surface,
-                      leading: Image.asset(
-                        AssetCatalog.resolve('ui.icon.mic'),
-                        width: 20,
-                        height: 20,
+                      leading: AnimatedVoxelIcon(
+                        assetId: 'ui.icon.mic',
+                        size: 20,
+                        playing: _listeningPronunciation,
                       ),
                       onTap: () => _runPronunciationCheck(card.hangul, l10n),
                     ),

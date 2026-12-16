@@ -9,6 +9,7 @@ import 'package:ieum_app/core/feedback/korean_speech_normalizer.dart';
 import 'package:ieum_app/core/feedback/voice_service.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
+import 'package:ieum_app/core/widgets/animated_voxel_icon.dart';
 import 'package:ieum_app/core/widgets/ieum_bottom_nav.dart';
 import 'package:ieum_app/core/widgets/ieum_sheet.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
@@ -606,10 +607,10 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Image.asset(
-                          AssetCatalog.resolve('ui.icon.speaker'),
-                          width: 18,
-                          height: 18,
+                        const AnimatedVoxelIcon(
+                          assetId: 'ui.icon.speaker',
+                          size: 18,
+                          playing: false,
                         ),
                         const SizedBox(width: IeumSpace.xs),
                         Text(
@@ -657,10 +658,10 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Image.asset(
-                            AssetCatalog.resolve('ui.icon.mic'),
-                            width: 16,
-                            height: 16,
+                          const AnimatedVoxelIcon(
+                            assetId: 'ui.icon.mic',
+                            size: 16,
+                            playing: false,
                           ),
                           const SizedBox(width: 4),
                           Text(
@@ -754,10 +755,10 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
             borderRadius: IeumRadius.pill,
             padding: const EdgeInsets.all(IeumSpace.s + 2),
             semanticLabel: l10n.voiceOverToggleTitle,
-            child: Image.asset(
-              AssetCatalog.resolve('ui.icon.mic'),
-              width: 24,
-              height: 24,
+            child: AnimatedVoxelIcon(
+              assetId: 'ui.icon.mic',
+              size: 24,
+              playing: tutorState.isListening,
             ),
           ),
           const SizedBox(width: IeumSpace.s),

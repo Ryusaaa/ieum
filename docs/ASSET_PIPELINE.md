@@ -14,3 +14,10 @@ Status dokumen: Approved (seluruh tahap A–E telah dijalankan dan diuji).
 - `source_assets/tests/`: 49 unit test `pytest` untuk kamera, zona aman, glyph, avatar & komposit layer, dunia belajar, manifest, dan batas ukuran.
 
 Perintah lengkap render, ekspor, lint, dan tes ada di `README.md`.
+
+## Tahap F — Sprite animasi & Model 3D (`flutter_scene` `.glb`)
+
+- `source_assets/voxel_engine/`: modul generator generik (`palette.py`, `scene.py`, `camera.py`, `rasterizer.py`, `glb_export.py`, `glb_animation.py`, `sprite_sheet.py`).
+- `source_assets/stage_f_assets/`: definisi rig karakter 16-voxel Stage C2 (`avatar_rig.py`), 7 sprite sheet karakter/tutor (`character_scenes.py`), 5 sprite sheet ikon UI (`icon_scenes.py`), 18 objek/ikon dunia voxel 3D gaya Stage D (`world_3d_scenes.py`, `world_3d_animated.py`), serta orkestrasi (`pipeline.py`).
+- `source_assets/render_stage_f_assets.py`: merender sprite sheet (PNG master + WebP transparan), mengekspor 18 `.glb` glTF 2.0 (termasuk 12 model multi-node dengan keyframe `animations` untuk `flutter_scene`), menyalin aset runtime + manifest ke `app/assets/sprites/` dan `app/assets/models_3d/`, dan membuat contact sheet pratinjau.
+- `source_assets/tests/test_stage_f_engine.py`: unit test `pytest` untuk proyeksi kamera deterministik, culling sisi antar-voxel untuk mencegah z-fighting, validasi biner glTF `.glb`, dan transparansi sprite sheet.

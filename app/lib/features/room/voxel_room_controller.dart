@@ -17,7 +17,69 @@ class VoxelRoomCatalog {
     'world.learning_objects.progress_trophy',
     'world.topik_objects.topik_timer_target',
     'world.hangul.hangul_tile_consonant',
+    'world.learning_objects.tutor_chat_bubble',
+    'world.topik_objects.topik_listening_object',
+    'world.topik_objects.topik_reading_object',
+    'world.topik_objects.topik_writing_object',
+    'ui.icon.flame',
+    'ui.icon.mic',
+    'ui.icon.speaker',
   ];
+
+  static const Map<String, ({String modelId, String? clip})> modelBindings = {
+    'world.learning_objects.learning_path_node': (
+      modelId: 'model3d.voxel_learning_path_node',
+      clip: 'hover',
+    ),
+    'world.learning_objects.vocab_book': (
+      modelId: 'model3d.voxel_vocab_book',
+      clip: null,
+    ),
+    'world.learning_objects.srs_flashcard': (
+      modelId: 'model3d.voxel_srs_flashcard',
+      clip: 'hover',
+    ),
+    'world.learning_objects.progress_trophy': (
+      modelId: 'model3d.voxel_progress_trophy',
+      clip: 'celebrate',
+    ),
+    'world.topik_objects.topik_timer_target': (
+      modelId: 'model3d.voxel_topik_target',
+      clip: 'pulse',
+    ),
+    'world.hangul.hangul_tile_consonant': (
+      modelId: 'model3d.voxel_hangul_tile_block',
+      clip: null,
+    ),
+    'world.learning_objects.tutor_chat_bubble': (
+      modelId: 'model3d.voxel_tutor_chat_bubble',
+      clip: 'typing',
+    ),
+    'world.topik_objects.topik_listening_object': (
+      modelId: 'model3d.voxel_topik_listening',
+      clip: 'pulse',
+    ),
+    'world.topik_objects.topik_reading_object': (
+      modelId: 'model3d.voxel_topik_reading',
+      clip: null,
+    ),
+    'world.topik_objects.topik_writing_object': (
+      modelId: 'model3d.voxel_topik_writing',
+      clip: null,
+    ),
+    'ui.icon.flame': (
+      modelId: 'model3d.voxel_streak_flame',
+      clip: 'pulse',
+    ),
+    'ui.icon.mic': (
+      modelId: 'model3d.voxel_mic_voice',
+      clip: 'pulse',
+    ),
+    'ui.icon.speaker': (
+      modelId: 'model3d.voxel_speaker_sound',
+      clip: 'pulse',
+    ),
+  };
 }
 
 class VoxelRoomState {

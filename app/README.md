@@ -2,7 +2,7 @@
 
 Aplikasi Flutter untuk **Ieum (이음)** — platform belajar bahasa Korea dan persiapan TOPIK berbasis desain **Voxel Living Diorama**.
 
-Dokumentasi proyek utama, arsitektur menyeluruh, daftar fitur, dan panduan rilis tersedia di [../README.md](../README.md).
+Dokumentasi proyek utama, arsitektur menyeluruh, daftar fitur, lisensi (`MIT`, © 2026 Ryusaaa), dan panduan rilis tersedia di [../README.md](../README.md).
 
 ## Perintah Cepat
 

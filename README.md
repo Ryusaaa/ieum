@@ -8,10 +8,10 @@
 
 | Komponen | Lokasi | Versi / Branch | Status |
 |---|---|---|---|
-| Aplikasi Flutter | `app/` | `main` (`v0.1.0`) | Aktif — Release & Debug APK terverifikasi |
-| Backend Go API | `backend/` | `ieum-backend` (`v0.1.0`) | Repo terpisah — Go 1.22+, PostgreSQL 18 / pgx, Goose |
-| Sistem Aset & Audio | `assets/`, `source_assets/` | `main` | Brand B2, Avatar 5-layer, Dunia Voxel, 20 WAV SFX |
-| Dokumentasi Teknis & Desain | `docs/` | `main` | Panduan brand, voxel, kebijakan konten, spesifikasi API |
+| Aplikasi Flutter | `app/` | `main` (`v0.2.0`) | Aktif — Release APK, 2D Animated Sprites & 3D `flutter_scene` |
+| Backend Go API | `backend/` | [`ieum-backend`](https://github.com/Ryusaaa/ieum-backend) | Repo terpisah — Go 1.22+, PostgreSQL / pgx, Goose `00001`–`00007` |
+| Sistem Aset 2D, 3D & Audio | `assets/`, `source_assets/` | `main` | Brand B2, Avatar 5-layer, 12 Sprite Sheet `.webp`, 18 Model 3D `.glb`, 20 SFX |
+| Dokumentasi Teknis & Desain | `docs/` | `main` | Panduan brand, voxel, `flutter_scene`, kebijakan konten, API |
 
 ---
 
@@ -78,9 +78,10 @@ ieum/
 7. **Sosial: Feeds & Tambah Teman (`/social/feeds`)**
    - Tambah teman berdasarkan `@username`, daftar teman dengan level & streak, tulis catatan progres ke timeline belajar, dan tombol semangati (`Cheer`).
 
-8. **Ruang Voxel (`/room`) & Pengaturan (`/settings`)**
-   - Pratinjau penataan ruangan grid 4×4 dengan catatan resmi **"Fitur sedang dalam pengembangan"** menjelang implementasi 3D penuh.
-   - **Reduce Motion aktif otomatis** di aplikasi tanpa perlu toggle manual; Settings mengelola audio tombol, Voice Over, haptic, bahasa, dan target TOPIK.
+8. **Ruang Voxel 3D (`flutter_scene`) & Pengaturan (`/settings`)**
+   - Panggung interaktif 3D real-time menggunakan engine `flutter_scene` + **Flutter GPU** (`EnableFlutterGPU` pada Android) dengan **18 model `.glb`** (lantai 4×4, meja belajar, objek belajar, ikon 3D, `voxel_avatar_learner.glb` & `voxel_tutor_ieum.glb` multi-node beranimasi `idle`/`walk`/`cheer`/`talk`/`think`) serta gestur drag-orbit dan grid penempatan 4×4.
+   - **12 Sprite Sheet Animasi (`.webp`):** `SpriteSheetPlayer` dan `AnimatedVoxelIcon` menghidupkan Tutor Ieum, Avatar, ikon streak api, mikrofon suara, speaker TTS, piala progres, dan peti hadiah di Dashboard, Latihan, AI Tutor, dan Dialog Selebrasi.
+   - **Reduce Motion aktif otomatis** sesuai kebutuhan aksesibilitas; Settings mengelola audio tombol, Voice Over, haptic, bahasa (`ID/EN/KO`), target TOPIK, dan Reset Soal.
 
 ---
 
@@ -133,7 +134,17 @@ flutter analyze --no-fatal-infos
 flutter test
 ```
 
-Pipeline CI di [`.github/workflows/ci.yml`](.github/workflows/ci.yml) menjalankan seluruh pemeriksaan di atas dan memverifikasi build APK debug pada setiap push dan pull request ke `main`.
+Pipeline CI di [`.github/workflows/ci.yml`](.github/workflows/ci.yml) menjalankan seluruh pemeriksaan di atas dan memverifikasi build APK debug pada setiap push dan pull request ke `main`. Workflow rilis otomatis di [`.github/workflows/release.yml`](.github/workflows/release.yml) mem-build `app-release.apk` dan melampirkan biner APK (`ieum-<tag>-android-release.apk`) ke GitHub Releases pada setiap push tag `v*`.
+
+---
+
+## Lisensi & Hak Cipta
+
+Hak Cipta © 2026 **Ryusaaa**.
+
+- **Kode sumber aplikasi & generator aset:** Dirilis di bawah lisensi **MIT** — lihat [`LICENSE`](LICENSE).
+- **Font display `Do Hyeon`:** Dirilis oleh Woowahan Brothers di bawah **SIL Open Font License 1.1 (`OFL-1.1`)**, salinan lisensi tersedia di `source_assets/fonts/do_hyeon/OFL.txt`.
+- **Aset voxel 2D, sprite animasi, & model 3D `.glb`:** Karya orisinal proyek Ieum (rincian di [docs/ASSET_LICENSES.md](docs/ASSET_LICENSES.md)).
 
 ---
 
@@ -151,7 +162,7 @@ Pipeline CI di [`.github/workflows/ci.yml`](.github/workflows/ci.yml) menjalanka
 | `/tutor` | `TutorChatScreen` | Chat SSE AI Tutor, feedback, & Sandbox Personalisasi |
 | `/profile` | `ProfileScreen` | `@username`, Avatar Builder, Statistik, & Sosial |
 | `/social/feeds` | `SocialFeedsScreen` | Tambah teman `@username` & timeline feed belajar |
-| `/room` | `VoxelRoomScreen` | Pratinjau grid 2D Ruang Voxel (catatan dev 3D) |
+| `/room` | `VoxelRoomScreen` | Ruang Voxel 3D (`flutter_scene`), klip animasi, & grid 4×4 |
 | `/settings` | `SettingsScreen` | Audio/Haptic, Bahasa, Target TOPIK + Terapkan, Logout |
 
 ---
