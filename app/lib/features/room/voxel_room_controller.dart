@@ -107,9 +107,13 @@ class VoxelRoomState {
 class VoxelRoomController extends Notifier<VoxelRoomState> {
   static const String _prefsKey = 'ieum.voxel_room.tiles';
 
+  bool _disposed = false;
+
   @override
   VoxelRoomState build() {
-    unawaited(_load());
+    _disposed = false;
+    ref.onDispose(() => _disposed = true);
+    unawaited(Future<void>(_load));
     return VoxelRoomState(
       tiles: {
         5: VoxelRoomCatalog.placeableAssetIds[0],
@@ -122,6 +126,9 @@ class VoxelRoomController extends Notifier<VoxelRoomState> {
   Future<void> _load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (_disposed) {
+        return;
+      }
       final raw = prefs.getString(_prefsKey);
       if (raw == null || raw.isEmpty) {
         return;
@@ -134,7 +141,9 @@ class VoxelRoomController extends Notifier<VoxelRoomState> {
           restored[idx] = entry.value.toString();
         }
       }
-      state = state.copyWith(tiles: restored);
+      if (!_disposed) {
+        state = state.copyWith(tiles: restored);
+      }
     } on MissingPluginException {
       return;
     } on PlatformException {

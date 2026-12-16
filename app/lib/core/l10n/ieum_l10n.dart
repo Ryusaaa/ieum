@@ -334,6 +334,14 @@ class IeumL10n {
 
   String get voxelRoomTitle =>
       _pick('Ruang Voxel Saya', 'My Voxel Room', '나의 복셀 방');
+  String get dashboard3dTitle =>
+      _pick('Dunia Voxel 3D', '3D Voxel Stage', '3D 복셀 무대');
+  String get dashboard3dHint => _pick(
+        'Geser horizontal untuk putar 3D',
+        'Swipe horizontally to orbit 3D',
+        '좌우로 밀어 3D 회전',
+      );
+  String get openVoxelRoomCta => _pick('Buka Ruang', 'Open Room', '방 열기');
   String get voxelRoomHint => _pick(
         'Pilih objek lalu ketuk ubin lantai untuk menata ruangan.',
         'Select an object, then tap a floor tile to place it.',

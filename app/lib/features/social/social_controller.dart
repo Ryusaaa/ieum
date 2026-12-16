@@ -116,9 +116,13 @@ class SocialController extends Notifier<SocialState> {
   static const String _friendsKey = 'ieum.social.friends';
   static const String _feedsKey = 'ieum.social.feeds';
 
+  bool _disposed = false;
+
   @override
   SocialState build() {
-    unawaited(_loadLocal());
+    _disposed = false;
+    ref.onDispose(() => _disposed = true);
+    unawaited(Future<void>(_loadLocal));
     return const SocialState(
       friends: [
         SocialFriend(
@@ -310,8 +314,14 @@ class SocialController extends Notifier<SocialState> {
   Future<void> _loadLocal() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (_disposed) {
+        return;
+      }
       final fRaw = prefs.getString(_friendsKey);
       final pRaw = prefs.getString(_feedsKey);
+      if ((fRaw == null || fRaw.isEmpty) && (pRaw == null || pRaw.isEmpty)) {
+        return;
+      }
       final friends = fRaw == null || fRaw.isEmpty
           ? state.friends
           : (jsonDecode(fRaw) as List<dynamic>)
@@ -322,7 +332,9 @@ class SocialController extends Notifier<SocialState> {
           : (jsonDecode(pRaw) as List<dynamic>)
               .map((e) => SocialFeedPost.fromJson(e as Map<String, dynamic>))
               .toList();
-      state = state.copyWith(friends: friends, posts: posts);
+      if (!_disposed) {
+        state = state.copyWith(friends: friends, posts: posts);
+      }
     } on MissingPluginException {
       return;
     } on PlatformException {

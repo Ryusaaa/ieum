@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_scene/scene.dart';
 import 'package:ieum_app/assets/asset_catalog.dart';
@@ -20,7 +21,7 @@ class Voxel3DStage extends StatefulWidget {
     super.key,
     required this.profile,
     required this.tiles,
-    this.height = 196,
+    this.height = 228,
   });
 
   final UserProfile profile;
@@ -34,13 +35,20 @@ class Voxel3DStage extends StatefulWidget {
 class _Voxel3DStageState extends State<Voxel3DStage> {
   static const List<String> _avatarClips = ['idle', 'walk', 'cheer'];
   static const List<String> _tutorClips = ['idle', 'talk', 'cheer', 'think'];
+  static const double _cameraDistance = 5.1;
+  static const double _initialAzimuth = math.pi + 0.34;
+  static const double _initialElevation = 2.15;
+  static const double _environmentIntensity = 1.35;
+  static const double _exposure = 1.05;
+  static const double _maxFps = 60.0;
 
   bool _gpuReady = false;
   bool _gpuFailed = false;
-  double _azimuth = 0.48;
-  double _elevation = 2.6;
-  String _avatarClip = 'idle';
-  String _tutorClip = 'idle';
+  bool _playing = true;
+  double _azimuth = _initialAzimuth;
+  double _elevation = _initialElevation;
+  String _avatarClip = 'walk';
+  String _tutorClip = 'talk';
 
   @override
   void initState() {
@@ -54,7 +62,8 @@ class _Voxel3DStageState extends State<Voxel3DStage> {
       if (mounted) {
         setState(() => _gpuReady = true);
       }
-    } catch (_) {
+    } catch (err) {
+      debugPrint('Voxel3DStage GPU init failed: $err');
       if (mounted) {
         setState(() => _gpuFailed = true);
       }
@@ -62,14 +71,13 @@ class _Voxel3DStageState extends State<Voxel3DStage> {
   }
 
   PerspectiveCamera _buildCamera() {
-    const distance = 5.2;
     return PerspectiveCamera(
       position: vm.Vector3(
-        distance * math.sin(_azimuth),
+        _cameraDistance * math.sin(_azimuth),
         _elevation,
-        distance * math.cos(_azimuth),
+        _cameraDistance * math.cos(_azimuth),
       ),
-      target: vm.Vector3(0, 0.75, 0),
+      target: vm.Vector3(0, 0.72, 0),
     );
   }
 
@@ -93,7 +101,7 @@ class _Voxel3DStageState extends State<Voxel3DStage> {
   @override
   Widget build(BuildContext context) {
     final reduce = MotionScope.of(context).reduceMotion;
-    final animate = !reduce;
+    final fallbackAnimate = _playing && !reduce;
 
     return Container(
       height: widget.height,
@@ -107,8 +115,8 @@ class _Voxel3DStageState extends State<Voxel3DStage> {
         children: [
           Positioned.fill(
             child: _gpuReady && !_gpuFailed
-                ? _buildInteractiveSceneView(animate)
-                : _buildFallbackStage(animate),
+                ? _buildInteractiveSceneView(fallbackAnimate)
+                : _buildFallbackStage(fallbackAnimate),
           ),
           Positioned(
             left: IeumSpace.s,
@@ -121,7 +129,7 @@ class _Voxel3DStageState extends State<Voxel3DStage> {
     );
   }
 
-  Widget _buildInteractiveSceneView(bool animate) {
+  Widget _buildInteractiveSceneView(bool fallbackAnimate) {
     final nodes = <Widget>[
       for (var row = 0; row < VoxelRoomCatalog.gridSize; row++)
         for (var col = 0; col < VoxelRoomCatalog.gridSize; col++)
@@ -132,27 +140,27 @@ class _Voxel3DStageState extends State<Voxel3DStage> {
       for (final entry in widget.tiles.entries) _buildPlacedModel(entry),
       SceneModel(
         AssetCatalog.resolve('model3d.voxel_avatar_learner'),
-        position: vm.Vector3(-0.9, 0.25, 0.9),
+        position: vm.Vector3(-0.85, 0.25, -0.55),
         animations: [
-          SceneAnimationSpec(_avatarClip, playing: animate, loop: true),
+          SceneAnimationSpec(_avatarClip, playing: _playing, loop: true),
         ],
       ),
       SceneModel(
         AssetCatalog.resolve('model3d.voxel_tutor_ieum'),
-        position: vm.Vector3(0.9, 0.25, -0.6),
+        position: vm.Vector3(0.85, 0.25, -0.25),
         animations: [
-          SceneAnimationSpec(_tutorClip, playing: animate, loop: true),
+          SceneAnimationSpec(_tutorClip, playing: _playing, loop: true),
         ],
       ),
       SceneModel(
         AssetCatalog.resolve('model3d.voxel_study_desk'),
-        position: vm.Vector3(-1.3, 0.25, -1.2),
+        position: vm.Vector3(-1.25, 0.25, 1.15),
       ),
       SceneModel(
         AssetCatalog.resolve('model3d.voxel_reward_chest'),
-        position: vm.Vector3(1.3, 0.25, 1.2),
+        position: vm.Vector3(1.25, 0.25, 1.15),
         animations: [
-          SceneAnimationSpec('open', playing: animate, loop: true),
+          SceneAnimationSpec('open', playing: _playing, loop: true),
         ],
       ),
     ];
@@ -160,15 +168,18 @@ class _Voxel3DStageState extends State<Voxel3DStage> {
     return GestureDetector(
       onPanUpdate: (details) {
         setState(() {
-          _azimuth = (_azimuth - details.delta.dx * 0.012);
-          _elevation = (_elevation + details.delta.dy * 0.015).clamp(1.1, 4.6);
+          _azimuth = _azimuth + details.delta.dx * 0.012;
+          _elevation = (_elevation + details.delta.dy * 0.015).clamp(1.1, 4.4);
         });
       },
       child: SceneView.declarative(
         camera: _buildCamera(),
-        autoTick: animate,
-        loadingBuilder: (_, __) => _buildFallbackStage(animate),
-        errorBuilder: (_, __, ___) => _buildFallbackStage(animate),
+        autoTick: _playing,
+        maxFrameRate: _maxFps,
+        environmentIntensity: _environmentIntensity,
+        exposure: _exposure,
+        loadingBuilder: (_, __) => _buildFallbackStage(fallbackAnimate),
+        errorBuilder: (_, __, ___) => _buildFallbackStage(fallbackAnimate),
         children: nodes,
       ),
     );
@@ -185,8 +196,9 @@ class _Voxel3DStageState extends State<Voxel3DStage> {
     return SceneModel(
       AssetCatalog.resolve(binding.modelId),
       position: vm.Vector3(col - 1.5, 0.25, row - 1.5),
-      animations:
-          clip == null ? const [] : [SceneAnimationSpec(clip, loop: true)],
+      animations: clip == null
+          ? const []
+          : [SceneAnimationSpec(clip, playing: _playing, loop: true)],
     );
   }
 
@@ -246,13 +258,40 @@ class _Voxel3DStageState extends State<Voxel3DStage> {
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
+          Padding(
+            padding: const EdgeInsets.only(right: IeumSpace.xs),
+            child: PressableBlock(
+              key: const ValueKey('room_3d_play_toggle'),
+              onTap: () {
+                IeumFeedback.play(FeedbackType.tap);
+                setState(() => _playing = !_playing);
+              },
+              backgroundColor:
+                  _playing ? IeumColors.terracotta : IeumColors.indigoRight,
+              borderColor: IeumColors.indigoTop,
+              borderRadius: IeumRadius.pill,
+              shadowDepth: 1,
+              padding: const EdgeInsets.symmetric(
+                horizontal: IeumSpace.s,
+                vertical: 4,
+              ),
+              child: Icon(
+                _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                size: 14,
+                color: IeumColors.cream,
+              ),
+            ),
+          ),
           for (final clip in _avatarClips)
             Padding(
               padding: const EdgeInsets.only(right: IeumSpace.xs),
               child: PressableBlock(
                 onTap: () {
                   IeumFeedback.play(FeedbackType.tap);
-                  setState(() => _avatarClip = clip);
+                  setState(() {
+                    _avatarClip = clip;
+                    _playing = true;
+                  });
                 },
                 backgroundColor: _avatarClip == clip
                     ? IeumColors.gold
@@ -282,7 +321,10 @@ class _Voxel3DStageState extends State<Voxel3DStage> {
               child: PressableBlock(
                 onTap: () {
                   IeumFeedback.play(FeedbackType.tap);
-                  setState(() => _tutorClip = clip);
+                  setState(() {
+                    _tutorClip = clip;
+                    _playing = true;
+                  });
                 },
                 backgroundColor: _tutorClip == clip
                     ? IeumColors.sage

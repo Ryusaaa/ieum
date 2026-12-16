@@ -57,10 +57,14 @@ class DailyQuestState {
 class DailyQuestController extends Notifier<DailyQuestState> {
   static const String _prefsKeyPrefix = 'ieum.quests.';
 
+  bool _disposed = false;
+
   @override
   DailyQuestState build() {
+    _disposed = false;
+    ref.onDispose(() => _disposed = true);
     final today = _todayKey();
-    unawaited(_load(today));
+    unawaited(Future<void>(() => _load(today)));
     return _defaultFor(today);
   }
 
@@ -100,6 +104,9 @@ class DailyQuestController extends Notifier<DailyQuestState> {
   Future<void> _load(String dateKey) async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (_disposed) {
+        return;
+      }
       final raw = prefs.getString('$_prefsKeyPrefix$dateKey');
       if (raw == null || raw.isEmpty) {
         return;
@@ -118,7 +125,7 @@ class DailyQuestController extends Notifier<DailyQuestState> {
           claimed: m['claimed'] as bool? ?? false,
         );
       }).toList();
-      if (parsed.isNotEmpty) {
+      if (!_disposed && parsed.isNotEmpty) {
         state = DailyQuestState(dateKey: dateKey, quests: parsed);
       }
     } on MissingPluginException {

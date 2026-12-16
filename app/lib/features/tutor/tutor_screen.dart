@@ -39,7 +39,7 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    Future<void>(() {
       if (mounted) {
         _resetSleepTimer();
       }

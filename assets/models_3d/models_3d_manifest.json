@@ -20,7 +20,7 @@
         "walk",
         "cheer"
       ],
-      "size_bytes": 32248
+      "size_bytes": 33224
     },
     {
       "id": "model3d.voxel_tutor_ieum",
@@ -34,7 +34,7 @@
         "talk",
         "think"
       ],
-      "size_bytes": 36308
+      "size_bytes": 37284
     },
     {
       "id": "model3d.voxel_study_desk",
@@ -60,7 +60,7 @@
       "animations": [
         "hover"
       ],
-      "size_bytes": 8412
+      "size_bytes": 8416
     },
     {
       "id": "model3d.voxel_progress_trophy",
@@ -70,7 +70,7 @@
       "animations": [
         "celebrate"
       ],
-      "size_bytes": 13096
+      "size_bytes": 13100
     },
     {
       "id": "model3d.voxel_hangul_tile_block",
@@ -88,7 +88,7 @@
       "animations": [
         "pulse"
       ],
-      "size_bytes": 8796
+      "size_bytes": 8800
     },
     {
       "id": "model3d.voxel_reward_chest",
@@ -98,7 +98,7 @@
       "animations": [
         "open"
       ],
-      "size_bytes": 10876
+      "size_bytes": 10880
     },
     {
       "id": "model3d.voxel_streak_flame",
@@ -108,7 +108,7 @@
       "animations": [
         "pulse"
       ],
-      "size_bytes": 11748
+      "size_bytes": 11752
     },
     {
       "id": "model3d.voxel_mic_voice",
@@ -118,7 +118,7 @@
       "animations": [
         "pulse"
       ],
-      "size_bytes": 10484
+      "size_bytes": 10488
     },
     {
       "id": "model3d.voxel_speaker_sound",
@@ -128,7 +128,7 @@
       "animations": [
         "pulse"
       ],
-      "size_bytes": 8272
+      "size_bytes": 8276
     },
     {
       "id": "model3d.voxel_learning_path_node",
@@ -138,7 +138,7 @@
       "animations": [
         "hover"
       ],
-      "size_bytes": 7904
+      "size_bytes": 7908
     },
     {
       "id": "model3d.voxel_tutor_chat_bubble",
@@ -148,7 +148,7 @@
       "animations": [
         "typing"
       ],
-      "size_bytes": 10604
+      "size_bytes": 10608
     },
     {
       "id": "model3d.voxel_topik_listening",
@@ -158,7 +158,7 @@
       "animations": [
         "pulse"
       ],
-      "size_bytes": 8604
+      "size_bytes": 8608
     },
     {
       "id": "model3d.voxel_topik_reading",

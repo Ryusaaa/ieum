@@ -35,7 +35,7 @@ void main() {
     await tester.ensureVisible(find.text('Tahap 1 • Hangul Dasar'));
     await tester.tap(find.text('Tahap 1 • Hangul Dasar'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Lanjutkan Belajar'));
+    await tester.tap(find.text('Lanjutkan Belajar').last);
     await tester.pumpAndSettle();
 
     expect(find.text('Huruf Hangul'), findsOneWidget);

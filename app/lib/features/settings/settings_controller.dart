@@ -38,9 +38,13 @@ class SettingsController extends Notifier<AppSettingsState> {
   static const String _hapticsKey = 'ieum.settings.haptics';
   static const String _voiceKey = 'ieum.settings.voice_over';
 
+  bool _disposed = false;
+
   @override
   AppSettingsState build() {
-    unawaited(_loadFromPrefs());
+    _disposed = false;
+    ref.onDispose(() => _disposed = true);
+    unawaited(Future<void>(_loadFromPrefs));
     return const AppSettingsState(
       sfxEnabled: true,
       hapticsEnabled: true,
@@ -52,14 +56,22 @@ class SettingsController extends Notifier<AppSettingsState> {
   Future<void> _loadFromPrefs() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (_disposed) {
+        return;
+      }
       final next = AppSettingsState(
         sfxEnabled: prefs.getBool(_sfxKey) ?? state.sfxEnabled,
         hapticsEnabled: prefs.getBool(_hapticsKey) ?? state.hapticsEnabled,
         voiceOverEnabled: prefs.getBool(_voiceKey) ?? state.voiceOverEnabled,
         reduceMotion: true,
       );
-      state = next;
       _syncFeedbackService(next);
+      final changed = next.sfxEnabled != state.sfxEnabled ||
+          next.hapticsEnabled != state.hapticsEnabled ||
+          next.voiceOverEnabled != state.voiceOverEnabled;
+      if (changed) {
+        state = next;
+      }
     } on MissingPluginException {
       return;
     } on PlatformException {

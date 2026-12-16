@@ -192,21 +192,20 @@ def build_avatar_part_scenes(cfg: AvatarRigConfig) -> Dict[str, VoxelScene]:
 
 
 def _idle_clip(tx: float, ty: float, tz: float, q0: Tuple[float, float, float, float]) -> GlbClip:
+    times = (0.0, 0.35, 0.7, 1.05, 1.4)
+    up = (tx, ty + 0.055, tz)
+    base = (tx, ty, tz)
+    arm_f = axis_angle_quat(1.0, 0.0, 0.0, 12.0)
+    arm_b = axis_angle_quat(1.0, 0.0, 0.0, -12.0)
+    head_l = axis_angle_quat(0.0, 0.0, 1.0, 7.0)
+    head_r = axis_angle_quat(0.0, 0.0, 1.0, -7.0)
     return GlbClip(
         name="idle",
         tracks=(
-            GlbTrack(
-                "torso",
-                "translation",
-                (0.0, 0.8, 1.6),
-                ((tx, ty, tz), (tx, ty + 0.025, tz), (tx, ty, tz)),
-            ),
-            GlbTrack(
-                "head",
-                "rotation",
-                (0.0, 0.8, 1.6),
-                (q0, axis_angle_quat(0.0, 0.0, 1.0, 3.0), q0),
-            ),
+            GlbTrack("torso", "translation", times, (base, up, base, up, base)),
+            GlbTrack("head", "rotation", times, (q0, head_l, q0, head_r, q0)),
+            GlbTrack("left_arm", "rotation", times, (q0, arm_f, q0, arm_b, q0)),
+            GlbTrack("right_arm", "rotation", times, (q0, arm_b, q0, arm_f, q0)),
         ),
     )
 
@@ -237,7 +236,7 @@ def _cheer_clip(q0: Tuple[float, float, float, float]) -> GlbClip:
         name="cheer",
         tracks=(
             GlbTrack(
-                "root",
+                "rig_root",
                 "translation",
                 times,
                 ((0.0, 0.0, 0.0), (0.0, 0.14, 0.0), (0.0, 0.0, 0.0), (0.0, 0.10, 0.0), (0.0, 0.0, 0.0)),
@@ -313,10 +312,10 @@ def build_animated_avatar_spec(
 ) -> AnimatedGlbSpec:
     part_scenes = build_avatar_part_scenes(cfg)
     parts = (
-        GlbPart("root", None, (6.0, 0.0, 4.0), parent=None),
-        GlbPart("left_leg", part_scenes["left_leg"], (4.0, 8.0, 4.0), parent="root"),
-        GlbPart("right_leg", part_scenes["right_leg"], (8.0, 8.0, 4.0), parent="root"),
-        GlbPart("torso", part_scenes["torso"], (6.0, 8.0, 4.0), parent="root"),
+        GlbPart("rig_root", None, (6.0, 0.0, 4.0), parent=None),
+        GlbPart("left_leg", part_scenes["left_leg"], (4.0, 8.0, 4.0), parent="rig_root"),
+        GlbPart("right_leg", part_scenes["right_leg"], (8.0, 8.0, 4.0), parent="rig_root"),
+        GlbPart("torso", part_scenes["torso"], (6.0, 8.0, 4.0), parent="rig_root"),
         GlbPart("left_arm", part_scenes["left_arm"], (2.0, 17.0, 4.0), parent="torso"),
         GlbPart("right_arm", part_scenes["right_arm"], (10.0, 17.0, 4.0), parent="torso"),
         GlbPart("head", part_scenes["head"], (6.0, 18.0, 4.0), parent="torso"),

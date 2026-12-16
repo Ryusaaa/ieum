@@ -115,6 +115,7 @@ void main() {
     await tester.tap(find.text('Lanjut Mode Offline'));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Tahap 1 • Hangul Dasar'));
     await tester.tap(find.text('Tahap 1 • Hangul Dasar'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Lanjutkan Belajar').last);

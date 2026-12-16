@@ -18,6 +18,7 @@ import 'package:ieum_app/core/widgets/voxel_button.dart';
 import 'package:ieum_app/domain/readiness_calculator.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_avatar.dart';
+import 'package:ieum_app/features/dashboard/dashboard_voxel_showcase.dart';
 import 'package:ieum_app/features/quests/daily_quest_controller.dart';
 import 'package:ieum_app/features/rewards/celebration_dialog.dart';
 import 'package:ieum_app/models/profile_models.dart';
@@ -137,52 +138,64 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
     return Scaffold(
       body: SafeArea(
-        child: ListView(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(IeumSpace.m),
-          children: [
-            StaggerIn(
-                index: 0, child: _buildHeaderCard(profile, l10n, textTheme)),
-            const SizedBox(height: IeumSpace.m),
-            Text(l10n.dashboardStatsTitle, style: textTheme.titleMedium),
-            const SizedBox(height: IeumSpace.s),
-            StaggerIn(
-              index: 1,
-              child:
-                  _buildStatsRow(profile, mastered, readiness, l10n, textTheme),
-            ),
-            const SizedBox(height: IeumSpace.m),
-            VoxelButton(
-              label: l10n.continueLearningCta,
-              variant: VoxelButtonVariant.primary,
-              expand: true,
-              onTap: () => context.push(IeumRoutes.flashcards),
-            ),
-            const SizedBox(height: IeumSpace.l),
-            Text(l10n.learningRoadmapTitle, style: textTheme.titleMedium),
-            const SizedBox(height: IeumSpace.s),
-            for (var i = 0; i < stages.length; i++) ...[
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
               StaggerIn(
-                index: i + 2,
-                child: _buildRoadmapIsland(
-                  context: context,
-                  stage: stages[i],
-                  l10n: l10n,
-                  textTheme: textTheme,
-                ),
+                  index: 0, child: _buildHeaderCard(profile, l10n, textTheme)),
+              const SizedBox(height: IeumSpace.m),
+              DashboardVoxelShowcase(
+                profile: profile,
+                l10n: l10n,
+                onOpenRoom: () => context.push(IeumRoutes.voxelRoom),
               ),
-              if (i < stages.length - 1)
-                Padding(
-                  padding: const EdgeInsets.only(left: 44),
-                  child: Container(
-                    width: 4,
-                    height: 16,
-                    color: IeumColors.sand,
+              const SizedBox(height: IeumSpace.m),
+              Text(l10n.dashboardStatsTitle, style: textTheme.titleMedium),
+              const SizedBox(height: IeumSpace.s),
+              StaggerIn(
+                index: 1,
+                child: _buildStatsRow(
+                    profile, mastered, readiness, l10n, textTheme),
+              ),
+              const SizedBox(height: IeumSpace.m),
+              VoxelButton(
+                label: l10n.continueLearningCta,
+                variant: VoxelButtonVariant.primary,
+                expand: true,
+                onTap: () => context.push(IeumRoutes.flashcards),
+              ),
+              const SizedBox(height: IeumSpace.l),
+              Text(l10n.learningRoadmapTitle, style: textTheme.titleMedium),
+              const SizedBox(height: IeumSpace.s),
+              for (var i = 0; i < stages.length; i++) ...[
+                StaggerIn(
+                  index: i + 2,
+                  child: _buildRoadmapIsland(
+                    context: context,
+                    stage: stages[i],
+                    l10n: l10n,
+                    textTheme: textTheme,
                   ),
                 ),
+                if (i < stages.length - 1)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 44),
+                      child: Container(
+                        width: 4,
+                        height: 16,
+                        color: IeumColors.sand,
+                      ),
+                    ),
+                  ),
+              ],
+              const SizedBox(height: IeumSpace.l),
+              _buildDailyQuestsCard(profile, l10n, textTheme),
             ],
-            const SizedBox(height: IeumSpace.l),
-            _buildDailyQuestsCard(profile, l10n, textTheme),
-          ],
+          ),
         ),
       ),
       bottomNavigationBar: IeumBottomNav(currentIndex: 0, l10n: l10n),

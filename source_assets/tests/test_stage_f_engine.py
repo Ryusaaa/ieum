@@ -154,6 +154,7 @@ def test_animated_glb_models_have_valid_nodes_and_keyframes(tmp_path: Path) -> N
 
         doc = validate_glb(glb_path)
         assert len(doc["nodes"]) == len(spec.parts)
+        assert all(node["name"] != "root" for node in doc["nodes"])
         accessors = doc["accessors"]
         for anim in doc["animations"]:
             assert len(anim["channels"]) > 0

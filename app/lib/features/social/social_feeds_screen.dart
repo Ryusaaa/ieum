@@ -25,7 +25,7 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    Future<void>(() {
       if (mounted) {
         ref.read(socialProvider.notifier).syncFromBackend();
       }

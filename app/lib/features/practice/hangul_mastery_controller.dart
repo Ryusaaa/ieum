@@ -10,15 +10,22 @@ class HangulMasteryController extends Notifier<Map<String, int>> {
   static const String _prefsKey = 'ieum.hangul.mastery';
   static const int masteryThreshold = 80;
 
+  bool _disposed = false;
+
   @override
   Map<String, int> build() {
-    unawaited(_load());
+    _disposed = false;
+    ref.onDispose(() => _disposed = true);
+    unawaited(Future<void>(_load));
     return const {};
   }
 
   Future<void> _load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (_disposed) {
+        return;
+      }
       final raw = prefs.getString(_prefsKey);
       if (raw == null || raw.isEmpty) {
         return;
@@ -31,7 +38,9 @@ class HangulMasteryController extends Notifier<Map<String, int>> {
           restored[entry.key] = pct.clamp(0, 100);
         }
       }
-      state = restored;
+      if (!_disposed) {
+        state = restored;
+      }
     } on MissingPluginException {
       return;
     } on PlatformException {

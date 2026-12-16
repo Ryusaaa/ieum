@@ -26,9 +26,9 @@ def _flame_spec() -> AnimatedGlbSpec:
     tip.add_box(3, 8, 2, 2, 2, 2, BrandColors.GOLD)
 
     parts = (
-        GlbPart("root", None, (8.0, 0.0, 6.0), parent=None),
-        GlbPart("flame_base", base, (8.0, 0.0, 6.0), parent="root"),
-        GlbPart("flame_tip", tip, (8.0, 16.0, 6.0), parent="root"),
+        GlbPart("rig_root", None, (8.0, 0.0, 6.0), parent=None),
+        GlbPart("flame_base", base, (8.0, 0.0, 6.0), parent="rig_root"),
+        GlbPart("flame_tip", tip, (8.0, 16.0, 6.0), parent="rig_root"),
     )
     tx, ty, tz = part_local_translation(parts, "flame_tip")
     clip = GlbClip(
@@ -54,10 +54,10 @@ def _mic_spec() -> AnimatedGlbSpec:
     right_bar.add_box(7, 5, 3, 1, 3, 2, BrandColors.GOLD)
 
     parts = (
-        GlbPart("root", None, (8.0, 0.0, 8.0), parent=None),
-        GlbPart("mic_body", body, (8.0, 0.0, 8.0), parent="root"),
-        GlbPart("bars_left", left_bar, (1.0, 13.0, 8.0), parent="root"),
-        GlbPart("bars_right", right_bar, (15.0, 13.0, 8.0), parent="root"),
+        GlbPart("rig_root", None, (8.0, 0.0, 8.0), parent=None),
+        GlbPart("mic_body", body, (8.0, 0.0, 8.0), parent="rig_root"),
+        GlbPart("bars_left", left_bar, (1.0, 13.0, 8.0), parent="rig_root"),
+        GlbPart("bars_right", right_bar, (15.0, 13.0, 8.0), parent="rig_root"),
     )
     clip = GlbClip(
         "pulse",
@@ -79,10 +79,10 @@ def _speaker_spec() -> AnimatedGlbSpec:
     w_far.add_box(7, 1, 3, 1, 6, 2, BrandColors.TERRACOTTA)
 
     parts = (
-        GlbPart("root", None, (8.0, 0.0, 8.0), parent=None),
-        GlbPart("speaker_body", body, (8.0, 0.0, 8.0), parent="root"),
-        GlbPart("wave_near", w_near, (11.0, 8.0, 8.0), parent="root"),
-        GlbPart("wave_far", w_far, (15.0, 8.0, 8.0), parent="root"),
+        GlbPart("rig_root", None, (8.0, 0.0, 8.0), parent=None),
+        GlbPart("speaker_body", body, (8.0, 0.0, 8.0), parent="rig_root"),
+        GlbPart("wave_near", w_near, (11.0, 8.0, 8.0), parent="rig_root"),
+        GlbPart("wave_far", w_far, (15.0, 8.0, 8.0), parent="rig_root"),
     )
     nx, ny, nz = part_local_translation(parts, "wave_near")
     fx, fy, fz = part_local_translation(parts, "wave_far")
@@ -108,10 +108,10 @@ def _chest_spec() -> AnimatedGlbSpec:
     gem.add_box(3, 2, 2, 2, 2, 2, BrandColors.GOLD)
 
     parts = (
-        GlbPart("root", None, (8.0, 0.0, 6.0), parent=None),
-        GlbPart("chest_base", base, (8.0, 0.0, 6.0), parent="root"),
-        GlbPart("chest_lid", lid, (8.0, 8.0, 0.0), parent="root"),
-        GlbPart("chest_gem", gem, (8.0, 6.0, 6.0), parent="root"),
+        GlbPart("rig_root", None, (8.0, 0.0, 6.0), parent=None),
+        GlbPart("chest_base", base, (8.0, 0.0, 6.0), parent="rig_root"),
+        GlbPart("chest_lid", lid, (8.0, 8.0, 0.0), parent="rig_root"),
+        GlbPart("chest_gem", gem, (8.0, 6.0, 6.0), parent="rig_root"),
     )
     gx, gy, gz = part_local_translation(parts, "chest_gem")
     q0 = axis_angle_quat(1.0, 0.0, 0.0, 0.0)
@@ -139,10 +139,10 @@ def _trophy_spec() -> AnimatedGlbSpec:
     spark.add_box(3, 9, 3, 2, 2, 2, BrandColors.CREAM_LIGHT)
 
     parts = (
-        GlbPart("root", None, (8.0, 0.0, 8.0), parent=None),
-        GlbPart("trophy_base", base, (8.0, 0.0, 8.0), parent="root"),
-        GlbPart("trophy_cup", cup, (8.0, 4.0, 8.0), parent="root"),
-        GlbPart("trophy_spark", spark, (8.0, 20.0, 8.0), parent="root"),
+        GlbPart("rig_root", None, (8.0, 0.0, 8.0), parent=None),
+        GlbPart("trophy_base", base, (8.0, 0.0, 8.0), parent="rig_root"),
+        GlbPart("trophy_cup", cup, (8.0, 4.0, 8.0), parent="rig_root"),
+        GlbPart("trophy_spark", spark, (8.0, 20.0, 8.0), parent="rig_root"),
     )
     cx, cy, cz = part_local_translation(parts, "trophy_cup")
     sx, sy, sz = part_local_translation(parts, "trophy_spark")
@@ -167,9 +167,9 @@ def _path_node_spec() -> AnimatedGlbSpec:
     crown.add_box(3, 4, 3, 2, 2, 2, BrandColors.GOLD)
 
     parts = (
-        GlbPart("root", None, (8.0, 0.0, 8.0), parent=None),
-        GlbPart("node_podium", podium, (8.0, 0.0, 8.0), parent="root"),
-        GlbPart("node_crown", crown, (8.0, 10.0, 8.0), parent="root"),
+        GlbPart("rig_root", None, (8.0, 0.0, 8.0), parent=None),
+        GlbPart("node_podium", podium, (8.0, 0.0, 8.0), parent="rig_root"),
+        GlbPart("node_crown", crown, (8.0, 10.0, 8.0), parent="rig_root"),
     )
     kx, ky, kz = part_local_translation(parts, "node_crown")
     q0 = axis_angle_quat(0.0, 1.0, 0.0, 0.0)
@@ -195,11 +195,11 @@ def _chat_bubble_spec() -> AnimatedGlbSpec:
     dot3.add_box(5, 4, 6, 1, 1, 1, BrandColors.GOLD_DARK)
 
     parts = (
-        GlbPart("root", None, (8.0, 0.0, 8.0), parent=None),
-        GlbPart("bubble_body", bubble, (8.0, 0.0, 8.0), parent="root"),
-        GlbPart("dot_1", dot1, (3.0, 9.0, 13.0), parent="root"),
-        GlbPart("dot_2", dot2, (7.0, 9.0, 13.0), parent="root"),
-        GlbPart("dot_3", dot3, (11.0, 9.0, 13.0), parent="root"),
+        GlbPart("rig_root", None, (8.0, 0.0, 8.0), parent=None),
+        GlbPart("bubble_body", bubble, (8.0, 0.0, 8.0), parent="rig_root"),
+        GlbPart("dot_1", dot1, (3.0, 9.0, 13.0), parent="rig_root"),
+        GlbPart("dot_2", dot2, (7.0, 9.0, 13.0), parent="rig_root"),
+        GlbPart("dot_3", dot3, (11.0, 9.0, 13.0), parent="rig_root"),
     )
     d1 = part_local_translation(parts, "dot_1")
     d2 = part_local_translation(parts, "dot_2")
@@ -226,9 +226,9 @@ def _topik_listening_spec() -> AnimatedGlbSpec:
     cups.add_box(7, 2, 2, 1, 3, 4, BrandColors.TERRACOTTA)
 
     parts = (
-        GlbPart("root", None, (8.0, 0.0, 8.0), parent=None),
-        GlbPart("listening_stand", stand, (8.0, 0.0, 8.0), parent="root"),
-        GlbPart("listening_cups", cups, (8.0, 7.0, 8.0), parent="root"),
+        GlbPart("rig_root", None, (8.0, 0.0, 8.0), parent=None),
+        GlbPart("listening_stand", stand, (8.0, 0.0, 8.0), parent="rig_root"),
+        GlbPart("listening_cups", cups, (8.0, 7.0, 8.0), parent="rig_root"),
     )
     clip = GlbClip(
         "pulse",
@@ -249,9 +249,9 @@ def _srs_flashcard_spec() -> AnimatedGlbSpec:
     top.add_box(5, 2, 2, 2, 1, 2, BrandColors.TERRACOTTA)
 
     parts = (
-        GlbPart("root", None, (8.0, 0.0, 7.0), parent=None),
-        GlbPart("card_stack", base, (8.0, 0.0, 7.0), parent="root"),
-        GlbPart("card_top", top, (8.0, 2.0, 8.0), parent="root"),
+        GlbPart("rig_root", None, (8.0, 0.0, 7.0), parent=None),
+        GlbPart("card_stack", base, (8.0, 0.0, 7.0), parent="rig_root"),
+        GlbPart("card_top", top, (8.0, 2.0, 8.0), parent="rig_root"),
     )
     cx, cy, cz = part_local_translation(parts, "card_top")
     clip = GlbClip(
@@ -273,9 +273,9 @@ def _topik_target_spec() -> AnimatedGlbSpec:
     crown.add_box(3, 6, 3, 1, 1, 2, BrandColors.GOLD)
 
     parts = (
-        GlbPart("root", None, (8.0, 0.0, 8.0), parent=None),
-        GlbPart("target_base", base, (8.0, 0.0, 8.0), parent="root"),
-        GlbPart("target_crown", crown, (7.0, 12.0, 8.0), parent="root"),
+        GlbPart("rig_root", None, (8.0, 0.0, 8.0), parent=None),
+        GlbPart("target_base", base, (8.0, 0.0, 8.0), parent="rig_root"),
+        GlbPart("target_crown", crown, (7.0, 12.0, 8.0), parent="rig_root"),
     )
     cx, cy, cz = part_local_translation(parts, "target_crown")
     clip = GlbClip(
