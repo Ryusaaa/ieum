@@ -16,8 +16,10 @@ from stage_f_assets.character_scenes import (
     tutor_talk_frames,
 )
 from stage_f_assets.icon_scenes import streak_flame_frames
+from stage_f_assets.world_3d_animated import build_all_animated_glb_specs
 from stage_f_assets.world_3d_scenes import build_all_world_3d_scenes, build_room_floor_tile
 from voxel_engine.camera import CHARACTER_CAMERA, WORLD_CAMERA, project_point
+from voxel_engine.glb_animation import export_animated_glb
 from voxel_engine.glb_export import export_scene_to_glb, validate_glb
 from voxel_engine.palette import BrandColors
 from voxel_engine.rasterizer import render_scene
@@ -137,3 +139,32 @@ def test_character_poses_have_single_connected_body_component() -> None:
                     visited.add(nxt)
                     stack.append(nxt)
         assert visited == cells, f"Disconnected voxels in {scene.name}"
+
+
+def test_animated_glb_models_have_valid_nodes_and_keyframes(tmp_path: Path) -> None:
+    specs = build_all_animated_glb_specs()
+    assert len(specs) == 12
+    clips_by_name = {}
+    for spec in specs:
+        glb_path = tmp_path / f"{spec.name}.glb"
+        tris, clip_names = export_animated_glb(spec, glb_path)
+        assert tris > 0
+        assert len(clip_names) >= 1
+        clips_by_name[spec.name] = clip_names
+
+        doc = validate_glb(glb_path)
+        assert len(doc["nodes"]) == len(spec.parts)
+        accessors = doc["accessors"]
+        for anim in doc["animations"]:
+            assert len(anim["channels"]) > 0
+            for sampler in anim["samplers"]:
+                time_acc = accessors[sampler["input"]]
+                assert time_acc["type"] == "SCALAR"
+                assert "min" in time_acc and "max" in time_acc
+                assert time_acc["min"][0] == 0.0
+                out_acc = accessors[sampler["output"]]
+                assert out_acc["count"] == time_acc["count"]
+                assert out_acc["type"] in ("VEC3", "VEC4")
+
+    assert clips_by_name["voxel_avatar_learner"] == ["idle", "walk", "cheer"]
+    assert clips_by_name["voxel_tutor_ieum"] == ["idle", "walk", "cheer", "talk", "think"]

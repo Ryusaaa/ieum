@@ -21,8 +21,10 @@ from stage_f_assets.icon_scenes import (
     streak_flame_frames,
     trophy_sparkle_frames,
 )
+from stage_f_assets.world_3d_animated import build_all_animated_glb_specs
 from stage_f_assets.world_3d_scenes import build_all_world_3d_scenes
 from voxel_engine.camera import CHARACTER_CAMERA, ICON_CAMERA, WORLD_CAMERA, CameraConfig
+from voxel_engine.glb_animation import export_animated_glb
 from voxel_engine.glb_export import export_scene_to_glb, validate_glb
 from voxel_engine.rasterizer import compute_shared_bounds, render_scene
 from voxel_engine.scene import VoxelScene
@@ -162,13 +164,21 @@ def run_stage_f_pipeline(repo_root: Path) -> Dict[str, object]:
         app_assets_root / "sprites" / "sprite_animation_manifest.json",
     )
 
+    animated_specs = {spec.name: spec for spec in build_all_animated_glb_specs()}
     world_scenes = build_all_world_3d_scenes()
     model_cells: List[Tuple[str, Image.Image]] = []
     model_entries: List[Dict[str, object]] = []
 
     for scene in world_scenes:
         glb_path = models_dir / f"{scene.name}.glb"
-        tris = export_scene_to_glb(scene, glb_path)
+        if scene.name in animated_specs:
+            spec = animated_specs[scene.name]
+            tris, clip_names = export_animated_glb(spec, glb_path)
+            node_count = len(spec.parts)
+        else:
+            tris = export_scene_to_glb(scene, glb_path)
+            clip_names = []
+            node_count = 1
         validate_glb(glb_path)
 
         app_glb = app_assets_root / "models_3d" / f"{scene.name}.glb"
@@ -176,12 +186,15 @@ def run_stage_f_pipeline(repo_root: Path) -> Dict[str, object]:
         shutil.copy2(glb_path, app_glb)
 
         preview_img = render_scene(scene, WORLD_CAMERA, canvas_size=256)
-        model_cells.append((f"{scene.name} ({tris}t)", preview_img))
+        label_suffix = f"{tris}t, {len(clip_names)}a" if clip_names else f"{tris}t"
+        model_cells.append((f"{scene.name} ({label_suffix})", preview_img))
         model_entries.append(
             {
                 "id": f"model3d.{scene.name}",
                 "path": f"assets/models_3d/{scene.name}.glb",
                 "triangles": tris,
+                "nodes": node_count,
+                "animations": clip_names,
                 "size_bytes": glb_path.stat().st_size,
             }
         )

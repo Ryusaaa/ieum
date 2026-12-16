@@ -103,8 +103,8 @@ Status dokumen: In Progress. Hanya aset yang benar-benar ada di repositori yang 
 | `src.characters.avatar` | Sistem avatar & tutor Tahap C | `source_assets/characters/` (`avatar/palette.py`, `avatar/base.py`, `avatar/parts.py`, `avatar/expressions.py`, `avatar/assembly.py`, `avatar/presets.py`, `render.py`) | Menggunakan `voxel_engine` yang sama | In Progress |
 | `src.characters.cli` | CLI render Tahap C | `source_assets/render_stage_c_avatars.py` | Render sprite & contact sheet Tahap C | In Progress |
 | `src.tests` | Unit test logika murni | `source_assets/tests/` (`test_stage_f_engine.py`) | Diuji dengan `pytest` | In Progress |
-| `src.stage_f.engine` | Mesin render & ekspor glTF `.glb` Stage F | `source_assets/voxel_engine/` (`palette.py`, `scene.py`, `camera.py`, `rasterizer.py`, `glb_export.py`, `sprite_sheet.py`) | Renderer sprite sheet & exporter `.glb` `flutter_scene` | In Progress |
-| `src.stage_f.assets` | Definisi animasi & dunia 3D Stage F | `source_assets/stage_f_assets/` (`avatar_rig.py`, `character_scenes.py`, `icon_scenes.py`, `world_3d_scenes.py`, `pipeline.py`) | 12 sprite animasi + 10 model `.glb` | In Progress |
+| `src.stage_f.engine` | Mesin render & ekspor glTF `.glb` Stage F | `source_assets/voxel_engine/` (`palette.py`, `scene.py`, `camera.py`, `rasterizer.py`, `glb_export.py`, `glb_animation.py`, `sprite_sheet.py`) | Renderer sprite sheet & exporter `.glb` multi-node + animasi glTF 2.0 | In Progress |
+| `src.stage_f.assets` | Definisi animasi & dunia 3D Stage F | `source_assets/stage_f_assets/` (`avatar_rig.py`, `character_scenes.py`, `icon_scenes.py`, `world_3d_scenes.py`, `world_3d_animated.py`, `pipeline.py`) | 12 sprite animasi + 18 model `.glb` | In Progress |
 | `src.stage_f.cli` | CLI render aset Stage F | `source_assets/render_stage_f_assets.py` | Render sprite sheet, ekspor `.glb`, salin ke `app/assets/` | In Progress |
 
 ## Aset animasi sprite & ikon interaktif (Tahap F)
@@ -128,20 +128,28 @@ Status dokumen: In Progress. Hanya aset yang benar-benar ada di repositori yang 
 
 ## Aset 3D Voxel World (`flutter_scene` `.glb` — Tahap F)
 
-| ID | Nama aset | Segitiga | Ukuran file | File path | Status | Digunakan di |
+| ID | Nama aset | Segitiga / Animasi | Ukuran file | File path | Status | Digunakan di |
 |---|---|---|---|---|---|---|
-| `model3d.voxel_room_floor_tile` | Lantai ruang belajar voxel | 34 | 4.2 KB | `assets/models_3d/voxel_room_floor_tile.glb` | In Progress | Ruang Voxel 3D |
-| `model3d.voxel_avatar_learner` | Model 3D Avatar pembelajar (rig 16-voxel Stage C2) | 206 | 20.1 KB | `assets/models_3d/voxel_avatar_learner.glb` | In Progress | Ruang Voxel 3D |
-| `model3d.voxel_tutor_ieum` | Model 3D Tutor Ieum (rig 16-voxel Stage C2) | 212 | 20.6 KB | `assets/models_3d/voxel_tutor_ieum.glb` | In Progress | Ruang Voxel 3D |
-| `model3d.voxel_study_desk` | Meja belajar krem hangat & lampu | 94 | 9.7 KB | `assets/models_3d/voxel_study_desk.glb` | In Progress | Ruang Voxel 3D |
-| `model3d.voxel_vocab_book` | Buku kosakata 3D | 68 | 7.3 KB | `assets/models_3d/voxel_vocab_book.glb` | In Progress | Ruang Voxel 3D |
-| `model3d.voxel_srs_flashcard` | Kartu SRS 3D | 64 | 7.0 KB | `assets/models_3d/voxel_srs_flashcard.glb` | In Progress | Ruang Voxel 3D |
-| `model3d.voxel_progress_trophy` | Piala progres 3D | 92 | 9.6 KB | `assets/models_3d/voxel_progress_trophy.glb` | In Progress | Ruang Voxel 3D |
-| `model3d.voxel_hangul_tile_block` | Tile Hangul `ㄱ` 3D | 44 | 5.1 KB | `assets/models_3d/voxel_hangul_tile_block.glb` | In Progress | Ruang Voxel 3D |
-| `model3d.voxel_topik_target` | Target TOPIK 3D | 74 | 7.9 KB | `assets/models_3d/voxel_topik_target.glb` | In Progress | Ruang Voxel 3D |
-| `model3d.voxel_reward_chest` | Peti hadiah 3D | 54 | 6.1 KB | `assets/models_3d/voxel_reward_chest.glb` | In Progress | Ruang Voxel 3D |
-| `model3d.manifest_json` | Daftar model `.glb` & jumlah segitiga | JSON | — | `assets/models_3d/models_3d_manifest.json` | In Progress | Runtime `flutter_scene` |
-| `model3d.contact_sheet` | Contact sheet 10 model voxel 3D | PNG | — | `assets/models_3d/voxel_3d_assets_contact_sheet.png` | In Progress | Review Tahap F |
+| `model3d.voxel_room_floor_tile` | Lantai ruang belajar voxel | 34 / — | 4.2 KB | `assets/models_3d/voxel_room_floor_tile.glb` | In Progress | Ruang Voxel 3D |
+| `model3d.voxel_avatar_learner` | Model 3D Avatar pembelajar (7 node, rig Stage C2) | 244 / `idle`, `walk`, `cheer` | 32.2 KB | `assets/models_3d/voxel_avatar_learner.glb` | In Progress | Ruang Voxel 3D |
+| `model3d.voxel_tutor_ieum` | Model 3D Tutor Ieum (7 node, rig Stage C2) | 268 / `idle`, `walk`, `cheer`, `talk`, `think` | 36.3 KB | `assets/models_3d/voxel_tutor_ieum.glb` | In Progress | AI Tutor, Ruang Voxel 3D |
+| `model3d.voxel_study_desk` | Meja belajar krem hangat & lampu | 94 / — | 9.7 KB | `assets/models_3d/voxel_study_desk.glb` | In Progress | Ruang Voxel 3D |
+| `model3d.voxel_vocab_book` | Buku kosakata 3D | 68 / — | 7.3 KB | `assets/models_3d/voxel_vocab_book.glb` | In Progress | Ruang Voxel 3D |
+| `model3d.voxel_srs_flashcard` | Kartu SRS 3D (3 node) | 66 / `hover` | 8.4 KB | `assets/models_3d/voxel_srs_flashcard.glb` | In Progress | Ruang Voxel 3D, Flashcard |
+| `model3d.voxel_progress_trophy` | Piala progres 3D (4 node) | 100 / `celebrate` | 13.1 KB | `assets/models_3d/voxel_progress_trophy.glb` | In Progress | Pencapaian, Ruang Voxel 3D |
+| `model3d.voxel_hangul_tile_block` | Tile Hangul `ㄱ` 3D | 44 / — | 5.1 KB | `assets/models_3d/voxel_hangul_tile_block.glb` | In Progress | Ruang Voxel 3D |
+| `model3d.voxel_topik_target` | Target TOPIK 3D (3 node) | 70 / `pulse` | 8.8 KB | `assets/models_3d/voxel_topik_target.glb` | In Progress | Simulasi TOPIK, Ruang Voxel 3D |
+| `model3d.voxel_reward_chest` | Peti hadiah 3D berengsel (4 node) | 80 / `open` | 10.9 KB | `assets/models_3d/voxel_reward_chest.glb` | In Progress | Hadiah, Ruang Voxel 3D |
+| `model3d.voxel_streak_flame` | Ikon 3D api streak (3 node) | 98 / `pulse` | 11.7 KB | `assets/models_3d/voxel_streak_flame.glb` | In Progress | Dashboard, Ruang Voxel 3D |
+| `model3d.voxel_mic_voice` | Ikon 3D mikrofon suara (4 node) | 76 / `pulse` | 10.5 KB | `assets/models_3d/voxel_mic_voice.glb` | In Progress | Latihan Bicara, Tutor |
+| `model3d.voxel_speaker_sound` | Ikon 3D speaker TTS (4 node) | 52 / `pulse` | 8.3 KB | `assets/models_3d/voxel_speaker_sound.glb` | In Progress | Listening, TTS |
+| `model3d.voxel_learning_path_node` | Node jalur belajar 3D (3 node) | 56 / `hover` | 7.9 KB | `assets/models_3d/voxel_learning_path_node.glb` | In Progress | Roadmap 3D |
+| `model3d.voxel_tutor_chat_bubble` | Balon chat Tutor 3D (5 node) | 64 / `typing` | 10.6 KB | `assets/models_3d/voxel_tutor_chat_bubble.glb` | In Progress | AI Tutor |
+| `model3d.voxel_topik_listening` | Ikon TOPIK Listening 3D (3 node) | 68 / `pulse` | 8.6 KB | `assets/models_3d/voxel_topik_listening.glb` | In Progress | Simulasi TOPIK |
+| `model3d.voxel_topik_reading` | Ikon TOPIK Reading 3D | 70 / — | 7.5 KB | `assets/models_3d/voxel_topik_reading.glb` | In Progress | Simulasi TOPIK |
+| `model3d.voxel_topik_writing` | Ikon TOPIK Writing 3D | 52 / — | 5.9 KB | `assets/models_3d/voxel_topik_writing.glb` | In Progress | Simulasi TOPIK |
+| `model3d.manifest_json` | Daftar 18 model `.glb`, node, dan klip animasi | — | — | `assets/models_3d/models_3d_manifest.json` | In Progress | Runtime `flutter_scene` |
+| `model3d.contact_sheet` | Contact sheet 18 model voxel 3D | — | — | `assets/models_3d/voxel_3d_assets_contact_sheet.png` | In Progress | Review Tahap F |
 
 ## Belum dibuat (jangan dianggap ada)
 

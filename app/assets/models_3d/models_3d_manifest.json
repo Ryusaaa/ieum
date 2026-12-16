@@ -6,61 +6,175 @@
       "id": "model3d.voxel_room_floor_tile",
       "path": "assets/models_3d/voxel_room_floor_tile.glb",
       "triangles": 34,
+      "nodes": 1,
+      "animations": [],
       "size_bytes": 4216
     },
     {
       "id": "model3d.voxel_avatar_learner",
       "path": "assets/models_3d/voxel_avatar_learner.glb",
-      "triangles": 206,
-      "size_bytes": 20056
+      "triangles": 244,
+      "nodes": 7,
+      "animations": [
+        "idle",
+        "walk",
+        "cheer"
+      ],
+      "size_bytes": 32248
     },
     {
       "id": "model3d.voxel_tutor_ieum",
       "path": "assets/models_3d/voxel_tutor_ieum.glb",
-      "triangles": 212,
-      "size_bytes": 20600
+      "triangles": 268,
+      "nodes": 7,
+      "animations": [
+        "idle",
+        "walk",
+        "cheer",
+        "talk",
+        "think"
+      ],
+      "size_bytes": 36308
     },
     {
       "id": "model3d.voxel_study_desk",
       "path": "assets/models_3d/voxel_study_desk.glb",
       "triangles": 94,
+      "nodes": 1,
+      "animations": [],
       "size_bytes": 9740
     },
     {
       "id": "model3d.voxel_vocab_book",
       "path": "assets/models_3d/voxel_vocab_book.glb",
       "triangles": 68,
+      "nodes": 1,
+      "animations": [],
       "size_bytes": 7348
     },
     {
       "id": "model3d.voxel_srs_flashcard",
       "path": "assets/models_3d/voxel_srs_flashcard.glb",
-      "triangles": 64,
-      "size_bytes": 6984
+      "triangles": 66,
+      "nodes": 3,
+      "animations": [
+        "hover"
+      ],
+      "size_bytes": 8412
     },
     {
       "id": "model3d.voxel_progress_trophy",
       "path": "assets/models_3d/voxel_progress_trophy.glb",
-      "triangles": 92,
-      "size_bytes": 9564
+      "triangles": 100,
+      "nodes": 4,
+      "animations": [
+        "celebrate"
+      ],
+      "size_bytes": 13096
     },
     {
       "id": "model3d.voxel_hangul_tile_block",
       "path": "assets/models_3d/voxel_hangul_tile_block.glb",
       "triangles": 44,
+      "nodes": 1,
+      "animations": [],
       "size_bytes": 5144
     },
     {
       "id": "model3d.voxel_topik_target",
       "path": "assets/models_3d/voxel_topik_target.glb",
-      "triangles": 74,
-      "size_bytes": 7908
+      "triangles": 70,
+      "nodes": 3,
+      "animations": [
+        "pulse"
+      ],
+      "size_bytes": 8796
     },
     {
       "id": "model3d.voxel_reward_chest",
       "path": "assets/models_3d/voxel_reward_chest.glb",
-      "triangles": 54,
-      "size_bytes": 6064
+      "triangles": 80,
+      "nodes": 4,
+      "animations": [
+        "open"
+      ],
+      "size_bytes": 10876
+    },
+    {
+      "id": "model3d.voxel_streak_flame",
+      "path": "assets/models_3d/voxel_streak_flame.glb",
+      "triangles": 98,
+      "nodes": 3,
+      "animations": [
+        "pulse"
+      ],
+      "size_bytes": 11748
+    },
+    {
+      "id": "model3d.voxel_mic_voice",
+      "path": "assets/models_3d/voxel_mic_voice.glb",
+      "triangles": 76,
+      "nodes": 4,
+      "animations": [
+        "pulse"
+      ],
+      "size_bytes": 10484
+    },
+    {
+      "id": "model3d.voxel_speaker_sound",
+      "path": "assets/models_3d/voxel_speaker_sound.glb",
+      "triangles": 52,
+      "nodes": 4,
+      "animations": [
+        "pulse"
+      ],
+      "size_bytes": 8272
+    },
+    {
+      "id": "model3d.voxel_learning_path_node",
+      "path": "assets/models_3d/voxel_learning_path_node.glb",
+      "triangles": 56,
+      "nodes": 3,
+      "animations": [
+        "hover"
+      ],
+      "size_bytes": 7904
+    },
+    {
+      "id": "model3d.voxel_tutor_chat_bubble",
+      "path": "assets/models_3d/voxel_tutor_chat_bubble.glb",
+      "triangles": 64,
+      "nodes": 5,
+      "animations": [
+        "typing"
+      ],
+      "size_bytes": 10604
+    },
+    {
+      "id": "model3d.voxel_topik_listening",
+      "path": "assets/models_3d/voxel_topik_listening.glb",
+      "triangles": 68,
+      "nodes": 3,
+      "animations": [
+        "pulse"
+      ],
+      "size_bytes": 8604
+    },
+    {
+      "id": "model3d.voxel_topik_reading",
+      "path": "assets/models_3d/voxel_topik_reading.glb",
+      "triangles": 70,
+      "nodes": 1,
+      "animations": [],
+      "size_bytes": 7532
+    },
+    {
+      "id": "model3d.voxel_topik_writing",
+      "path": "assets/models_3d/voxel_topik_writing.glb",
+      "triangles": 52,
+      "nodes": 1,
+      "animations": [],
+      "size_bytes": 5876
     }
   ]
 }

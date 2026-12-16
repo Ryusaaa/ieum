@@ -933,7 +933,7 @@
       "width": 0,
       "height": 0,
       "transparent": false,
-      "size_bytes": 20056,
+      "size_bytes": 32248,
       "status": "In Progress"
     },
     {
@@ -944,7 +944,7 @@
       "width": 0,
       "height": 0,
       "transparent": false,
-      "size_bytes": 20600,
+      "size_bytes": 36308,
       "status": "In Progress"
     },
     {
@@ -977,7 +977,7 @@
       "width": 0,
       "height": 0,
       "transparent": false,
-      "size_bytes": 6984,
+      "size_bytes": 8412,
       "status": "In Progress"
     },
     {
@@ -988,7 +988,7 @@
       "width": 0,
       "height": 0,
       "transparent": false,
-      "size_bytes": 9564,
+      "size_bytes": 13096,
       "status": "In Progress"
     },
     {
@@ -1010,7 +1010,7 @@
       "width": 0,
       "height": 0,
       "transparent": false,
-      "size_bytes": 7908,
+      "size_bytes": 8796,
       "status": "In Progress"
     },
     {
@@ -1021,7 +1021,95 @@
       "width": 0,
       "height": 0,
       "transparent": false,
-      "size_bytes": 6064,
+      "size_bytes": 10876,
+      "status": "In Progress"
+    },
+    {
+      "id": "model3d.voxel_streak_flame",
+      "category": "models_3d",
+      "path": "assets/models_3d/voxel_streak_flame.glb",
+      "format": "glb",
+      "width": 0,
+      "height": 0,
+      "transparent": false,
+      "size_bytes": 11748,
+      "status": "In Progress"
+    },
+    {
+      "id": "model3d.voxel_mic_voice",
+      "category": "models_3d",
+      "path": "assets/models_3d/voxel_mic_voice.glb",
+      "format": "glb",
+      "width": 0,
+      "height": 0,
+      "transparent": false,
+      "size_bytes": 10484,
+      "status": "In Progress"
+    },
+    {
+      "id": "model3d.voxel_speaker_sound",
+      "category": "models_3d",
+      "path": "assets/models_3d/voxel_speaker_sound.glb",
+      "format": "glb",
+      "width": 0,
+      "height": 0,
+      "transparent": false,
+      "size_bytes": 8272,
+      "status": "In Progress"
+    },
+    {
+      "id": "model3d.voxel_learning_path_node",
+      "category": "models_3d",
+      "path": "assets/models_3d/voxel_learning_path_node.glb",
+      "format": "glb",
+      "width": 0,
+      "height": 0,
+      "transparent": false,
+      "size_bytes": 7904,
+      "status": "In Progress"
+    },
+    {
+      "id": "model3d.voxel_tutor_chat_bubble",
+      "category": "models_3d",
+      "path": "assets/models_3d/voxel_tutor_chat_bubble.glb",
+      "format": "glb",
+      "width": 0,
+      "height": 0,
+      "transparent": false,
+      "size_bytes": 10604,
+      "status": "In Progress"
+    },
+    {
+      "id": "model3d.voxel_topik_listening",
+      "category": "models_3d",
+      "path": "assets/models_3d/voxel_topik_listening.glb",
+      "format": "glb",
+      "width": 0,
+      "height": 0,
+      "transparent": false,
+      "size_bytes": 8604,
+      "status": "In Progress"
+    },
+    {
+      "id": "model3d.voxel_topik_reading",
+      "category": "models_3d",
+      "path": "assets/models_3d/voxel_topik_reading.glb",
+      "format": "glb",
+      "width": 0,
+      "height": 0,
+      "transparent": false,
+      "size_bytes": 7532,
+      "status": "In Progress"
+    },
+    {
+      "id": "model3d.voxel_topik_writing",
+      "category": "models_3d",
+      "path": "assets/models_3d/voxel_topik_writing.glb",
+      "format": "glb",
+      "width": 0,
+      "height": 0,
+      "transparent": false,
+      "size_bytes": 5876,
       "status": "In Progress"
     }
   ]
