@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_scene/scene.dart';
 import 'package:ieum_app/assets/asset_catalog.dart';
@@ -9,6 +10,7 @@ import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/core/widgets/animated_voxel_icon.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
+import 'package:ieum_app/core/widgets/voxel_orbit_camera.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_avatar.dart';
 import 'package:ieum_app/features/avatar/voxel_tutor.dart';
@@ -21,7 +23,7 @@ class Voxel3DStage extends StatefulWidget {
     super.key,
     required this.profile,
     required this.tiles,
-    this.height = 228,
+    this.height = 244,
   });
 
   final UserProfile profile;
@@ -35,18 +37,24 @@ class Voxel3DStage extends StatefulWidget {
 class _Voxel3DStageState extends State<Voxel3DStage> {
   static const List<String> _avatarClips = ['idle', 'walk', 'cheer'];
   static const List<String> _tutorClips = ['idle', 'talk', 'cheer', 'think'];
-  static const double _cameraDistance = 5.1;
-  static const double _initialAzimuth = math.pi + 0.34;
-  static const double _initialElevation = 2.15;
   static const double _environmentIntensity = 1.35;
   static const double _exposure = 1.05;
   static const double _maxFps = 60.0;
 
+  late final VoxelOrbitCamera _camera = VoxelOrbitCamera(
+    initialAzimuth: math.pi + 0.34,
+    initialElevation: 2.15,
+    initialDistance: 5.1,
+    target: vm.Vector3(0, 0.72, 0),
+    minDistance: 2.3,
+    maxDistance: 8.8,
+    minElevation: 1.0,
+    maxElevation: 4.8,
+  );
+
   bool _gpuReady = false;
   bool _gpuFailed = false;
   bool _playing = true;
-  double _azimuth = _initialAzimuth;
-  double _elevation = _initialElevation;
   String _avatarClip = 'walk';
   String _tutorClip = 'talk';
 
@@ -68,17 +76,6 @@ class _Voxel3DStageState extends State<Voxel3DStage> {
         setState(() => _gpuFailed = true);
       }
     }
-  }
-
-  PerspectiveCamera _buildCamera() {
-    return PerspectiveCamera(
-      position: vm.Vector3(
-        _cameraDistance * math.sin(_azimuth),
-        _elevation,
-        _cameraDistance * math.cos(_azimuth),
-      ),
-      target: vm.Vector3(0, 0.72, 0),
-    );
   }
 
   IeumCharacterState _mapAvatarClip(String clip) {
@@ -117,6 +114,18 @@ class _Voxel3DStageState extends State<Voxel3DStage> {
             child: _gpuReady && !_gpuFailed
                 ? _buildInteractiveSceneView(fallbackAnimate)
                 : _buildFallbackStage(fallbackAnimate),
+          ),
+          Positioned(
+            top: IeumSpace.s,
+            right: IeumSpace.s,
+            child: VoxelCameraControls(
+              keyPrefix: 'room_3d',
+              canZoomIn: _camera.canZoomIn,
+              canZoomOut: _camera.canZoomOut,
+              onZoomIn: () => setState(_camera.zoomIn),
+              onZoomOut: () => setState(_camera.zoomOut),
+              onReset: () => setState(_camera.reset),
+            ),
           ),
           Positioned(
             left: IeumSpace.s,
@@ -165,22 +174,39 @@ class _Voxel3DStageState extends State<Voxel3DStage> {
       ),
     ];
 
-    return GestureDetector(
-      onPanUpdate: (details) {
-        setState(() {
-          _azimuth = _azimuth + details.delta.dx * 0.012;
-          _elevation = (_elevation + details.delta.dy * 0.015).clamp(1.1, 4.4);
-        });
+    return Listener(
+      onPointerSignal: (signal) {
+        if (signal is PointerScrollEvent) {
+          setState(() => _camera.applyWheelZoom(signal.scrollDelta.dy));
+        }
       },
-      child: SceneView.declarative(
-        camera: _buildCamera(),
-        autoTick: _playing,
-        maxFrameRate: _maxFps,
-        environmentIntensity: _environmentIntensity,
-        exposure: _exposure,
-        loadingBuilder: (_, __) => _buildFallbackStage(fallbackAnimate),
-        errorBuilder: (_, __, ___) => _buildFallbackStage(fallbackAnimate),
-        children: nodes,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onDoubleTap: () {
+          IeumFeedback.play(FeedbackType.tap);
+          setState(_camera.reset);
+        },
+        onScaleStart: (details) =>
+            _camera.beginGesture(details.localFocalPoint),
+        onScaleUpdate: (details) {
+          setState(() {
+            _camera.updateGesture(
+              focalPoint: details.localFocalPoint,
+              scale: details.scale,
+              pointerCount: details.pointerCount,
+            );
+          });
+        },
+        child: SceneView.declarative(
+          camera: _camera.toPerspectiveCamera(),
+          autoTick: _playing,
+          maxFrameRate: _maxFps,
+          environmentIntensity: _environmentIntensity,
+          exposure: _exposure,
+          loadingBuilder: (_, __) => _buildFallbackStage(fallbackAnimate),
+          errorBuilder: (_, __, ___) => _buildFallbackStage(fallbackAnimate),
+          children: nodes,
+        ),
       ),
     );
   }
@@ -207,7 +233,7 @@ class _Voxel3DStageState extends State<Voxel3DStage> {
       padding: const EdgeInsets.fromLTRB(
         IeumSpace.m,
         IeumSpace.m,
-        IeumSpace.m,
+        46,
         54,
       ),
       decoration: const BoxDecoration(
@@ -222,7 +248,7 @@ class _Voxel3DStageState extends State<Voxel3DStage> {
         children: [
           VoxelAvatar(
             config: widget.profile.avatarConfig,
-            size: 108,
+            size: 102,
             useAnimatedSprite: true,
             state: _mapAvatarClip(_avatarClip),
           ),
@@ -233,19 +259,19 @@ class _Voxel3DStageState extends State<Voxel3DStage> {
                 spacing: IeumSpace.s,
                 children: [
                   for (final id in widget.tiles.values.take(3))
-                    AnimatedVoxelIcon(assetId: id, size: 38, playing: animate),
+                    AnimatedVoxelIcon(assetId: id, size: 36, playing: animate),
                 ],
               ),
               const SizedBox(height: IeumSpace.s),
               AnimatedVoxelIcon(
                 assetId: 'world.reward_chest',
-                size: 46,
+                size: 44,
                 playing: animate,
               ),
             ],
           ),
           VoxelTutor(
-            size: 108,
+            size: 102,
             state: _mapTutorClip(_tutorClip),
           ),
         ],

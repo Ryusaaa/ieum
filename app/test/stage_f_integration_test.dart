@@ -9,6 +9,7 @@ import 'package:ieum_app/assets/asset_catalog.dart';
 import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/widgets/animated_voxel_icon.dart';
 import 'package:ieum_app/core/widgets/sprite_sheet_player.dart';
+import 'package:ieum_app/core/widgets/voxel_orbit_camera.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_avatar.dart';
 import 'package:ieum_app/features/avatar/voxel_tutor.dart';
@@ -22,6 +23,7 @@ import 'package:ieum_app/main.dart';
 import 'package:ieum_app/models/profile_models.dart';
 import 'package:ieum_app/screens/hangul_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vector_math/vector_math.dart' as vm;
 
 Map<String, dynamic> _readGlbJson(String relativePath) {
   final bytes = File(relativePath).readAsBytesSync();
@@ -202,9 +204,18 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
 
     expect(find.byKey(const ValueKey('room_3d_play_toggle')), findsOneWidget);
+    expect(find.byKey(const ValueKey('room_3d_zoom_in')), findsOneWidget);
+    expect(find.byKey(const ValueKey('room_3d_zoom_out')), findsOneWidget);
+    expect(find.byKey(const ValueKey('room_3d_camera_reset')), findsOneWidget);
     expect(find.text('Avatar: walk'), findsOneWidget);
     expect(find.text('Tutor: talk'), findsOneWidget);
 
+    await tester.tap(find.byKey(const ValueKey('room_3d_zoom_in')));
+    await tester.pump(const Duration(milliseconds: 40));
+    await tester.tap(find.byKey(const ValueKey('room_3d_zoom_out')));
+    await tester.pump(const Duration(milliseconds: 40));
+    await tester.tap(find.byKey(const ValueKey('room_3d_camera_reset')));
+    await tester.pump(const Duration(milliseconds: 40));
     await tester.tap(find.byKey(const ValueKey('room_3d_play_toggle')));
     await tester.pump(const Duration(milliseconds: 50));
     await tester.tap(find.text('Avatar: cheer'));
@@ -224,6 +235,12 @@ void main() {
 
     expect(
         find.byKey(const ValueKey('dashboard_voxel_3d_card')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('dashboard_3d_zoom_in')));
+    await tester.pump(const Duration(milliseconds: 40));
+    await tester.tap(find.byKey(const ValueKey('dashboard_3d_zoom_out')));
+    await tester.pump(const Duration(milliseconds: 40));
+    await tester.tap(find.byKey(const ValueKey('dashboard_3d_camera_reset')));
+    await tester.pump(const Duration(milliseconds: 40));
     await tester.tap(find.byKey(const ValueKey('dashboard_3d_preset_cheer')));
     await tester.pump(const Duration(milliseconds: 80));
     await tester.tap(find.byKey(const ValueKey('dashboard_3d_play_toggle')));
@@ -297,5 +314,50 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     }
+  });
+
+  test('VoxelOrbitCamera handles horizontal orbit, pinch zoom, and clamping',
+      () {
+    final cam = VoxelOrbitCamera(
+      initialAzimuth: 3.4,
+      initialElevation: 1.8,
+      initialDistance: 4.0,
+      target: vm.Vector3(0, 0.7, 0),
+      minDistance: 2.0,
+      maxDistance: 7.0,
+      minElevation: 1.0,
+      maxElevation: 4.0,
+    );
+
+    cam.beginGesture(const Offset(100, 100));
+    cam.updateGesture(
+      focalPoint: const Offset(150, 110),
+      scale: 1.0,
+      pointerCount: 1,
+    );
+    expect(cam.azimuth, greaterThan(3.4));
+    expect(cam.elevation, greaterThan(1.8));
+    expect(cam.distance, 4.0);
+
+    cam.beginGesture(const Offset(100, 100));
+    cam.updateGesture(
+      focalPoint: const Offset(100, 100),
+      scale: 2.0,
+      pointerCount: 2,
+    );
+    expect(cam.distance, closeTo(2.0, 0.001));
+
+    cam.zoomOut();
+    expect(cam.distance, greaterThan(2.0));
+    cam.zoomIn();
+    expect(cam.distance, closeTo(2.0, 0.05));
+
+    cam.applyWheelZoom(500);
+    expect(cam.distance, greaterThan(2.0));
+
+    cam.reset();
+    expect(cam.azimuth, 3.4);
+    expect(cam.elevation, 1.8);
+    expect(cam.distance, 4.0);
   });
 }
