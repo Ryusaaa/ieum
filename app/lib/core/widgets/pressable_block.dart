@@ -12,12 +12,12 @@ class PressableBlock extends StatefulWidget {
     super.key,
     required this.child,
     this.onTap,
-    this.backgroundColor = IeumColors.paper,
-    this.borderColor = IeumColors.sand,
-    this.shadowColor = IeumColors.blockShadow,
+    this.backgroundColor,
+    this.borderColor,
+    this.shadowColor,
     this.borderRadius = IeumRadius.m,
-    this.shadowDepth = 4,
-    this.borderWidth = 1.5,
+    this.shadowDepth = IeumElevation.none,
+    this.borderWidth = IeumElevation.subtle,
     this.padding = EdgeInsets.zero,
     this.feedbackType = FeedbackType.tap,
     this.semanticLabel,
@@ -26,9 +26,9 @@ class PressableBlock extends StatefulWidget {
 
   final Widget child;
   final VoidCallback? onTap;
-  final Color backgroundColor;
-  final Color borderColor;
-  final Color shadowColor;
+  final Color? backgroundColor;
+  final Color? borderColor;
+  final Color? shadowColor;
   final double borderRadius;
   final double shadowDepth;
   final double borderWidth;
@@ -97,10 +97,14 @@ class _PressableBlockState extends State<PressableBlock>
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.ieumTokens;
+    final resolvedBg = widget.backgroundColor ?? tokens.surface;
+    final resolvedBorder = widget.borderColor ?? tokens.border;
+    final resolvedShadow = widget.shadowColor ?? IeumColors.blockShadow;
     final enabled = widget.onTap != null;
     final motion = MotionScope.of(context);
     return Semantics(
-      button: true,
+      button: enabled,
       enabled: enabled,
       label: widget.semanticLabel,
       child: GestureDetector(
@@ -113,11 +117,17 @@ class _PressableBlockState extends State<PressableBlock>
           animation: _controller,
           builder: (context, child) {
             final t = _controller.value.clamp(0.0, 1.2);
-            final scale = motion.reduceMotion ? 1.0 : lerpDouble(1, 0.97, t)!;
-            final shiftY = motion.reduceMotion
+            final scale = motion.reduceMotion ? 1.0 : lerpDouble(1, 0.98, t)!;
+            final shiftY = motion.reduceMotion || widget.shadowDepth <= 0
                 ? 0.0
                 : lerpDouble(0, widget.shadowDepth * 0.75, t)!;
-            final depth = lerpDouble(widget.shadowDepth, 1, t)!.clamp(0.0, 8.0);
+            final depth = widget.shadowDepth <= 0
+                ? 0.0
+                : lerpDouble(widget.shadowDepth, 0.5, t)!.clamp(0.0, 8.0);
+            final shadows = IeumShadows.blockLip(
+              color: resolvedShadow,
+              depth: depth,
+            );
             return Transform.translate(
               offset: Offset(0, shiftY),
               child: Transform.scale(
@@ -126,21 +136,13 @@ class _PressableBlockState extends State<PressableBlock>
                   opacity: motion.reduceMotion && t > 0.5 ? 0.85 : 1,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: widget.backgroundColor,
+                      color: resolvedBg,
                       borderRadius: BorderRadius.circular(widget.borderRadius),
                       border: Border.all(
-                        color: widget.borderColor,
+                        color: resolvedBorder,
                         width: widget.borderWidth,
                       ),
-                      boxShadow: widget.shadowDepth <= 0
-                          ? null
-                          : [
-                              BoxShadow(
-                                color: widget.shadowColor,
-                                offset: Offset(0, depth),
-                                blurRadius: 0,
-                              ),
-                            ],
+                      boxShadow: shadows.isEmpty ? null : shadows,
                     ),
                     child: ClipRRect(
                       clipBehavior: widget.clipBehavior,

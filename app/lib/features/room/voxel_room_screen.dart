@@ -17,6 +17,7 @@ class VoxelRoomScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final tokens = context.ieumTokens;
     final profile = ref.watch(profileProvider);
     final room = ref.watch(voxelRoomProvider);
     final roomCtrl = ref.read(voxelRoomProvider.notifier);
@@ -46,16 +47,19 @@ class VoxelRoomScreen extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.all(IeumSpace.m),
             decoration: BoxDecoration(
-              color: IeumColors.gold.withValues(alpha: 0.22),
+              color: tokens.surface,
               borderRadius: BorderRadius.circular(IeumRadius.m),
-              border: Border.all(color: IeumColors.goldDark, width: 1.5),
+              border: Border.all(
+                color: tokens.border,
+                width: tokens.cardBorderWidth,
+              ),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
+                Icon(
                   Icons.view_in_ar_rounded,
-                  color: IeumColors.indigoDeep,
+                  color: tokens.textPrimary,
                   size: 28,
                 ),
                 const SizedBox(width: IeumSpace.s),
@@ -66,16 +70,16 @@ class VoxelRoomScreen extends ConsumerWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: IeumSpace.s,
-                          vertical: 2,
+                          vertical: IeumSpace.xxs,
                         ),
                         decoration: BoxDecoration(
-                          color: IeumColors.indigoDeep,
+                          color: tokens.bannerBackground,
                           borderRadius: BorderRadius.circular(IeumRadius.pill),
                         ),
                         child: Text(
                           l10n.voxelRoomDevBadge,
                           style: textTheme.labelSmall?.copyWith(
-                            color: IeumColors.gold,
+                            color: tokens.onBannerAccent,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -84,15 +88,15 @@ class VoxelRoomScreen extends ConsumerWidget {
                       Text(
                         l10n.voxelRoomDevTitle,
                         style: textTheme.titleSmall?.copyWith(
-                          color: IeumColors.indigoDeep,
+                          color: tokens.textPrimary,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: IeumSpace.xxs),
                       Text(
                         l10n.voxelRoomDevBody,
                         style: textTheme.bodySmall?.copyWith(
-                          color: IeumColors.indigoDeep,
+                          color: tokens.textSecondary,
                         ),
                       ),
                     ],
@@ -122,8 +126,8 @@ class VoxelRoomScreen extends ConsumerWidget {
                 key: ValueKey('room_tile_$idx'),
                 onTap: () => roomCtrl.tapTile(idx),
                 feedbackType: FeedbackType.blockPlace,
-                backgroundColor: IeumColors.paper,
-                borderColor: IeumColors.sand,
+                backgroundColor: tokens.surface,
+                borderColor: tokens.border,
                 borderRadius: IeumRadius.s,
                 padding: const EdgeInsets.all(IeumSpace.xs),
                 child: assetId == null
@@ -145,9 +149,11 @@ class VoxelRoomScreen extends ConsumerWidget {
                   child: PressableBlock(
                     onTap: () => roomCtrl.selectBrush(null),
                     backgroundColor: room.selectedAssetId == null
-                        ? IeumColors.terracotta
-                        : IeumColors.paper,
-                    borderColor: IeumColors.sand,
+                        ? tokens.primaryAction
+                        : tokens.surface,
+                    borderColor: room.selectedAssetId == null
+                        ? tokens.primaryActionBorder
+                        : tokens.border,
                     borderRadius: IeumRadius.s,
                     padding: const EdgeInsets.symmetric(
                       horizontal: IeumSpace.m,
@@ -158,8 +164,8 @@ class VoxelRoomScreen extends ConsumerWidget {
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         color: room.selectedAssetId == null
-                            ? IeumColors.paper
-                            : IeumColors.indigoDeep,
+                            ? tokens.onPrimaryAction
+                            : tokens.textPrimary,
                       ),
                     ),
                   ),
@@ -170,9 +176,11 @@ class VoxelRoomScreen extends ConsumerWidget {
                     child: PressableBlock(
                       onTap: () => roomCtrl.selectBrush(assetId),
                       backgroundColor: room.selectedAssetId == assetId
-                          ? IeumColors.gold
-                          : IeumColors.paper,
-                      borderColor: IeumColors.sand,
+                          ? tokens.badgeAccent
+                          : tokens.surface,
+                      borderColor: room.selectedAssetId == assetId
+                          ? tokens.badgeAccentBorder
+                          : tokens.border,
                       borderRadius: IeumRadius.s,
                       padding: const EdgeInsets.all(IeumSpace.s),
                       child: AnimatedVoxelIcon(

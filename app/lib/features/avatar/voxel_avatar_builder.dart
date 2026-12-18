@@ -34,6 +34,7 @@ class _VoxelAvatarBuilderState extends State<VoxelAvatarBuilder> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.ieumTokens;
     final items = AvatarLayerCatalog.itemsFor(_category);
     final selectedId = _selectedIdFor(_category);
 
@@ -51,11 +52,12 @@ class _VoxelAvatarBuilderState extends State<VoxelAvatarBuilder> {
                   onTap: () => setState(() => _category = cat),
                   feedbackType: FeedbackType.tab,
                   backgroundColor:
-                      active ? IeumColors.indigoDeep : IeumColors.cream,
+                      active ? tokens.secondaryAction : tokens.surface,
                   borderColor:
-                      active ? IeumColors.indigoRight : IeumColors.sand,
+                      active ? tokens.secondaryActionBorder : tokens.border,
                   borderRadius: IeumRadius.pill,
-                  shadowDepth: active ? 2 : 0,
+                  shadowDepth:
+                      active ? IeumElevation.subtle : IeumElevation.none,
                   padding: const EdgeInsets.symmetric(
                     horizontal: IeumSpace.m,
                     vertical: IeumSpace.s,
@@ -66,7 +68,9 @@ class _VoxelAvatarBuilderState extends State<VoxelAvatarBuilder> {
                       fontFamily: IeumTypography.uiFontFamily,
                       fontSize: IeumTypography.captionSize,
                       fontWeight: FontWeight.w700,
-                      color: active ? IeumColors.cream : IeumColors.indigoDeep,
+                      color: active
+                          ? tokens.onSecondaryAction
+                          : tokens.textPrimary,
                     ),
                   ),
                 ),
@@ -93,10 +97,9 @@ class _VoxelAvatarBuilderState extends State<VoxelAvatarBuilder> {
             return PressableBlock(
               onTap: () => _selectItem(_category, item.id),
               feedbackType: FeedbackType.avatarPop,
-              backgroundColor:
-                  active ? IeumColors.indigoTint : IeumColors.paper,
-              borderColor: active ? IeumColors.indigoDeep : IeumColors.sand,
-              borderWidth: active ? 2 : 1.5,
+              backgroundColor: tokens.surface,
+              borderColor: active ? tokens.primaryAction : tokens.border,
+              borderWidth: active ? IeumSpace.xxs : tokens.cardBorderWidth,
               padding: const EdgeInsets.all(IeumSpace.s),
               semanticLabel: label,
               child: Column(
@@ -104,9 +107,9 @@ class _VoxelAvatarBuilderState extends State<VoxelAvatarBuilder> {
                 children: [
                   Expanded(
                     child: item.assetId == null
-                        ? const Icon(
+                        ? Icon(
                             Icons.block,
-                            color: IeumColors.indigoLeft,
+                            color: tokens.textSecondary,
                           )
                         : Image.asset(
                             AssetCatalog.resolve(item.assetId!),
@@ -118,11 +121,11 @@ class _VoxelAvatarBuilderState extends State<VoxelAvatarBuilder> {
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: IeumTypography.uiFontFamily,
                       fontSize: IeumTypography.captionSize,
                       fontWeight: FontWeight.w600,
-                      color: IeumColors.indigoDeep,
+                      color: tokens.textPrimary,
                     ),
                   ),
                 ],

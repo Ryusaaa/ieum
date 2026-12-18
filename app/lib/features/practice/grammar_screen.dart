@@ -38,6 +38,7 @@ class _GrammarStudioScreenState extends ConsumerState<GrammarStudioScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.ieumTokens;
     final profile = ref.watch(profileProvider);
     final l10n = IeumL10n.of(profile.preferredLanguage);
     final textTheme = Theme.of(context).textTheme;
@@ -71,7 +72,8 @@ class _GrammarStudioScreenState extends ConsumerState<GrammarStudioScreen> {
                     children: [
                       Image.asset(
                         AssetCatalog.resolve(
-                            'world.learning_objects.vocab_book'),
+                          'world.learning_objects.vocab_book',
+                        ),
                         width: 40,
                         height: 40,
                       ),
@@ -80,7 +82,7 @@ class _GrammarStudioScreenState extends ConsumerState<GrammarStudioScreen> {
                         child: Text(
                           unit.pattern,
                           style: textTheme.titleMedium?.copyWith(
-                            color: IeumColors.indigoDeep,
+                            color: tokens.textPrimary,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -89,10 +91,10 @@ class _GrammarStudioScreenState extends ConsumerState<GrammarStudioScreen> {
                         onTap: () => ref
                             .read(voiceOverProvider)
                             .speakKorean(unit.exampleKo),
-                        backgroundColor: IeumColors.indigoDeep,
-                        borderColor: IeumColors.indigoRight,
+                        backgroundColor: tokens.secondaryAction,
+                        borderColor: tokens.secondaryActionBorder,
                         borderRadius: IeumRadius.s,
-                        shadowDepth: 2,
+                        shadowDepth: IeumElevation.subtle,
                         padding: const EdgeInsets.all(IeumSpace.s),
                         semanticLabel: l10n.playVoiceOver,
                         child: Image.asset(
@@ -113,9 +115,9 @@ class _GrammarStudioScreenState extends ConsumerState<GrammarStudioScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(IeumSpace.s),
                     decoration: BoxDecoration(
-                      color: IeumColors.cream,
+                      color: tokens.surfaceMuted,
                       borderRadius: BorderRadius.circular(IeumRadius.s),
-                      border: Border.all(color: IeumColors.sand),
+                      border: Border.all(color: tokens.border),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -143,6 +145,7 @@ class _GrammarStudioScreenState extends ConsumerState<GrammarStudioScreen> {
                   const SizedBox(height: IeumSpace.xs),
                   Wrap(
                     spacing: IeumSpace.s,
+                    runSpacing: IeumSpace.xs,
                     children: List.generate(unit.options.length, (idx) {
                       final chosen = _selectedOptions[unit.id] == idx;
                       final right = chosen && idx == unit.correctIndex;
@@ -150,27 +153,48 @@ class _GrammarStudioScreenState extends ConsumerState<GrammarStudioScreen> {
                       return PressableBlock(
                         onTap: () => _selectAnswer(unit, idx),
                         backgroundColor: right
-                            ? IeumColors.sage.withValues(alpha: 0.4)
+                            ? tokens.successFill.withValues(alpha: 0.32)
                             : wrong
-                                ? IeumColors.terracotta.withValues(alpha: 0.25)
-                                : IeumColors.paper,
+                                ? tokens.dangerFill.withValues(alpha: 0.16)
+                                : tokens.surfaceMuted,
                         borderColor: right
-                            ? IeumColors.sageDark
+                            ? tokens.successBorder
                             : wrong
-                                ? IeumColors.terracotta
-                                : IeumColors.sand,
+                                ? tokens.dangerFill
+                                : tokens.border,
                         borderRadius: IeumRadius.s,
-                        shadowDepth: chosen ? 2 : 1,
+                        shadowDepth:
+                            chosen ? IeumElevation.subtle : IeumElevation.none,
                         padding: const EdgeInsets.symmetric(
                           horizontal: IeumSpace.m,
-                          vertical: IeumSpace.xs + 2,
+                          vertical: IeumSpace.xsPlus,
                         ),
-                        child: Text(
-                          unit.options[idx],
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: IeumColors.indigoDeep,
-                          ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (right) ...[
+                              Icon(
+                                Icons.check_circle_outline_rounded,
+                                size: 16,
+                                color: tokens.successText,
+                              ),
+                              const SizedBox(width: IeumSpace.xs),
+                            ] else if (wrong) ...[
+                              Icon(
+                                Icons.cancel_outlined,
+                                size: 16,
+                                color: tokens.dangerText,
+                              ),
+                              const SizedBox(width: IeumSpace.xs),
+                            ],
+                            Text(
+                              unit.options[idx],
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: tokens.textPrimary,
+                              ),
+                            ),
+                          ],
                         ),
                       );
                     }),

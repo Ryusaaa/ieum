@@ -1,7 +1,8 @@
-import sys
+﻿import sys
 from pathlib import Path
 
 import numpy as np
+from PIL import Image
 
 SOURCE_ROOT = Path(__file__).resolve().parents[1]
 if str(SOURCE_ROOT) not in sys.path:
@@ -17,12 +18,18 @@ from stage_f_assets.character_scenes import (
 )
 from stage_f_assets.icon_scenes import streak_flame_frames
 from stage_f_assets.stage_backdrop_2d import render_voxel_stage_background
+from stage_f_assets.static_palette_remapper import (
+    expanded_anchor_arrays,
+    remap_colors,
+    remap_image,
+)
+from sync_design_tokens import DART_OUTPUT_PATH, load_design_tokens, render_dart_tokens
 from stage_f_assets.world_3d_animated import build_all_animated_glb_specs
 from stage_f_assets.world_3d_scenes import build_all_world_3d_scenes, build_room_floor_tile
 from voxel_engine.camera import CHARACTER_CAMERA, WORLD_CAMERA, project_point
 from voxel_engine.glb_animation import export_animated_glb
 from voxel_engine.glb_export import export_scene_to_glb, validate_glb
-from voxel_engine.palette import BrandColors
+from voxel_engine.palette import BrandColors, parse_hex_rgb
 from voxel_engine.rasterizer import render_scene
 from voxel_engine.scene import VoxelScene
 from voxel_engine.sprite_sheet import compose_sprite_sheet
@@ -179,3 +186,37 @@ def test_voxel_stage_background_exports_png_and_webp(tmp_path: Path) -> None:
     png_b, webp_b = render_voxel_stage_background(png_out, webp_out)
     assert png_b > 1000
     assert webp_b > 500
+
+
+def test_brand_colors_follow_design_tokens_json() -> None:
+    tokens = load_design_tokens()
+    materials = tokens["voxel_materials"]
+    assert BrandColors.CREAM == parse_hex_rgb(materials["cream"])
+    assert BrandColors.INDIGO_DEEP == parse_hex_rgb(materials["indigo_deep"])
+    assert BrandColors.TERRACOTTA == parse_hex_rgb(materials["terracotta"])
+    assert BrandColors.GOLD == parse_hex_rgb(materials["gold"])
+    assert BrandColors.SAGE_DARK == parse_hex_rgb(materials["sage_dark"])
+    assert BrandColors.INK == parse_hex_rgb(tokens["colors"]["ink"])
+    assert BrandColors.NIGHT == parse_hex_rgb(tokens["colors"]["night"])
+
+
+def test_generated_dart_tokens_match_design_tokens_json() -> None:
+    expected = render_dart_tokens(load_design_tokens())
+    actual = DART_OUTPUT_PATH.read_text(encoding="utf-8").replace("\r\n", "\n")
+    assert actual == expected
+
+
+def test_static_remapper_moves_legacy_anchor_onto_muted_token() -> None:
+    legacy, muted = expanded_anchor_arrays()
+    remapped = remap_colors(legacy, legacy, muted)
+    assert np.abs(remapped.astype(int) - np.rint(muted).astype(int)).max() <= 1
+
+
+def test_static_remapper_preserves_alpha_channel() -> None:
+    legacy, muted = expanded_anchor_arrays()
+    pixels = np.zeros((4, 4, 4), dtype=np.uint8)
+    pixels[:2, :, :3] = (233, 196, 106)
+    pixels[:, :, 3] = np.arange(16, dtype=np.uint8).reshape(4, 4) * 16
+    remapped = np.array(remap_image(Image.fromarray(pixels, mode="RGBA"), legacy, muted))
+    assert np.array_equal(remapped[:, :, 3], pixels[:, :, 3])
+    assert tuple(remapped[0, 0, :3]) == BrandColors.GOLD

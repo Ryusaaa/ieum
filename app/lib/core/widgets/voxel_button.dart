@@ -34,7 +34,8 @@ class VoxelButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = _resolveColors(variant, onTap != null && !isLoading);
+    final tokens = context.ieumTokens;
+    final colors = _resolveColors(tokens, variant, onTap != null && !isLoading);
     final content = Row(
       mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
@@ -44,7 +45,7 @@ class VoxelButton extends StatelessWidget {
             width: IeumSpace.m,
             height: IeumSpace.m,
             child: CircularProgressIndicator(
-              strokeWidth: 2.2,
+              strokeWidth: IeumSpace.xxs,
               valueColor: AlwaysStoppedAnimation<Color>(colors.foreground),
             ),
           ),
@@ -73,6 +74,7 @@ class VoxelButton extends StatelessWidget {
       backgroundColor: colors.background,
       borderColor: colors.border,
       shadowColor: colors.shadow,
+      shadowDepth: colors.depth,
       borderRadius: IeumRadius.m,
       padding: padding,
       feedbackType: feedbackType,
@@ -81,37 +83,46 @@ class VoxelButton extends StatelessWidget {
     );
   }
 
-  _ButtonPalette _resolveColors(VoxelButtonVariant variant, bool enabled) {
+  _ButtonPalette _resolveColors(
+    IeumThemeTokens tokens,
+    VoxelButtonVariant variant,
+    bool enabled,
+  ) {
     final palette = switch (variant) {
-      VoxelButtonVariant.primary => const _ButtonPalette(
-          background: IeumColors.gold,
-          foreground: IeumColors.indigoDeep,
-          border: IeumColors.goldDark,
-          shadow: IeumColors.goldDark,
+      VoxelButtonVariant.primary => _ButtonPalette(
+          background: tokens.primaryAction,
+          foreground: tokens.onPrimaryAction,
+          border: tokens.primaryActionBorder,
+          shadow: tokens.primaryActionBorder,
+          depth: tokens.raisedDepth,
         ),
-      VoxelButtonVariant.secondary => const _ButtonPalette(
-          background: IeumColors.indigoDeep,
-          foreground: IeumColors.cream,
-          border: IeumColors.indigoRight,
-          shadow: IeumColors.indigoRight,
+      VoxelButtonVariant.secondary => _ButtonPalette(
+          background: tokens.secondaryAction,
+          foreground: tokens.onSecondaryAction,
+          border: tokens.secondaryActionBorder,
+          shadow: tokens.secondaryActionBorder,
+          depth: tokens.raisedDepth,
         ),
-      VoxelButtonVariant.danger => const _ButtonPalette(
-          background: IeumColors.terracotta,
-          foreground: IeumColors.paper,
-          border: IeumColors.terracottaDark,
-          shadow: IeumColors.terracottaDark,
+      VoxelButtonVariant.danger => _ButtonPalette(
+          background: tokens.dangerFill,
+          foreground: tokens.onDangerFill,
+          border: tokens.dangerBorder,
+          shadow: tokens.dangerBorder,
+          depth: tokens.raisedDepth,
         ),
-      VoxelButtonVariant.success => const _ButtonPalette(
-          background: IeumColors.sage,
-          foreground: IeumColors.indigoDeep,
-          border: IeumColors.sageDark,
-          shadow: IeumColors.sageDark,
+      VoxelButtonVariant.success => _ButtonPalette(
+          background: tokens.successFill,
+          foreground: tokens.onSuccessFill,
+          border: tokens.successBorder,
+          shadow: tokens.successBorder,
+          depth: tokens.raisedDepth,
         ),
-      VoxelButtonVariant.surface => const _ButtonPalette(
-          background: IeumColors.paper,
-          foreground: IeumColors.indigoDeep,
-          border: IeumColors.sand,
+      VoxelButtonVariant.surface => _ButtonPalette(
+          background: tokens.surface,
+          foreground: tokens.textPrimary,
+          border: tokens.border,
           shadow: IeumColors.blockShadow,
+          depth: IeumElevation.subtle,
         ),
     };
     if (enabled) {
@@ -122,6 +133,7 @@ class VoxelButton extends StatelessWidget {
       foreground: palette.foreground.withValues(alpha: 0.65),
       border: palette.border.withValues(alpha: 0.45),
       shadow: palette.shadow.withValues(alpha: 0.3),
+      depth: IeumElevation.none,
     );
   }
 }
@@ -132,10 +144,12 @@ class _ButtonPalette {
     required this.foreground,
     required this.border,
     required this.shadow,
+    required this.depth,
   });
 
   final Color background;
   final Color foreground;
   final Color border;
   final Color shadow;
+  final double depth;
 }

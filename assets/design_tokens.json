@@ -1,19 +1,86 @@
 {
+  "version": 2,
   "status": "Proposed",
-  "note": "Nilai belum final; kontras WCAG belum diuji. Arah palet (krem hangat + indigo) Approved di Checkpoint A.",
   "colors": {
-    "cream": "#F2DDB4",
-    "sand": "#D8B47E",
-    "indigo_top": "#4C5EA8",
-    "indigo_left": "#33438A",
-    "indigo_right": "#222F66",
-    "indigo_deep": "#26346E",
-    "gold": "#F7D46E",
-    "terracotta": "#E4694A",
-    "sage": "#9CC08F"
+    "paper": "#E6DCC6",
+    "surface": "#EFE8D6",
+    "sand": "#C8B38C",
+    "ink": "#2B3552",
+    "ink_soft": "#4D5775",
+    "ochre": "#C7A25A",
+    "clay": "#8F4A33",
+    "moss": "#94A890",
+    "night": "#1F2535",
+    "night_surface": "#2A3248",
+    "ink_deep": "#222A42",
+    "ink_muted": "#3A4668",
+    "ochre_dark": "#9A793B",
+    "clay_dark": "#6E3725",
+    "moss_dark": "#3D523B",
+    "night_border": "#3B4561"
+  },
+  "voxel_materials": {
+    "cream": "#E6DCC6",
+    "cream_light": "#EFE8D6",
+    "sand": "#C8B38C",
+    "indigo_deep": "#2B3552",
+    "indigo_left": "#3A4668",
+    "indigo_right": "#222A42",
+    "indigo_top": "#4D5775",
+    "gold": "#C7A25A",
+    "gold_dark": "#9A793B",
+    "terracotta": "#8F4A33",
+    "terracotta_dark": "#6E3725",
+    "sage": "#94A890",
+    "sage_dark": "#3D523B",
+    "skin_warm": "#DFB995",
+    "blush_coral": "#BC7B67",
+    "hair_navy": "#22293D",
+    "wood_warm": "#966F4D",
+    "wood_dark": "#664930",
+    "shoe_dark": "#242B3D",
+    "eye_ink": "#1B2030"
+  },
+  "radius": {
+    "xs": 4.0,
+    "s": 10.0,
+    "m": 16.0,
+    "l": 20.0,
+    "pill": 999.0
+  },
+  "space": {
+    "xxs": 2.0,
+    "xs": 4.0,
+    "xs_plus": 6.0,
+    "s": 8.0,
+    "s_plus": 10.0,
+    "m_minus": 12.0,
+    "m": 16.0,
+    "l": 24.0,
+    "xl": 32.0,
+    "xxl": 44.0,
+    "stage_inset": 54.0
   },
   "typography": {
-    "ui": "Noto Sans KR",
-    "display": "Do Hyeon"
+    "ui_font": "Noto Sans KR",
+    "display_font": "Do Hyeon",
+    "micro": 10.0,
+    "label": 11.0,
+    "caption": 12.0,
+    "body": 15.0,
+    "heading": 18.0,
+    "title": 24.0,
+    "flashcard": 34.0,
+    "display_hero": 40.0,
+    "hangul_glyph": 116.0
+  },
+  "elevation": {
+    "none": 0.0,
+    "subtle": 1.0,
+    "raised": 2.5
+  },
+  "motion_ms": {
+    "fast": 150,
+    "normal": 220
   }
 }

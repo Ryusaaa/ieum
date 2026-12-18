@@ -29,6 +29,8 @@ class TopikPracticeScreen extends ConsumerStatefulWidget {
 }
 
 class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
+  static const int _levelCount = 6;
+
   bool _focusMode = true;
   int? _pendingLevel;
   Timer? _timer;
@@ -51,6 +53,7 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.ieumTokens;
     final profile = ref.watch(profileProvider);
     final topikState = ref.watch(topikSessionProvider);
     final topikCtrl = ref.read(topikSessionProvider.notifier);
@@ -100,9 +103,10 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
             ),
             const SizedBox(height: IeumSpace.s),
             if (topikState.isRefreshing)
-              _buildRefreshingCard(l10n, textTheme)
+              _buildRefreshingCard(tokens, l10n, textTheme)
             else if (!topikState.examStarted)
               _buildSetupView(
+                tokens: tokens,
                 chosenTarget: chosenTarget,
                 topikState: topikState,
                 topikCtrl: topikCtrl,
@@ -111,6 +115,7 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
               )
             else
               _buildExamPageView(
+                tokens: tokens,
                 questions: questions,
                 preferredLanguage: profile.preferredLanguage,
                 topikState: topikState,
@@ -126,6 +131,7 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
   }
 
   Widget _buildSetupView({
+    required IeumThemeTokens tokens,
     required int chosenTarget,
     required TopikSessionState topikState,
     required TopikSessionController topikCtrl,
@@ -155,6 +161,7 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _buildTargetLevelApplyCard(
+          tokens: tokens,
           chosenTarget: chosenTarget,
           isRefreshing: topikState.isRefreshing,
           l10n: l10n,
@@ -191,13 +198,15 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
                               onTap: () => topikCtrl.selectSection(choice.$1),
                               feedbackType: FeedbackType.tab,
                               backgroundColor: active
-                                  ? IeumColors.indigoDeep
-                                  : IeumColors.cream,
+                                  ? tokens.secondaryAction
+                                  : tokens.surfaceMuted,
                               borderColor: active
-                                  ? IeumColors.indigoRight
-                                  : IeumColors.sand,
+                                  ? tokens.secondaryActionBorder
+                                  : tokens.border,
                               borderRadius: IeumRadius.s,
-                              shadowDepth: active ? 2 : 1,
+                              shadowDepth: active
+                                  ? IeumElevation.subtle
+                                  : IeumElevation.none,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: IeumSpace.s,
                                 vertical: IeumSpace.s,
@@ -219,8 +228,8 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
                                         fontSize: IeumTypography.captionSize,
                                         fontWeight: FontWeight.w700,
                                         color: active
-                                            ? IeumColors.cream
-                                            : IeumColors.indigoDeep,
+                                            ? tokens.onSecondaryAction
+                                            : tokens.textPrimary,
                                       ),
                                     ),
                                   ),
@@ -255,6 +264,7 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
   }
 
   Widget _buildExamPageView({
+    required IeumThemeTokens tokens,
     required List<TopikQuestion> questions,
     required PreferredLanguage preferredLanguage,
     required TopikSessionState topikState,
@@ -280,7 +290,7 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
                 l10n.topikQuestionCounter(idx + 1, questions.length),
                 style: textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: IeumColors.indigoDeep,
+                  color: tokens.textPrimary,
                 ),
               ),
             ),
@@ -293,10 +303,11 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
         BlockProgress(
           value: (idx + 1) / questions.length,
           totalBlocks: questions.length.clamp(2, 12),
-          height: 10,
+          height: IeumSpace.sPlus,
         ),
         const SizedBox(height: IeumSpace.m),
         _buildQuestionCard(
+          tokens,
           currentQuestion,
           preferredLanguage,
           topikState,
@@ -360,13 +371,15 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
             return PressableBlock(
               onTap: () => topikCtrl.goToQuestion(i),
               backgroundColor: current
-                  ? IeumColors.indigoDeep
-                  : (answered ? IeumColors.gold : IeumColors.paper),
-              borderColor: current ? IeumColors.indigoRight : IeumColors.sand,
+                  ? tokens.secondaryAction
+                  : (answered ? tokens.badgeAccent : tokens.surface),
+              borderColor: current
+                  ? tokens.secondaryActionBorder
+                  : (answered ? tokens.badgeAccentBorder : tokens.border),
               borderRadius: IeumRadius.s,
-              shadowDepth: current ? 2 : 0,
+              shadowDepth: current ? IeumElevation.subtle : IeumElevation.none,
               padding: const EdgeInsets.symmetric(
-                horizontal: IeumSpace.s + 2,
+                horizontal: IeumSpace.sPlus,
                 vertical: IeumSpace.xs,
               ),
               child: Text(
@@ -374,7 +387,9 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
                 style: TextStyle(
                   fontSize: IeumTypography.captionSize,
                   fontWeight: FontWeight.w700,
-                  color: current ? IeumColors.cream : IeumColors.indigoDeep,
+                  color: current
+                      ? tokens.onSecondaryAction
+                      : (answered ? tokens.onBadgeAccent : tokens.textPrimary),
                 ),
               ),
             );
@@ -385,6 +400,7 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
   }
 
   Widget _buildTargetLevelApplyCard({
+    required IeumThemeTokens tokens,
     required int chosenTarget,
     required bool isRefreshing,
     required IeumL10n l10n,
@@ -399,29 +415,34 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
           Text(l10n.targetTopikTitle, style: textTheme.bodySmall),
           const SizedBox(height: IeumSpace.xs),
           Row(
-            children: List.generate(6, (idx) {
+            children: List.generate(_levelCount, (idx) {
               final level = idx + 1;
               final active = level == chosenTarget;
+              final isLast = idx == _levelCount - 1;
               return Expanded(
                 child: Padding(
-                  padding: EdgeInsets.only(right: idx == 5 ? 0 : IeumSpace.xs),
+                  padding: EdgeInsets.only(right: isLast ? 0 : IeumSpace.xs),
                   child: PressableBlock(
                     onTap: isRefreshing
                         ? null
                         : () => setState(() => _pendingLevel = level),
                     feedbackType: FeedbackType.toggle,
                     backgroundColor:
-                        active ? IeumColors.gold : IeumColors.cream,
-                    borderColor: active ? IeumColors.goldDark : IeumColors.sand,
+                        active ? tokens.secondaryAction : tokens.surfaceMuted,
+                    borderColor:
+                        active ? tokens.secondaryActionBorder : tokens.border,
                     borderRadius: IeumRadius.s,
-                    padding:
-                        const EdgeInsets.symmetric(vertical: IeumSpace.xs + 2),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: IeumSpace.xsPlus,
+                    ),
                     child: Center(
                       child: Text(
                         '$level',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
-                          color: IeumColors.indigoDeep,
+                          color: active
+                              ? tokens.onSecondaryAction
+                              : tokens.textPrimary,
                         ),
                       ),
                     ),
@@ -443,13 +464,20 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
     );
   }
 
-  Widget _buildRefreshingCard(IeumL10n l10n, TextTheme textTheme) {
+  Widget _buildRefreshingCard(
+    IeumThemeTokens tokens,
+    IeumL10n l10n,
+    TextTheme textTheme,
+  ) {
     return Container(
       padding: const EdgeInsets.all(IeumSpace.l),
       decoration: BoxDecoration(
-        color: IeumColors.paper,
+        color: tokens.surface,
         borderRadius: BorderRadius.circular(IeumRadius.m),
-        border: Border.all(color: IeumColors.indigoDeep, width: 1.5),
+        border: Border.all(
+          color: tokens.border,
+          width: tokens.cardBorderWidth,
+        ),
       ),
       child: Column(
         children: [
@@ -510,6 +538,7 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
   }
 
   Widget _buildQuestionCard(
+    IeumThemeTokens tokens,
     TopikQuestion q,
     PreferredLanguage preferredLanguage,
     TopikSessionState topikState,
@@ -538,10 +567,10 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
                 PressableBlock(
                   onTap: () =>
                       ref.read(voiceOverProvider).speakKorean(q.ttsText),
-                  backgroundColor: IeumColors.indigoDeep,
-                  borderColor: IeumColors.indigoRight,
+                  backgroundColor: tokens.secondaryAction,
+                  borderColor: tokens.secondaryActionBorder,
                   borderRadius: IeumRadius.s,
-                  shadowDepth: 2,
+                  shadowDepth: IeumElevation.subtle,
                   padding: const EdgeInsets.all(IeumSpace.s),
                   child: Image.asset(
                     AssetCatalog.resolve('ui.icon.speaker'),
@@ -560,6 +589,45 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
                   topikState.submitted && idx == q.correctIndex;
               final isWrongChoice =
                   topikState.submitted && selected && idx != q.correctIndex;
+              final backgroundColor = isCorrectChoice
+                  ? tokens.successFill.withValues(alpha: 0.32)
+                  : isWrongChoice
+                      ? tokens.dangerFill.withValues(alpha: 0.16)
+                      : (!topikState.submitted && selected)
+                          ? tokens.secondaryAction
+                          : tokens.surfaceMuted;
+              final borderColor = isCorrectChoice
+                  ? tokens.successBorder
+                  : isWrongChoice
+                      ? tokens.dangerFill
+                      : (!topikState.submitted && selected)
+                          ? tokens.secondaryActionBorder
+                          : tokens.border;
+              final textColor = (!topikState.submitted && selected)
+                  ? tokens.onSecondaryAction
+                  : tokens.textPrimary;
+              final statusIcon = isCorrectChoice
+                  ? Icon(
+                      Icons.check_circle_outline_rounded,
+                      size: 20,
+                      color: tokens.successText,
+                    )
+                  : isWrongChoice
+                      ? Icon(
+                          Icons.cancel_outlined,
+                          size: 20,
+                          color: tokens.dangerText,
+                        )
+                      : Icon(
+                          (!topikState.submitted && selected)
+                              ? Icons.radio_button_checked_rounded
+                              : Icons.radio_button_unchecked_rounded,
+                          size: 20,
+                          color: (!topikState.submitted && selected)
+                              ? tokens.onSecondaryAction
+                              : tokens.textSecondary,
+                        );
+
               return Padding(
                 padding: const EdgeInsets.only(bottom: IeumSpace.s),
                 child: PressableBlock(
@@ -568,32 +636,30 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
                       : () => ref
                           .read(topikSessionProvider.notifier)
                           .selectAnswer(q.id, idx),
-                  backgroundColor: isCorrectChoice
-                      ? IeumColors.sage.withValues(alpha: 0.4)
-                      : isWrongChoice
-                          ? IeumColors.terracotta.withValues(alpha: 0.25)
-                          : selected
-                              ? IeumColors.gold
-                              : IeumColors.cream,
-                  borderColor: isCorrectChoice
-                      ? IeumColors.sageDark
-                      : isWrongChoice
-                          ? IeumColors.terracotta
-                          : selected
-                              ? IeumColors.goldDark
-                              : IeumColors.sand,
+                  backgroundColor: backgroundColor,
+                  borderColor: borderColor,
                   borderRadius: IeumRadius.s,
-                  shadowDepth: selected ? 2 : 1,
+                  shadowDepth: (!topikState.submitted && selected)
+                      ? IeumElevation.subtle
+                      : IeumElevation.none,
                   padding: const EdgeInsets.symmetric(
                     horizontal: IeumSpace.m,
-                    vertical: IeumSpace.s + 2,
+                    vertical: IeumSpace.sPlus,
                   ),
-                  child: Text(
-                    '${idx + 1}. ${q.options[idx]}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: IeumColors.indigoDeep,
-                    ),
+                  child: Row(
+                    children: [
+                      statusIcon,
+                      const SizedBox(width: IeumSpace.s),
+                      Expanded(
+                        child: Text(
+                          '${idx + 1}. ${q.options[idx]}',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: textColor,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               );
@@ -601,14 +667,31 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
           ),
           if (topikState.submitted && explanation.isNotEmpty) ...[
             const SizedBox(height: IeumSpace.xs),
-            Text(
-              '${l10n.explanationLabel}: $explanation',
-              style: textTheme.bodySmall?.copyWith(
-                color: chosen == q.correctIndex
-                    ? IeumColors.sageDark
-                    : IeumColors.terracottaDark,
-                fontWeight: FontWeight.w600,
-              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  chosen == q.correctIndex
+                      ? Icons.check_circle_outline_rounded
+                      : Icons.cancel_outlined,
+                  size: 16,
+                  color: chosen == q.correctIndex
+                      ? tokens.successText
+                      : tokens.dangerText,
+                ),
+                const SizedBox(width: IeumSpace.xs),
+                Expanded(
+                  child: Text(
+                    '${l10n.explanationLabel}: $explanation',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: chosen == q.correctIndex
+                          ? tokens.successText
+                          : tokens.dangerText,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ],

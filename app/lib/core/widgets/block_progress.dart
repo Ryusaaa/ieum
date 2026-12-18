@@ -8,21 +8,23 @@ class BlockProgress extends StatelessWidget {
     super.key,
     required this.value,
     this.totalBlocks = 10,
-    this.fillColor = IeumColors.sage,
-    this.emptyColor = IeumColors.cream,
-    this.height = 14,
+    this.fillColor = IeumColors.moss,
+    this.emptyColor,
+    this.height = 12,
     this.semanticLabel,
   });
 
   final double value;
   final int totalBlocks;
   final Color fillColor;
-  final Color emptyColor;
+  final Color? emptyColor;
   final double height;
   final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.ieumTokens;
+    final resolvedEmpty = emptyColor ?? tokens.surfaceMuted;
     final clamped = value.clamp(0.0, 1.0);
     final activeCount = (clamped * totalBlocks).round();
     final motion = MotionScope.of(context);
@@ -43,7 +45,9 @@ class BlockProgress extends StatelessWidget {
                 index: idx,
                 height: height,
                 fillColor: fillColor,
-                emptyColor: emptyColor,
+                emptyColor: resolvedEmpty,
+                filledBorderColor: tokens.textPrimary,
+                emptyBorderColor: tokens.border,
                 reduceMotion: motion.reduceMotion,
               ),
             ),
@@ -61,6 +65,8 @@ class _VoxelBlockSegment extends StatefulWidget {
     required this.height,
     required this.fillColor,
     required this.emptyColor,
+    required this.filledBorderColor,
+    required this.emptyBorderColor,
     required this.reduceMotion,
   });
 
@@ -69,6 +75,8 @@ class _VoxelBlockSegment extends StatefulWidget {
   final double height;
   final Color fillColor;
   final Color emptyColor;
+  final Color filledBorderColor;
+  final Color emptyBorderColor;
   final bool reduceMotion;
 
   @override
@@ -126,20 +134,13 @@ class _VoxelBlockSegmentState extends State<_VoxelBlockSegment>
             height: widget.height,
             decoration: BoxDecoration(
               color: color,
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(IeumRadius.xs),
               border: Border.all(
-                color: widget.filled ? IeumColors.indigoDeep : IeumColors.sand,
-                width: 1,
+                color: widget.filled
+                    ? widget.filledBorderColor
+                    : widget.emptyBorderColor,
+                width: IeumElevation.subtle,
               ),
-              boxShadow: widget.filled
-                  ? const [
-                      BoxShadow(
-                        color: IeumColors.blockShadow,
-                        offset: Offset(0, 2),
-                        blurRadius: 0,
-                      ),
-                    ]
-                  : null,
             ),
           ),
         );

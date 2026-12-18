@@ -121,6 +121,7 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.ieumTokens;
     final profile = ref.watch(profileProvider);
     final mastery = ref.watch(hangulMasteryProvider);
     final l10n = IeumL10n.of(profile.preferredLanguage);
@@ -146,7 +147,7 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
         physics: _isDrawing ? const NeverScrollableScrollPhysics() : null,
         padding: const EdgeInsets.all(IeumSpace.m),
         children: [
-          _buildTracingCard(profile.avatarConfig, l10n, textTheme),
+          _buildTracingCard(tokens, profile.avatarConfig, l10n, textTheme),
           const SizedBox(height: IeumSpace.m),
           VoxelButton(
             label: l10n.hangulReinforceCta,
@@ -161,6 +162,7 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
           ),
           const SizedBox(height: IeumSpace.m),
           _section(
+            tokens,
             l10n.consonants,
             'world.hangul.hangul_tile_consonant',
             HangulKind.consonant,
@@ -169,6 +171,7 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
           ),
           const SizedBox(height: IeumSpace.m),
           _section(
+            tokens,
             l10n.vowels,
             'world.hangul.hangul_tile_vowel',
             HangulKind.vowel,
@@ -177,6 +180,7 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
           ),
           const SizedBox(height: IeumSpace.m),
           _section(
+            tokens,
             l10n.syllables,
             'world.hangul.hangul_tile_syllable',
             HangulKind.syllable,
@@ -189,10 +193,12 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
   }
 
   Widget _buildTracingCard(
+    IeumThemeTokens tokens,
     dynamic avatarConfig,
     IeumL10n l10n,
     TextTheme textTheme,
   ) {
+    final isSuccess = _avatarState == IeumCharacterState.cheer;
     return PressableBlock(
       padding: const EdgeInsets.all(IeumSpace.m),
       child: Column(
@@ -218,7 +224,7 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
                       Text(
                         _selected.sampleWord,
                         style: textTheme.bodySmall?.copyWith(
-                          color: IeumColors.indigoTop,
+                          color: tokens.textSecondary,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -230,9 +236,10 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
                 onTap: () => ref
                     .read(voiceOverProvider)
                     .speakKorean(_selected.glyph, rate: 0.75),
-                backgroundColor: IeumColors.indigoDeep,
-                borderColor: IeumColors.indigoRight,
+                backgroundColor: tokens.secondaryAction,
+                borderColor: tokens.secondaryActionBorder,
                 borderRadius: IeumRadius.s,
+                shadowDepth: IeumElevation.subtle,
                 padding: const EdgeInsets.all(IeumSpace.s),
                 semanticLabel: l10n.playVoiceOver,
                 child: const AnimatedVoxelIcon(
@@ -258,15 +265,20 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
                   width: _boardWidth,
                   height: _boardHeight,
                   decoration: BoxDecoration(
-                    color: IeumColors.cream,
+                    color: tokens.surfaceMuted,
                     borderRadius: BorderRadius.circular(IeumRadius.m),
-                    border: Border.all(color: IeumColors.indigoDeep, width: 2),
+                    border: Border.all(
+                      color: tokens.textPrimary,
+                      width: IeumSpace.xxs,
+                    ),
                   ),
                   child: CustomPaint(
                     painter: _HangulTracePainter(
                       glyph: _selected.glyph,
                       strokes: _strokes,
                       version: _strokeVersion,
+                      guideColor: tokens.border,
+                      strokeColor: tokens.textPrimary,
                     ),
                   ),
                 ),
@@ -275,16 +287,25 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
           ),
           if (_strokeFeedback != null) ...[
             const SizedBox(height: IeumSpace.s),
-            Center(
-              child: Text(
-                _strokeFeedback!,
-                style: textTheme.bodySmall?.copyWith(
-                  color: _avatarState == IeumCharacterState.cheer
-                      ? IeumColors.sageDark
-                      : IeumColors.terracottaDark,
-                  fontWeight: FontWeight.w700,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  isSuccess
+                      ? Icons.check_circle_outline_rounded
+                      : Icons.cancel_outlined,
+                  size: 16,
+                  color: isSuccess ? tokens.successText : tokens.dangerText,
                 ),
-              ),
+                const SizedBox(width: IeumSpace.xs),
+                Text(
+                  _strokeFeedback!,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: isSuccess ? tokens.successText : tokens.dangerText,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
           ],
           const SizedBox(height: IeumSpace.m),
@@ -320,6 +341,7 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
   }
 
   Widget _section(
+    IeumThemeTokens tokens,
     String title,
     String assetId,
     HangulKind kind,
@@ -349,10 +371,11 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
               return PressableBlock(
                 onTap: () => _selectEntry(e),
                 backgroundColor:
-                    active ? IeumColors.indigoDeep : IeumColors.cream,
-                borderColor: active ? IeumColors.indigoRight : IeumColors.sand,
+                    active ? tokens.secondaryAction : tokens.surfaceMuted,
+                borderColor:
+                    active ? tokens.secondaryActionBorder : tokens.border,
                 borderRadius: IeumRadius.s,
-                shadowDepth: active ? 2 : 1,
+                shadowDepth: active ? IeumElevation.subtle : IeumElevation.none,
                 padding: const EdgeInsets.symmetric(
                   horizontal: IeumSpace.m,
                   vertical: IeumSpace.s,
@@ -364,11 +387,12 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
                       '${e.glyph} (${e.romanization})',
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color:
-                            active ? IeumColors.cream : IeumColors.indigoDeep,
+                        color: active
+                            ? tokens.onSecondaryAction
+                            : tokens.textPrimary,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: IeumSpace.xs),
                     SizedBox(
                       width: 56,
                       child: ClipRRect(
@@ -377,24 +401,26 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
                           value: pct / 100,
                           minHeight: 5,
                           backgroundColor:
-                              active ? IeumColors.indigoLeft : IeumColors.sand,
+                              active ? IeumColors.inkMuted : tokens.border,
                           valueColor: AlwaysStoppedAnimation<Color>(
                             pct >= 80
-                                ? IeumColors.sage
+                                ? IeumColors.moss
                                 : (pct >= 40
-                                    ? IeumColors.gold
-                                    : IeumColors.terracotta),
+                                    ? IeumColors.ochre
+                                    : IeumColors.clay),
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: IeumSpace.xxs),
                     Text(
                       '$pct%',
                       style: TextStyle(
-                        fontSize: 10,
+                        fontSize: IeumTypography.microSize,
                         fontWeight: FontWeight.w700,
-                        color: active ? IeumColors.gold : IeumColors.indigoTop,
+                        color: active
+                            ? tokens.onBannerAccent
+                            : tokens.textSecondary,
                       ),
                     ),
                   ],
@@ -413,16 +439,20 @@ class _HangulTracePainter extends CustomPainter {
     required this.glyph,
     required this.strokes,
     required this.version,
+    required this.guideColor,
+    required this.strokeColor,
   });
 
   final String glyph;
   final List<List<Offset>> strokes;
   final int version;
+  final Color guideColor;
+  final Color strokeColor;
 
   @override
   void paint(Canvas canvas, Size size) {
     final guideLinePaint = Paint()
-      ..color = IeumColors.sand.withValues(alpha: 0.55)
+      ..color = guideColor.withValues(alpha: 0.55)
       ..strokeWidth = 1;
     canvas.drawLine(
       Offset(size.width / 2, 0),
@@ -440,8 +470,8 @@ class _HangulTracePainter extends CustomPainter {
         text: glyph,
         style: TextStyle(
           fontFamily: IeumTypography.displayFontFamily,
-          fontSize: 116,
-          color: IeumColors.sand.withValues(alpha: 0.45),
+          fontSize: IeumTypography.hangulGlyphSize,
+          color: guideColor.withValues(alpha: 0.45),
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -455,14 +485,14 @@ class _HangulTracePainter extends CustomPainter {
     );
 
     final strokePaint = Paint()
-      ..color = IeumColors.indigoDeep
+      ..color = strokeColor
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
       ..strokeWidth = 9
       ..style = PaintingStyle.stroke;
 
     final dotPaint = Paint()
-      ..color = IeumColors.indigoDeep
+      ..color = strokeColor
       ..style = PaintingStyle.fill;
 
     for (final stroke in strokes) {

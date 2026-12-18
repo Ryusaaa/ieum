@@ -22,9 +22,11 @@ class IeumBottomNav extends StatefulWidget {
 
 class _IeumBottomNavState extends State<IeumBottomNav>
     with SingleTickerProviderStateMixin {
-  static const Duration _slideDuration = Duration(milliseconds: 240);
+  static const Duration _slideDuration = IeumMotionTokens.normal;
   static const double _barHeight = 68;
   static const double _indicatorAccentHeight = 3;
+  static const double _indicatorAccentWidth = 28;
+  static const double _iconSize = 26;
   static int _lastActiveIndex = 0;
 
   static const List<String> _routes = [
@@ -102,6 +104,7 @@ class _IeumBottomNavState extends State<IeumBottomNav>
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.ieumTokens;
     final l10n = widget.l10n;
     final items = [
       (
@@ -138,16 +141,13 @@ class _IeumBottomNavState extends State<IeumBottomNav>
         child: Container(
           height: _barHeight,
           decoration: BoxDecoration(
-            color: IeumColors.paper,
+            color: tokens.surface,
             borderRadius: BorderRadius.circular(IeumRadius.l),
-            border: Border.all(color: IeumColors.sand, width: 1.5),
-            boxShadow: const [
-              BoxShadow(
-                color: IeumColors.softShadow,
-                offset: Offset(0, 4),
-                blurRadius: 12,
-              ),
-            ],
+            border: Border.all(
+              color: tokens.border,
+              width: tokens.cardBorderWidth,
+            ),
+            boxShadow: IeumShadows.floatingNav,
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -169,21 +169,23 @@ class _IeumBottomNavState extends State<IeumBottomNav>
                         ),
                         child: DecoratedBox(
                           decoration: BoxDecoration(
-                            color: IeumColors.cream,
+                            color: tokens.surfaceMuted,
                             borderRadius: BorderRadius.circular(IeumRadius.m),
                             border: Border.all(
-                              color: IeumColors.sand,
-                              width: 1,
+                              color: tokens.border,
+                              width: tokens.cardBorderWidth,
                             ),
                           ),
                           child: Align(
                             alignment: Alignment.bottomCenter,
                             child: Container(
                               height: _indicatorAccentHeight,
-                              width: 28,
-                              margin: const EdgeInsets.only(bottom: 3),
+                              width: _indicatorAccentWidth,
+                              margin: const EdgeInsets.only(
+                                bottom: IeumSpace.xxs,
+                              ),
                               decoration: BoxDecoration(
-                                color: IeumColors.indigoDeep,
+                                color: tokens.primaryAction,
                                 borderRadius:
                                     BorderRadius.circular(IeumRadius.pill),
                               ),
@@ -219,27 +221,29 @@ class _IeumBottomNavState extends State<IeumBottomNav>
                                   curve: Curves.easeOutCubic,
                                   transform: Matrix4.translationValues(
                                     0,
-                                    active ? -2 : 0,
+                                    active ? -IeumSpace.xxs : 0,
                                     0,
                                   ),
                                   child: Image.asset(
                                     AssetCatalog.resolve(item.assetId),
-                                    width: 26,
-                                    height: 26,
+                                    width: _iconSize,
+                                    height: _iconSize,
                                   ),
                                 ),
-                                const SizedBox(height: 2),
+                                const SizedBox(height: IeumSpace.xxs),
                                 Text(
                                   item.label,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontFamily: IeumTypography.uiFontFamily,
-                                    fontSize: 11,
+                                    fontSize: IeumTypography.labelSize,
                                     fontWeight: active
                                         ? FontWeight.w700
                                         : FontWeight.w500,
-                                    color: IeumColors.indigoDeep,
+                                    color: active
+                                        ? tokens.textPrimary
+                                        : tokens.textSecondary,
                                   ),
                                 ),
                               ],

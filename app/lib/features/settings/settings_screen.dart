@@ -24,6 +24,8 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  static const int _levelCount = 6;
+
   int? _pendingTopikLevel;
   String? _appliedBanner;
 
@@ -43,6 +45,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.ieumTokens;
     final profile = ref.watch(profileProvider);
     final settings = ref.watch(settingsProvider);
     final settingsCtrl = ref.read(settingsProvider.notifier);
@@ -58,7 +61,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         child: ListView(
           padding: const EdgeInsets.all(IeumSpace.m),
           children: [
-            _buildHeader(context, l10n, textTheme),
+            _buildHeader(context, tokens, l10n, textTheme),
             const SizedBox(height: IeumSpace.m),
             Text(l10n.audioSectionTitle, style: textTheme.titleMedium),
             const SizedBox(height: IeumSpace.s),
@@ -74,7 +77,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     onChanged: settingsCtrl.setSfxEnabled,
                     textTheme: textTheme,
                   ),
-                  const Divider(color: IeumColors.cream),
+                  Divider(color: tokens.border),
                   _switchRow(
                     assetId: 'ui.icon.mic',
                     title: l10n.voiceOverToggleTitle,
@@ -83,7 +86,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     onChanged: settingsCtrl.setVoiceOverEnabled,
                     textTheme: textTheme,
                   ),
-                  const Divider(color: IeumColors.cream),
+                  Divider(color: tokens.border),
                   _switchRow(
                     assetId: 'ui.icon.flame',
                     title: l10n.hapticToggleTitle,
@@ -98,11 +101,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             const SizedBox(height: IeumSpace.m),
             Text(l10n.interfaceLangTitle, style: textTheme.titleMedium),
             const SizedBox(height: IeumSpace.s),
-            _buildLanguageSelector(profile.preferredLanguage),
+            _buildLanguageSelector(tokens, profile.preferredLanguage),
             const SizedBox(height: IeumSpace.m),
             Text(l10n.targetTopikTitle, style: textTheme.titleMedium),
             const SizedBox(height: IeumSpace.s),
-            _buildTopikLevels(selectedLevel),
+            _buildTopikLevels(tokens, selectedLevel),
             const SizedBox(height: IeumSpace.s),
             VoxelButton(
               label: l10n.applyTargetCta,
@@ -118,9 +121,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               Container(
                 padding: const EdgeInsets.all(IeumSpace.m),
                 decoration: BoxDecoration(
-                  color: IeumColors.paper,
+                  color: tokens.surface,
                   borderRadius: BorderRadius.circular(IeumRadius.m),
-                  border: Border.all(color: IeumColors.indigoDeep),
+                  border: Border.all(color: tokens.border),
                 ),
                 child: Column(
                   children: [
@@ -129,7 +132,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         const SizedBox(
                           width: 18,
                           height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2.5),
+                          child: CircularProgressIndicator(
+                            strokeWidth: IeumElevation.raised,
+                          ),
                         ),
                         const SizedBox(width: IeumSpace.s),
                         Expanded(
@@ -153,17 +158,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               Container(
                 padding: const EdgeInsets.all(IeumSpace.s),
                 decoration: BoxDecoration(
-                  color: IeumColors.sage.withValues(alpha: 0.25),
+                  color: tokens.surface,
                   borderRadius: BorderRadius.circular(IeumRadius.s),
-                  border: Border.all(color: IeumColors.sageDark),
+                  border: Border.all(color: tokens.successBorder),
                 ),
-                child: Text(
-                  _appliedBanner!,
-                  textAlign: TextAlign.center,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: IeumColors.sageDark,
-                    fontWeight: FontWeight.w700,
-                  ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.check_circle_outline_rounded,
+                      size: 16,
+                      color: tokens.successText,
+                    ),
+                    const SizedBox(width: IeumSpace.xs),
+                    Flexible(
+                      child: Text(
+                        _appliedBanner!,
+                        textAlign: TextAlign.center,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: tokens.successText,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -175,13 +193,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${l10n.emailLabel}: ${auth.email}',
-                      style: textTheme.bodyMedium),
+                  Text(
+                    '${l10n.emailLabel}: ${auth.email}',
+                    style: textTheme.bodyMedium,
+                  ),
                   const SizedBox(height: IeumSpace.xs),
                   Text(
                     l10n.offlineQueueLabel(deck.pendingEvents.length),
                     style: textTheme.bodySmall?.copyWith(
-                      color: IeumColors.sageDark,
+                      color: tokens.successText,
                     ),
                   ),
                 ],
@@ -228,14 +248,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Widget _buildHeader(
     BuildContext context,
+    IeumThemeTokens tokens,
     IeumL10n l10n,
     TextTheme textTheme,
   ) {
     return Container(
       padding: const EdgeInsets.all(IeumSpace.m),
       decoration: BoxDecoration(
-        color: IeumColors.indigoDeep,
+        color: tokens.bannerBackground,
         borderRadius: BorderRadius.circular(IeumRadius.l),
+        border: Border.all(
+          color: tokens.bannerBorder,
+          width: tokens.cardBorderWidth,
+        ),
       ),
       child: Row(
         children: [
@@ -248,12 +273,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 context.go(IeumRoutes.home);
               }
             },
-            icon: const Icon(Icons.arrow_back, color: IeumColors.cream),
+            icon: Icon(Icons.arrow_back, color: tokens.onBannerPrimary),
           ),
           Container(
             padding: const EdgeInsets.all(IeumSpace.s),
             decoration: BoxDecoration(
-              color: IeumColors.indigoLeft,
+              color: IeumColors.inkMuted,
               borderRadius: BorderRadius.circular(IeumRadius.s),
             ),
             child: Image.asset(
@@ -270,13 +295,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 Text(
                   l10n.settingsTitle,
                   style: textTheme.titleMedium?.copyWith(
-                    color: IeumColors.cream,
+                    color: tokens.onBannerPrimary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 Text(
                   l10n.settingsSubtitle,
-                  style: textTheme.bodySmall?.copyWith(color: IeumColors.gold),
+                  style: textTheme.bodySmall?.copyWith(
+                    color: tokens.onBannerAccent,
+                  ),
                 ),
               ],
             ),
@@ -302,10 +329,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title,
-                  style: textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  )),
+              Text(
+                title,
+                style: textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               if (subtitle.isNotEmpty)
                 Text(subtitle, style: textTheme.bodySmall),
             ],
@@ -313,28 +342,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
         Switch(
           value: value,
-          activeTrackColor: IeumColors.sage,
+          activeTrackColor: IeumColors.moss,
           onChanged: onChanged,
         ),
       ],
     );
   }
 
-  Widget _buildLanguageSelector(PreferredLanguage current) {
+  Widget _buildLanguageSelector(
+    IeumThemeTokens tokens,
+    PreferredLanguage current,
+  ) {
     return Row(
       children: PreferredLanguage.values.map((lang) {
         final active = lang == current;
+        final isLast = lang == PreferredLanguage.ko;
         return Expanded(
           child: Padding(
-            padding: EdgeInsets.only(
-              right: lang == PreferredLanguage.ko ? 0 : IeumSpace.s,
-            ),
+            padding: EdgeInsets.only(right: isLast ? 0 : IeumSpace.s),
             child: PressableBlock(
               onTap: () => ref.read(profileProvider.notifier).setLanguage(lang),
               feedbackType: FeedbackType.toggle,
-              backgroundColor:
-                  active ? IeumColors.indigoDeep : IeumColors.paper,
-              borderColor: active ? IeumColors.indigoRight : IeumColors.sand,
+              backgroundColor: active ? tokens.secondaryAction : tokens.surface,
+              borderColor:
+                  active ? tokens.secondaryActionBorder : tokens.border,
               borderRadius: IeumRadius.s,
               padding: const EdgeInsets.symmetric(vertical: IeumSpace.m),
               child: Center(
@@ -342,7 +373,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   lang.label,
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: active ? IeumColors.cream : IeumColors.indigoDeep,
+                    color:
+                        active ? tokens.onSecondaryAction : tokens.textPrimary,
                   ),
                 ),
               ),
@@ -353,30 +385,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  Widget _buildTopikLevels(int selectedLevel) {
+  Widget _buildTopikLevels(IeumThemeTokens tokens, int selectedLevel) {
     return Row(
-      children: List.generate(6, (idx) {
+      children: List.generate(_levelCount, (idx) {
         final level = idx + 1;
         final active = level == selectedLevel;
+        final isLast = idx == _levelCount - 1;
         return Expanded(
           child: Padding(
-            padding: EdgeInsets.only(right: idx == 5 ? 0 : IeumSpace.xs),
+            padding: EdgeInsets.only(right: isLast ? 0 : IeumSpace.xs),
             child: PressableBlock(
               onTap: () => setState(() {
                 _pendingTopikLevel = level;
                 _appliedBanner = null;
               }),
               feedbackType: FeedbackType.toggle,
-              backgroundColor: active ? IeumColors.gold : IeumColors.paper,
-              borderColor: active ? IeumColors.goldDark : IeumColors.sand,
+              backgroundColor: active ? tokens.primaryAction : tokens.surface,
+              borderColor: active ? tokens.primaryActionBorder : tokens.border,
               borderRadius: IeumRadius.s,
-              padding: const EdgeInsets.symmetric(vertical: IeumSpace.s + 2),
+              padding: const EdgeInsets.symmetric(vertical: IeumSpace.sPlus),
               child: Center(
                 child: Text(
                   '$level',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: IeumColors.indigoDeep,
+                    color: active ? tokens.onPrimaryAction : tokens.textPrimary,
                   ),
                 ),
               ),

@@ -12,8 +12,8 @@
       "loop": true,
       "runtime_webp": "assets/sprites/characters/tutor_idle_sheet.webp",
       "master_png": "assets/sprites/characters/tutor_idle_sheet.png",
-      "png_bytes": 60812,
-      "webp_bytes": 26884
+      "png_bytes": 60924,
+      "webp_bytes": 25862
     },
     {
       "id": "sprite.character.tutor_talk_sheet",
@@ -26,8 +26,8 @@
       "loop": true,
       "runtime_webp": "assets/sprites/characters/tutor_talk_sheet.webp",
       "master_png": "assets/sprites/characters/tutor_talk_sheet.png",
-      "png_bytes": 64478,
-      "webp_bytes": 27446
+      "png_bytes": 64604,
+      "webp_bytes": 26502
     },
     {
       "id": "sprite.character.tutor_cheer_sheet",
@@ -40,8 +40,8 @@
       "loop": false,
       "runtime_webp": "assets/sprites/characters/tutor_cheer_sheet.webp",
       "master_png": "assets/sprites/characters/tutor_cheer_sheet.png",
-      "png_bytes": 64694,
-      "webp_bytes": 29324
+      "png_bytes": 65044,
+      "webp_bytes": 28686
     },
     {
       "id": "sprite.character.tutor_think_sheet",
@@ -54,8 +54,8 @@
       "loop": true,
       "runtime_webp": "assets/sprites/characters/tutor_think_sheet.webp",
       "master_png": "assets/sprites/characters/tutor_think_sheet.png",
-      "png_bytes": 43923,
-      "webp_bytes": 26826
+      "png_bytes": 43646,
+      "webp_bytes": 26032
     },
     {
       "id": "sprite.character.avatar_idle_sheet",
@@ -68,8 +68,8 @@
       "loop": true,
       "runtime_webp": "assets/sprites/characters/avatar_idle_sheet.webp",
       "master_png": "assets/sprites/characters/avatar_idle_sheet.png",
-      "png_bytes": 60312,
-      "webp_bytes": 30126
+      "png_bytes": 59652,
+      "webp_bytes": 28632
     },
     {
       "id": "sprite.character.avatar_walk_sheet",
@@ -82,8 +82,8 @@
       "loop": true,
       "runtime_webp": "assets/sprites/characters/avatar_walk_sheet.webp",
       "master_png": "assets/sprites/characters/avatar_walk_sheet.png",
-      "png_bytes": 66271,
-      "webp_bytes": 31424
+      "png_bytes": 65405,
+      "webp_bytes": 31142
     },
     {
       "id": "sprite.character.avatar_cheer_sheet",
@@ -96,8 +96,8 @@
       "loop": false,
       "runtime_webp": "assets/sprites/characters/avatar_cheer_sheet.webp",
       "master_png": "assets/sprites/characters/avatar_cheer_sheet.png",
-      "png_bytes": 63335,
-      "webp_bytes": 33226
+      "png_bytes": 62377,
+      "webp_bytes": 31584
     },
     {
       "id": "sprite.icon.ui_icon_streak_flame_sheet",
@@ -110,8 +110,8 @@
       "loop": true,
       "runtime_webp": "assets/sprites/icons/ui_icon_streak_flame_sheet.webp",
       "master_png": "assets/sprites/icons/ui_icon_streak_flame_sheet.png",
-      "png_bytes": 15886,
-      "webp_bytes": 8816
+      "png_bytes": 15355,
+      "webp_bytes": 8226
     },
     {
       "id": "sprite.icon.ui_icon_mic_voice_sheet",
@@ -124,8 +124,8 @@
       "loop": true,
       "runtime_webp": "assets/sprites/icons/ui_icon_mic_voice_sheet.webp",
       "master_png": "assets/sprites/icons/ui_icon_mic_voice_sheet.png",
-      "png_bytes": 13582,
-      "webp_bytes": 9650
+      "png_bytes": 13445,
+      "webp_bytes": 9434
     },
     {
       "id": "sprite.icon.ui_icon_speaker_sound_sheet",
@@ -138,8 +138,8 @@
       "loop": true,
       "runtime_webp": "assets/sprites/icons/ui_icon_speaker_sound_sheet.webp",
       "master_png": "assets/sprites/icons/ui_icon_speaker_sound_sheet.png",
-      "png_bytes": 9191,
-      "webp_bytes": 6144
+      "png_bytes": 8943,
+      "webp_bytes": 5800
     },
     {
       "id": "sprite.icon.ui_icon_trophy_sparkle_sheet",
@@ -152,8 +152,8 @@
       "loop": true,
       "runtime_webp": "assets/sprites/icons/ui_icon_trophy_sparkle_sheet.webp",
       "master_png": "assets/sprites/icons/ui_icon_trophy_sparkle_sheet.png",
-      "png_bytes": 17605,
-      "webp_bytes": 8556
+      "png_bytes": 16986,
+      "webp_bytes": 8366
     },
     {
       "id": "sprite.icon.ui_icon_voxel_chest_sheet",
@@ -166,8 +166,8 @@
       "loop": false,
       "runtime_webp": "assets/sprites/icons/ui_icon_voxel_chest_sheet.webp",
       "master_png": "assets/sprites/icons/ui_icon_voxel_chest_sheet.png",
-      "png_bytes": 18532,
-      "webp_bytes": 10802
+      "png_bytes": 17682,
+      "webp_bytes": 9398
     }
   ]
 }

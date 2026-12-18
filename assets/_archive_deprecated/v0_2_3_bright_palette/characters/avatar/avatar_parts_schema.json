@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "canvas_size": 512,
+  "camera": {
+    "projection": "orthographic",
+    "yaw_degrees": 18,
+    "pitch_degrees": 14
+  },
+  "z_order": [
+    "base",
+    "outfit",
+    "expression",
+    "hair",
+    "accessory"
+  ],
+  "occlusion_rules": [
+    {
+      "layer": "outfit",
+      "occludes": "base",
+      "area": "torso, upper arms, and hanbok legs",
+      "occluded_by_base": "hoodie_01 hood behind head"
+    },
+    {
+      "layer": "expression",
+      "occludes": "base",
+      "area": "eyes, eyebrows, blush, mouth on face front (y = -1 half-unit)"
+    },
+    {
+      "layer": "hair",
+      "occludes": "base, expression",
+      "area": "top of head, forehead bangs, sideburns",
+      "occluded_by_base": "back hair behind head/face"
+    },
+    {
+      "layer": "accessory",
+      "occludes": "hair, outfit, expression",
+      "area": "beanie_01 covers top of hair and bangs; glasses_01 sits over eyes; scarf_01 wraps neck over outfit; headphones_01 sits over ears and top of hair",
+      "occluded_by_base": "right headphone earpiece and back of scarf behind head/neck"
+    }
+  ],
+  "parts": {
+    "base": [
+      "default"
+    ],
+    "hair": [
+      "short_01",
+      "bob_01",
+      "bun_01",
+      "parted_01"
+    ],
+    "outfit": [
+      "casual_01",
+      "hoodie_01",
+      "cardigan_01",
+      "hanbok_01"
+    ],
+    "accessory": [
+      "none",
+      "glasses_01",
+      "beanie_01",
+      "headphones_01",
+      "scarf_01"
+    ],
+    "expression": [
+      "neutral",
+      "happy",
+      "thinking",
+      "surprised",
+      "proud"
+    ],
+    "tutor_expressions": [
+      "neutral",
+      "happy",
+      "thinking",
+      "surprised",
+      "proud"
+    ]
+  },
+  "compatibility_rules": {
+    "incompatible_pairs": [
+      {
+        "part_a": "bun_01",
+        "part_b": "beanie_01",
+        "reason": "Sanggul atas (bun_01) menembus topi beanie (beanie_01)"
+      },
+      {
+        "part_a": "bun_01",
+        "part_b": "headphones_01",
+        "reason": "Sanggul atas (bun_01) bertabrakan dengan bando headphone (headphones_01)"
+      }
+    ]
+  },
+  "config_schema": {
+    "schema_version": 1,
+    "fields": {
+      "schema_version": "integer (1)",
+      "skin": "string (skin_warm | skin_light | skin_tan)",
+      "hair": "string (parts.hair)",
+      "hair_color": "string (hair_ink | hair_chestnut | hair_caramel)",
+      "outfit": "string (parts.outfit)",
+      "accessory": "string (parts.accessory)",
+      "expression": "string (parts.expression)"
+    }
+  }
+}

@@ -9,16 +9,26 @@ from voxel_engine.palette import BrandColors
 BG_WIDTH = 1024
 BG_HEIGHT = 640
 PIXEL_STEP = 16
+SKY_ZENITH = BrandColors.NIGHT
+SKY_MIDDLE = BrandColors.NIGHT_SURFACE
+SKY_HORIZON = BrandColors.INDIGO_TOP
+SKY_GLOW = BrandColors.GOLD
+SILHOUETTE = BrandColors.INDIGO_RIGHT
+FAR_RIDGE_FILL = BrandColors.INDIGO_LEFT
+FAR_RIDGE_RIM = BrandColors.INDIGO_TOP
+NEAR_RIDGE_FILL = BrandColors.INDIGO_RIGHT
+NEAR_RIDGE_RIM = BrandColors.INDIGO_LEFT
+CLOUD_SHADOW = BrandColors.INDIGO_LEFT
 
 
 def _build_twilight_sky(width: int, height: int) -> Image.Image:
     y = np.linspace(0.0, 1.0, height, dtype=np.float32)[:, None]
     x = np.linspace(0.0, 1.0, width, dtype=np.float32)[None, :]
 
-    top = np.array([22.0, 32.0, 74.0], dtype=np.float32)
-    mid = np.array([42.0, 56.0, 114.0], dtype=np.float32)
-    low = np.array([86.0, 98.0, 152.0], dtype=np.float32)
-    warm = np.array([234.0, 198.0, 138.0], dtype=np.float32)
+    top = np.array(SKY_ZENITH, dtype=np.float32)
+    mid = np.array(SKY_MIDDLE, dtype=np.float32)
+    low = np.array(SKY_HORIZON, dtype=np.float32)
+    warm = np.array(SKY_GLOW, dtype=np.float32)
 
     t1 = np.clip(y / 0.52, 0.0, 1.0)[..., None]
     t2 = np.clip((y - 0.52) / 0.48, 0.0, 1.0)[..., None]
@@ -56,7 +66,7 @@ def _draw_voxel_ridge(
 
 
 def _draw_hanok_horizon_silhouettes(draw: ImageDraw.ImageDraw) -> None:
-    roof_dark = (26, 36, 80, 235)
+    roof_dark = (*SILHOUETTE, 235)
     window_gold = (*BrandColors.GOLD, 215)
     draw.rectangle((144, 466, 240, 520), fill=roof_dark)
     draw.rectangle((128, 456, 256, 470), fill=roof_dark)
@@ -79,7 +89,7 @@ def _draw_voxel_clouds(draw: ImageDraw.ImageDraw) -> None:
     )
     top_fill = (*BrandColors.CREAM_LIGHT, 74)
     body_fill = (*BrandColors.CREAM, 52)
-    shadow_fill = (68, 82, 138, 66)
+    shadow_fill = (*CLOUD_SHADOW, 66)
     for cx, cy, w_u, h_u in clouds:
         w = w_u * PIXEL_STEP
         h = h_u * PIXEL_STEP
@@ -126,8 +136,8 @@ def render_voxel_stage_background(
         BG_HEIGHT,
         far_ridge,
         int(BG_HEIGHT * 0.88),
-        (38, 52, 108, 195),
-        (96, 108, 162, 140),
+        (*FAR_RIDGE_FILL, 195),
+        (*FAR_RIDGE_RIM, 140),
     )
     _draw_hanok_horizon_silhouettes(draw)
     _draw_voxel_ridge(
@@ -136,8 +146,8 @@ def render_voxel_stage_background(
         BG_HEIGHT,
         near_ridge,
         int(BG_HEIGHT * 0.96),
-        (26, 37, 82, 235),
-        (52, 66, 124, 165),
+        (*NEAR_RIDGE_FILL, 235),
+        (*NEAR_RIDGE_RIM, 165),
     )
     img.alpha_composite(overlay)
 

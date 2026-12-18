@@ -141,7 +141,7 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
           content: Text(l10n.tutorMicUnavailable),
-          backgroundColor: IeumColors.terracottaDark,
+          backgroundColor: IeumColors.clayDark,
         ),
       );
     }
@@ -165,15 +165,16 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
 
     showIeumSheet<void>(
       context: context,
-      builder: (_) => StatefulBuilder(
+      builder: (sheetContext) => StatefulBuilder(
         builder: (ctx, setSheetState) {
+          final tokens = sheetContext.ieumTokens;
           const skills = [
             'general',
             'reading',
             'listening',
             'writing',
             'speaking',
-            'grammar'
+            'grammar',
           ];
           const styles = ['gentle', 'structured', 'exam_coach'];
           return Padding(
@@ -192,9 +193,9 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                     return PressableBlock(
                       onTap: () => setSheetState(() => focus = s),
                       backgroundColor:
-                          active ? IeumColors.indigoDeep : IeumColors.cream,
+                          active ? tokens.secondaryAction : tokens.surfaceMuted,
                       borderColor:
-                          active ? IeumColors.indigoRight : IeumColors.sand,
+                          active ? tokens.secondaryActionBorder : tokens.border,
                       borderRadius: IeumRadius.pill,
                       padding: const EdgeInsets.symmetric(
                         horizontal: IeumSpace.m,
@@ -205,8 +206,9 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                         style: TextStyle(
                           fontSize: IeumTypography.captionSize,
                           fontWeight: FontWeight.w700,
-                          color:
-                              active ? IeumColors.cream : IeumColors.indigoDeep,
+                          color: active
+                              ? tokens.onSecondaryAction
+                              : tokens.textPrimary,
                         ),
                       ),
                     );
@@ -222,9 +224,9 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                     return PressableBlock(
                       onTap: () => setSheetState(() => style = st),
                       backgroundColor:
-                          active ? IeumColors.gold : IeumColors.cream,
+                          active ? tokens.badgeAccent : tokens.surfaceMuted,
                       borderColor:
-                          active ? IeumColors.goldDark : IeumColors.sand,
+                          active ? tokens.badgeAccentBorder : tokens.border,
                       borderRadius: IeumRadius.pill,
                       padding: const EdgeInsets.symmetric(
                         horizontal: IeumSpace.m,
@@ -232,10 +234,12 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                       ),
                       child: Text(
                         st,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: IeumTypography.captionSize,
                           fontWeight: FontWeight.w700,
-                          color: IeumColors.indigoDeep,
+                          color: active
+                              ? tokens.onBadgeAccent
+                              : tokens.textPrimary,
                         ),
                       ),
                     );
@@ -244,8 +248,10 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                 const SizedBox(height: IeumSpace.s),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: Text('Backend Sandbox Preview',
-                      style: textTheme.bodySmall),
+                  title: Text(
+                    'Backend Sandbox Preview',
+                    style: textTheme.bodySmall,
+                  ),
                   value: mock,
                   onChanged: (v) => setSheetState(() => mock = v),
                 ),
@@ -254,7 +260,7 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                   decoration: InputDecoration(
                     hintText: l10n.tutorSandboxCustomHint,
                     filled: true,
-                    fillColor: IeumColors.cream,
+                    fillColor: tokens.surfaceMuted,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(IeumRadius.s),
                     ),
@@ -288,6 +294,7 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.ieumTokens;
     final profile = ref.watch(profileProvider);
     final tutorState = ref.watch(tutorProvider);
     final voiceService = ref.read(voiceOverProvider);
@@ -311,17 +318,21 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                 IeumSpace.m,
                 IeumSpace.s,
               ),
-              child: _buildHeaderCard(tutorState, l10n, textTheme),
+              child: _buildHeaderCard(tokens, tutorState, l10n, textTheme),
             ),
             if (!koreanTtsReady)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: IeumSpace.m),
-                child: _buildWarningBanner(l10n.ttsCheckMissing, textTheme),
+                child: _buildWarningBanner(
+                  tokens,
+                  l10n.ttsCheckMissing,
+                  textTheme,
+                ),
               ),
             if (!tutorState.isLiveMode || tutorState.statusNotice != null)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: IeumSpace.m),
-                child: _buildModeBanner(tutorState, l10n, textTheme),
+                child: _buildModeBanner(tokens, tutorState, l10n, textTheme),
               ),
             Expanded(
               child: tutorState.messages.isEmpty
@@ -336,6 +347,7 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                       itemBuilder: (_, idx) {
                         final isLast = idx == tutorState.messages.length - 1;
                         return _buildBubble(
+                          tokens,
                           tutorState.messages[idx],
                           isStreamingTail: isLast && tutorState.isStreaming,
                           l10n: l10n,
@@ -344,28 +356,29 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                       },
                     ),
             ),
-            if (!tutorState.isStreaming) _buildQuickReplies(l10n, textTheme),
+            if (!tutorState.isStreaming)
+              _buildQuickReplies(tokens, l10n, textTheme),
             if (tutorState.canRetry)
               Padding(
                 padding: const EdgeInsets.only(bottom: IeumSpace.s),
                 child: PressableBlock(
                   onTap: () => ref.read(tutorProvider.notifier).retryLast(),
-                  backgroundColor: IeumColors.gold,
-                  borderColor: IeumColors.goldDark,
+                  backgroundColor: tokens.primaryAction,
+                  borderColor: tokens.primaryActionBorder,
                   padding: const EdgeInsets.symmetric(
                     horizontal: IeumSpace.m,
                     vertical: IeumSpace.s,
                   ),
                   child: Text(
                     l10n.nextButton,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: IeumColors.indigoDeep,
+                      color: tokens.onPrimaryAction,
                     ),
                   ),
                 ),
               ),
-            _buildComposer(tutorState, l10n),
+            _buildComposer(tokens, tutorState, l10n),
           ],
         ),
       ),
@@ -373,23 +386,27 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
     );
   }
 
-  Widget _buildWarningBanner(String message, TextTheme textTheme) {
+  Widget _buildWarningBanner(
+    IeumThemeTokens tokens,
+    String message,
+    TextTheme textTheme,
+  ) {
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: IeumSpace.xs),
       padding: const EdgeInsets.symmetric(
         horizontal: IeumSpace.m,
-        vertical: IeumSpace.xs + 2,
+        vertical: IeumSpace.xsPlus,
       ),
       decoration: BoxDecoration(
-        color: IeumColors.terracotta.withValues(alpha: 0.16),
+        color: tokens.surface,
         borderRadius: BorderRadius.circular(IeumRadius.s),
-        border: Border.all(color: IeumColors.terracotta),
+        border: Border.all(color: tokens.dangerFill),
       ),
       child: Text(
         message,
         style: textTheme.bodySmall?.copyWith(
-          color: IeumColors.terracottaDark,
+          color: tokens.dangerText,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -397,6 +414,7 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
   }
 
   Widget _buildModeBanner(
+    IeumThemeTokens tokens,
     TutorState tutorState,
     IeumL10n l10n,
     TextTheme textTheme,
@@ -407,17 +425,17 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
       margin: const EdgeInsets.only(bottom: IeumSpace.xs),
       padding: const EdgeInsets.symmetric(
         horizontal: IeumSpace.m,
-        vertical: IeumSpace.xs + 2,
+        vertical: IeumSpace.xsPlus,
       ),
       decoration: BoxDecoration(
-        color: IeumColors.gold.withValues(alpha: 0.2),
+        color: tokens.surface,
         borderRadius: BorderRadius.circular(IeumRadius.s),
-        border: Border.all(color: IeumColors.goldDark),
+        border: Border.all(color: tokens.border),
       ),
       child: Text(
         text,
         style: textTheme.bodySmall?.copyWith(
-          color: IeumColors.indigoDeep,
+          color: tokens.textPrimary,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -425,6 +443,7 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
   }
 
   Widget _buildHeaderCard(
+    IeumThemeTokens tokens,
     TutorState tutorState,
     IeumL10n l10n,
     TextTheme textTheme,
@@ -439,15 +458,12 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
     return Container(
       padding: const EdgeInsets.all(IeumSpace.m),
       decoration: BoxDecoration(
-        color: IeumColors.indigoDeep,
+        color: tokens.bannerBackground,
         borderRadius: BorderRadius.circular(IeumRadius.l),
-        boxShadow: const [
-          BoxShadow(
-            color: IeumColors.indigoRight,
-            offset: Offset(0, 4),
-            blurRadius: 0,
-          ),
-        ],
+        border: Border.all(
+          color: tokens.bannerBorder,
+          width: tokens.cardBorderWidth,
+        ),
       ),
       child: Row(
         children: [
@@ -456,7 +472,7 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
               IeumFeedback.play(FeedbackType.tap);
               context.go(IeumRoutes.home);
             },
-            icon: const Icon(Icons.arrow_back, color: IeumColors.cream),
+            icon: Icon(Icons.arrow_back, color: tokens.onBannerPrimary),
           ),
           VoxelTutor(
             size: 64,
@@ -472,7 +488,7 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                 Text(
                   l10n.tutorTitle,
                   style: textTheme.titleMedium?.copyWith(
-                    color: IeumColors.cream,
+                    color: tokens.onBannerPrimary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -480,22 +496,24 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                   statusText,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodySmall?.copyWith(color: IeumColors.gold),
+                  style: textTheme.bodySmall?.copyWith(
+                    color: tokens.onBannerAccent,
+                  ),
                 ),
               ],
             ),
           ),
           PressableBlock(
             onTap: () => _openSandboxSheet(l10n, textTheme),
-            backgroundColor: IeumColors.indigoLeft,
-            borderColor: IeumColors.indigoTop,
+            backgroundColor: IeumColors.inkMuted,
+            borderColor: IeumColors.inkSoft,
             borderRadius: IeumRadius.s,
-            shadowDepth: 2,
+            shadowDepth: IeumElevation.subtle,
             padding: const EdgeInsets.all(IeumSpace.s),
             semanticLabel: l10n.tutorSandboxTitle,
-            child: const Icon(
+            child: Icon(
               Icons.tune_rounded,
-              color: IeumColors.gold,
+              color: tokens.onBannerAccent,
               size: 22,
             ),
           ),
@@ -522,6 +540,7 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
   }
 
   Widget _buildBubble(
+    IeumThemeTokens tokens,
     TutorMessage msg, {
     required bool isStreamingTail,
     required IeumL10n l10n,
@@ -541,11 +560,11 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
         padding: const EdgeInsets.all(IeumSpace.m),
         constraints: const BoxConstraints(maxWidth: 320),
         decoration: BoxDecoration(
-          color: isUser ? IeumColors.indigoDeep : IeumColors.paper,
+          color: isUser ? tokens.secondaryAction : tokens.surface,
           borderRadius: BorderRadius.circular(IeumRadius.m),
           border: Border.all(
-            color: isUser ? IeumColors.indigoRight : IeumColors.sand,
-            width: 1.5,
+            color: isUser ? tokens.secondaryActionBorder : tokens.border,
+            width: tokens.cardBorderWidth,
           ),
         ),
         child: Column(
@@ -554,7 +573,7 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
             Text(
               displayText,
               style: textTheme.bodyMedium?.copyWith(
-                color: isUser ? IeumColors.cream : IeumColors.indigoDeep,
+                color: isUser ? tokens.onSecondaryAction : tokens.textPrimary,
               ),
             ),
             if (!isUser && msg.feedbackNote != null) ...[
@@ -563,9 +582,9 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(IeumSpace.s),
                 decoration: BoxDecoration(
-                  color: IeumColors.sage.withValues(alpha: 0.22),
+                  color: tokens.surfaceMuted,
                   borderRadius: BorderRadius.circular(IeumRadius.s),
-                  border: Border.all(color: IeumColors.sageDark),
+                  border: Border.all(color: tokens.successBorder),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -574,14 +593,14 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                       l10n.tutorFeedbackLabel,
                       style: textTheme.labelSmall?.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: IeumColors.sageDark,
+                        color: tokens.successText,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: IeumSpace.xxs),
                     Text(
                       msg.feedbackNote!,
                       style: textTheme.bodySmall?.copyWith(
-                        color: IeumColors.indigoDeep,
+                        color: tokens.textPrimary,
                       ),
                     ),
                   ],
@@ -596,13 +615,13 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                 children: [
                   PressableBlock(
                     onTap: () => _speakMessage(msg.text),
-                    backgroundColor: IeumColors.indigoDeep,
-                    borderColor: IeumColors.indigoRight,
+                    backgroundColor: tokens.secondaryAction,
+                    borderColor: tokens.secondaryActionBorder,
                     borderRadius: IeumRadius.pill,
-                    shadowDepth: 2,
+                    shadowDepth: IeumElevation.subtle,
                     padding: const EdgeInsets.symmetric(
                       horizontal: IeumSpace.m,
-                      vertical: IeumSpace.xs + 2,
+                      vertical: IeumSpace.xsPlus,
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -615,10 +634,10 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                         const SizedBox(width: IeumSpace.xs),
                         Text(
                           l10n.replayVoice,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: IeumTypography.captionSize,
                             fontWeight: FontWeight.w700,
-                            color: IeumColors.cream,
+                            color: tokens.onSecondaryAction,
                           ),
                         ),
                       ],
@@ -626,20 +645,19 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                   ),
                   PressableBlock(
                     onTap: () => _speakMessage(msg.text, rate: 0.75),
-                    backgroundColor: IeumColors.cream,
-                    borderColor: IeumColors.sand,
+                    backgroundColor: tokens.surfaceMuted,
+                    borderColor: tokens.border,
                     borderRadius: IeumRadius.pill,
-                    shadowDepth: 1,
                     padding: const EdgeInsets.symmetric(
-                      horizontal: IeumSpace.s + 2,
-                      vertical: IeumSpace.xs + 2,
+                      horizontal: IeumSpace.sPlus,
+                      vertical: IeumSpace.xsPlus,
                     ),
                     child: Text(
                       l10n.tutorSlowVoice,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: IeumTypography.captionSize,
                         fontWeight: FontWeight.w700,
-                        color: IeumColors.indigoDeep,
+                        color: tokens.textPrimary,
                       ),
                     ),
                   ),
@@ -647,13 +665,12 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                     PressableBlock(
                       onTap: () =>
                           _toggleMic(pronunciationTarget: koreanTarget),
-                      backgroundColor: IeumColors.gold.withValues(alpha: 0.4),
-                      borderColor: IeumColors.goldDark,
+                      backgroundColor: tokens.badgeAccent,
+                      borderColor: tokens.badgeAccentBorder,
                       borderRadius: IeumRadius.pill,
-                      shadowDepth: 1,
                       padding: const EdgeInsets.symmetric(
-                        horizontal: IeumSpace.s + 2,
-                        vertical: IeumSpace.xs + 2,
+                        horizontal: IeumSpace.sPlus,
+                        vertical: IeumSpace.xsPlus,
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -663,13 +680,13 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                             size: 16,
                             playing: false,
                           ),
-                          const SizedBox(width: 4),
+                          const SizedBox(width: IeumSpace.xs),
                           Text(
                             l10n.tutorCheckPronunciation,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: IeumTypography.captionSize,
                               fontWeight: FontWeight.w700,
-                              color: IeumColors.indigoDeep,
+                              color: tokens.onBadgeAccent,
                             ),
                           ),
                         ],
@@ -684,7 +701,11 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
     );
   }
 
-  Widget _buildQuickReplies(IeumL10n l10n, TextTheme textTheme) {
+  Widget _buildQuickReplies(
+    IeumThemeTokens tokens,
+    IeumL10n l10n,
+    TextTheme textTheme,
+  ) {
     final chips = l10n.quickReplies;
     return Container(
       width: double.infinity,
@@ -707,20 +728,19 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                     index: idx,
                     child: PressableBlock(
                       onTap: () => _submit(chips[idx]),
-                      backgroundColor: IeumColors.sand.withValues(alpha: 0.45),
-                      borderColor: IeumColors.sand,
+                      backgroundColor: tokens.surface,
+                      borderColor: tokens.border,
                       borderRadius: IeumRadius.pill,
-                      shadowDepth: 2,
                       padding: const EdgeInsets.symmetric(
                         horizontal: IeumSpace.m,
                         vertical: IeumSpace.s,
                       ),
                       child: Text(
                         chips[idx],
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: IeumTypography.captionSize,
                           fontWeight: FontWeight.w700,
-                          color: IeumColors.indigoDeep,
+                          color: tokens.textPrimary,
                         ),
                       ),
                     ),
@@ -734,7 +754,11 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
     );
   }
 
-  Widget _buildComposer(TutorState tutorState, IeumL10n l10n) {
+  Widget _buildComposer(
+    IeumThemeTokens tokens,
+    TutorState tutorState,
+    IeumL10n l10n,
+  ) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         IeumSpace.m,
@@ -746,14 +770,13 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
         children: [
           PressableBlock(
             onTap: _toggleMic,
-            backgroundColor: tutorState.isListening
-                ? IeumColors.terracotta
-                : IeumColors.paper,
+            backgroundColor:
+                tutorState.isListening ? tokens.primaryAction : tokens.surface,
             borderColor: tutorState.isListening
-                ? IeumColors.terracottaDark
-                : IeumColors.sand,
+                ? tokens.primaryActionBorder
+                : tokens.border,
             borderRadius: IeumRadius.pill,
-            padding: const EdgeInsets.all(IeumSpace.s + 2),
+            padding: const EdgeInsets.all(IeumSpace.sPlus),
             semanticLabel: l10n.voiceOverToggleTitle,
             child: AnimatedVoxelIcon(
               assetId: 'ui.icon.mic',
@@ -770,19 +793,21 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
               decoration: InputDecoration(
                 hintText: l10n.tutorPlaceholder,
                 filled: true,
-                fillColor: IeumColors.paper,
+                fillColor: tokens.surface,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: IeumSpace.m,
-                  vertical: IeumSpace.s + 2,
+                  vertical: IeumSpace.sPlus,
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(IeumRadius.pill),
-                  borderSide: const BorderSide(color: IeumColors.sand),
+                  borderSide: BorderSide(color: tokens.border),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(IeumRadius.pill),
-                  borderSide:
-                      const BorderSide(color: IeumColors.indigoDeep, width: 2),
+                  borderSide: BorderSide(
+                    color: tokens.textPrimary,
+                    width: IeumSpace.xxs,
+                  ),
                 ),
               ),
             ),
@@ -790,18 +815,20 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
           const SizedBox(width: IeumSpace.s),
           PressableBlock(
             onTap: tutorState.isStreaming ? null : () => _submit(),
-            backgroundColor: IeumColors.indigoDeep,
-            borderColor: IeumColors.indigoRight,
+            backgroundColor: tokens.primaryAction,
+            borderColor: tokens.primaryActionBorder,
+            shadowColor: tokens.primaryActionBorder,
+            shadowDepth: IeumElevation.subtle,
             borderRadius: IeumRadius.pill,
             padding: const EdgeInsets.symmetric(
               horizontal: IeumSpace.m,
-              vertical: IeumSpace.s + 4,
+              vertical: IeumSpace.mMinus,
             ),
             child: Text(
               l10n.sendLabel,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w700,
-                color: IeumColors.cream,
+                color: tokens.onPrimaryAction,
               ),
             ),
           ),
