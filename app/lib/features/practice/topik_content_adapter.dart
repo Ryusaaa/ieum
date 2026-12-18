@@ -1,0 +1,213 @@
+import 'package:ieum_app/domain/topik_session.dart';
+import 'package:ieum_app/features/content/content_models.dart';
+
+class TopikContentAdaptationReport {
+  const TopikContentAdaptationReport({
+    required this.questions,
+    required this.unkeyedCount,
+    required this.skippedCount,
+  });
+
+  final List<TopikQuestion> questions;
+  final int unkeyedCount;
+  final int skippedCount;
+}
+
+class TopikContentAdapter {
+  TopikContentAdapter._();
+
+  static const int _minOptionCount = 2;
+  static const int _vocabOptionCount = 4;
+
+  static TopikContentAdaptationReport adaptBookItems({
+    required String bookSlug,
+    required List<ContentItem> items,
+    TopikSection? sectionFilter,
+    int? maxQuestions,
+  }) {
+    final questions = <TopikQuestion>[];
+    final vocabItems = <ContentItem>[];
+    var unkeyedCount = 0;
+    var skippedCount = 0;
+
+    for (final item in items) {
+      if (item.type == 'soal_pilihan' || item.type == 'soal_tata_bahasa') {
+        final adapted = _adaptMultipleChoice(bookSlug, item);
+        if (adapted == null) {
+          skippedCount++;
+          continue;
+        }
+        if (sectionFilter != null && adapted.section != sectionFilter) {
+          continue;
+        }
+        if (!adapted.hasAnswerKey) {
+          unkeyedCount++;
+        }
+        questions.add(adapted);
+      } else if (item.type == 'kartu_kosakata') {
+        vocabItems.add(item);
+      }
+    }
+
+    if (questions.isEmpty &&
+        vocabItems.length >= _vocabOptionCount &&
+        (sectionFilter == null || sectionFilter == TopikSection.reading)) {
+      questions.addAll(_buildVocabQuestions(bookSlug, vocabItems));
+    }
+
+    final limited = (maxQuestions != null &&
+            maxQuestions > 0 &&
+            questions.length > maxQuestions)
+        ? questions.sublist(0, maxQuestions)
+        : questions;
+
+    return TopikContentAdaptationReport(
+      questions: limited,
+      unkeyedCount: unkeyedCount,
+      skippedCount: skippedCount,
+    );
+  }
+
+  static TopikQuestion? _adaptMultipleChoice(
+    String bookSlug,
+    ContentItem item,
+  ) {
+    final prompt = (item.payload['prompt'] as String? ??
+            item.payload['question'] as String? ??
+            item.koreanText)
+        .trim();
+    if (prompt.isEmpty) {
+      return null;
+    }
+
+    final rawOptions = item.payload['options'] ?? item.payload['choices'];
+    if (rawOptions is! List) {
+      return null;
+    }
+    final options = rawOptions
+        .map((e) => e.toString().trim())
+        .where((e) => e.isNotEmpty)
+        .toList(growable: false);
+    if (options.length < _minOptionCount) {
+      return null;
+    }
+
+    final resolvedKey = _resolveAnswerKeyIndex(item.payload, options);
+    final section = _resolveSection(item.payload, item.type);
+    final explanation = (item.payload['explanation'] as String? ?? '').trim();
+    final script = (item.payload['transcript'] as String? ??
+            item.payload['audio_script'] as String? ??
+            '')
+        .trim();
+    final rawWeight = item.payload['points'] ?? item.payload['point_weight'];
+    final weight =
+        rawWeight is num && rawWeight > 0 ? rawWeight.toDouble() : null;
+
+    return TopikQuestion(
+      id: '${bookSlug}_${item.id}',
+      section: section,
+      prompt: prompt,
+      options: options,
+      correctIndex: resolvedKey,
+      speechScript: script.isEmpty ? null : script,
+      explanationId: explanation,
+      explanationEn: explanation,
+      explanationKo: explanation,
+      pointWeight: weight,
+      sourceBookSlug: bookSlug,
+    );
+  }
+
+  static int _resolveAnswerKeyIndex(
+    Map<String, dynamic> payload,
+    List<String> options,
+  ) {
+    final rawIndex = payload['answer_index'] ?? payload['correct_index'];
+    if (rawIndex is num) {
+      final idx = rawIndex.toInt();
+      if (idx >= 0 && idx < options.length) {
+        return idx;
+      }
+      return TopikQuestion.unkeyedIndex;
+    }
+
+    final rawAnswer =
+        (payload['answer'] as String? ?? payload['correct_answer'] as String?)
+            ?.trim();
+    if (rawAnswer == null || rawAnswer.isEmpty) {
+      return TopikQuestion.unkeyedIndex;
+    }
+
+    final matched = options.indexWhere((opt) => opt == rawAnswer);
+    return matched >= 0 ? matched : TopikQuestion.unkeyedIndex;
+  }
+
+  static TopikSection _resolveSection(
+    Map<String, dynamic> payload,
+    String itemType,
+  ) {
+    final raw = (payload['section'] as String? ?? '').toLowerCase().trim();
+    if (raw == 'listening' || raw == '듣기') {
+      return TopikSection.listening;
+    }
+    if (raw == 'writing' || raw == '쓰기') {
+      return TopikSection.writing;
+    }
+    if (itemType == 'soal_tata_bahasa') {
+      return TopikSection.reading;
+    }
+    return TopikSection.reading;
+  }
+
+  static List<TopikQuestion> _buildVocabQuestions(
+    String bookSlug,
+    List<ContentItem> vocabItems,
+  ) {
+    final valid = vocabItems.where((item) {
+      final k = item.koreanText.trim();
+      final m = item.secondaryText.trim();
+      return k.isNotEmpty && m.isNotEmpty;
+    }).toList(growable: false);
+
+    if (valid.length < _vocabOptionCount) {
+      return const [];
+    }
+
+    final results = <TopikQuestion>[];
+    for (var i = 0; i < valid.length; i++) {
+      final target = valid[i];
+      final targetMeaning = target.secondaryText.trim();
+      final distractors = <String>[];
+      for (var offset = 1;
+          offset < valid.length && distractors.length < _vocabOptionCount - 1;
+          offset++) {
+        final candidate =
+            valid[(i + offset) % valid.length].secondaryText.trim();
+        if (candidate != targetMeaning && !distractors.contains(candidate)) {
+          distractors.add(candidate);
+        }
+      }
+      if (distractors.length < _vocabOptionCount - 1) {
+        continue;
+      }
+      final insertSlot = i % _vocabOptionCount;
+      final options = <String>[...distractors]
+        ..insert(insertSlot, targetMeaning);
+      results.add(
+        TopikQuestion(
+          id: '${bookSlug}_vocab_${target.id}',
+          section: TopikSection.reading,
+          prompt: target.koreanText.trim(),
+          options: options,
+          correctIndex: insertSlot,
+          speechScript: target.koreanText.trim(),
+          explanationId: '${target.koreanText.trim()} = $targetMeaning',
+          explanationEn: '${target.koreanText.trim()} = $targetMeaning',
+          explanationKo: '${target.koreanText.trim()} = $targetMeaning',
+          sourceBookSlug: bookSlug,
+        ),
+      );
+    }
+    return results;
+  }
+}
