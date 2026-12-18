@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_scene/scene.dart';
 import 'package:ieum_app/assets/asset_catalog.dart';
@@ -149,26 +148,20 @@ class _DashboardVoxelShowcaseState extends State<DashboardVoxelShowcase> {
             .min(width * _widthAspect, screen.height * _heightFraction)
             .clamp(_minHeight, _maxHeight);
         final stageHeight = widget.height ?? responsiveHeight;
-        final borderWidth = width >= 420 ? 3.0 : 2.5;
+        final borderWidth = width >= 420 ? IeumElevation.raised : IeumSpace.xxs;
 
         return Container(
           key: const ValueKey('dashboard_voxel_3d_card'),
           width: double.infinity,
           height: stageHeight,
           decoration: BoxDecoration(
-            color: IeumColors.indigoDeep,
+            color: IeumColors.ink,
             borderRadius: BorderRadius.circular(IeumRadius.l),
             border: Border.all(
-              color: IeumColors.indigoRight,
+              color: IeumColors.inkDeep,
               width: borderWidth,
             ),
-            boxShadow: const [
-              BoxShadow(
-                color: IeumColors.indigoRight,
-                offset: Offset(0, 5),
-                blurRadius: 0,
-              ),
-            ],
+            boxShadow: IeumShadows.stageCard,
           ),
           clipBehavior: Clip.antiAlias,
           child: Stack(
@@ -287,12 +280,12 @@ class _DashboardVoxelShowcaseState extends State<DashboardVoxelShowcase> {
           child: Container(
             padding: const EdgeInsets.symmetric(
               horizontal: IeumSpace.s,
-              vertical: 4,
+              vertical: IeumSpace.xs,
             ),
             decoration: BoxDecoration(
-              color: IeumColors.indigoDeep.withValues(alpha: 0.78),
+              color: IeumColors.ink.withValues(alpha: 0.85),
               borderRadius: BorderRadius.circular(IeumRadius.pill),
-              border: Border.all(color: IeumColors.indigoTop),
+              border: Border.all(color: IeumColors.inkSoft),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -300,18 +293,18 @@ class _DashboardVoxelShowcaseState extends State<DashboardVoxelShowcase> {
                 const Icon(
                   Icons.view_in_ar_rounded,
                   size: 14,
-                  color: IeumColors.gold,
+                  color: IeumColors.ochre,
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: IeumSpace.xs),
                 Flexible(
                   child: Text(
                     '${widget.l10n.dashboard3dTitle} • ${widget.l10n.dashboard3dHint}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: IeumTypography.labelSize,
                       fontWeight: FontWeight.w700,
-                      color: IeumColors.cream,
+                      color: IeumColors.surface,
                     ),
                   ),
                 ),
@@ -323,23 +316,23 @@ class _DashboardVoxelShowcaseState extends State<DashboardVoxelShowcase> {
         PressableBlock(
           key: const ValueKey('dashboard_open_voxel_room'),
           onTap: widget.onOpenRoom,
-          backgroundColor: IeumColors.gold,
-          borderColor: IeumColors.goldDark,
-          shadowColor: IeumColors.indigoRight,
+          backgroundColor: IeumColors.ochre,
+          borderColor: IeumColors.ochreDark,
+          shadowColor: IeumColors.inkDeep,
           borderRadius: IeumRadius.pill,
-          shadowDepth: 2,
+          shadowDepth: IeumElevation.subtle,
           padding: const EdgeInsets.symmetric(
-            horizontal: IeumSpace.s + 2,
-            vertical: 4,
+            horizontal: IeumSpace.sPlus,
+            vertical: IeumSpace.xs,
           ),
           child: Text(
             widget.l10n.openVoxelRoomCta,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 11,
+              fontSize: IeumTypography.labelSize,
               fontWeight: FontWeight.w800,
-              color: IeumColors.indigoDeep,
+              color: IeumColors.ink,
             ),
           ),
         ),
@@ -361,18 +354,18 @@ class _DashboardVoxelShowcaseState extends State<DashboardVoxelShowcase> {
                 setState(() => _playing = !_playing);
               },
               backgroundColor:
-                  _playing ? IeumColors.terracotta : IeumColors.indigoRight,
-              borderColor: IeumColors.indigoTop,
+                  _playing ? IeumColors.inkMuted : IeumColors.inkDeep,
+              borderColor: IeumColors.inkSoft,
               borderRadius: IeumRadius.pill,
-              shadowDepth: 1,
+              shadowDepth: IeumElevation.subtle,
               padding: const EdgeInsets.symmetric(
                 horizontal: IeumSpace.s,
-                vertical: 4,
+                vertical: IeumSpace.xs,
               ),
               child: Icon(
                 _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
                 size: 14,
-                color: IeumColors.cream,
+                color: IeumColors.surface,
               ),
             ),
           ),
@@ -388,24 +381,24 @@ class _DashboardVoxelShowcaseState extends State<DashboardVoxelShowcase> {
                     _playing = true;
                   });
                 },
-                backgroundColor: _presetIndex == i
-                    ? IeumColors.gold
-                    : IeumColors.indigoRight,
-                borderColor: IeumColors.indigoTop,
+                backgroundColor:
+                    _presetIndex == i ? IeumColors.ochre : IeumColors.inkDeep,
+                borderColor: _presetIndex == i
+                    ? IeumColors.ochreDark
+                    : IeumColors.inkSoft,
                 borderRadius: IeumRadius.pill,
-                shadowDepth: 1,
+                shadowDepth: IeumElevation.subtle,
                 padding: const EdgeInsets.symmetric(
-                  horizontal: IeumSpace.s + 2,
-                  vertical: 4,
+                  horizontal: IeumSpace.sPlus,
+                  vertical: IeumSpace.xs,
                 ),
                 child: Text(
                   _presets[i].label,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: IeumTypography.labelSize,
                     fontWeight: FontWeight.w700,
-                    color: _presetIndex == i
-                        ? IeumColors.indigoDeep
-                        : IeumColors.cream,
+                    color:
+                        _presetIndex == i ? IeumColors.ink : IeumColors.surface,
                   ),
                 ),
               ),
@@ -423,9 +416,9 @@ class _DashboardVoxelShowcaseState extends State<DashboardVoxelShowcase> {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
           IeumSpace.m,
-          44,
+          IeumSpace.xxl,
           IeumSpace.m,
-          44,
+          IeumSpace.xxl,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,

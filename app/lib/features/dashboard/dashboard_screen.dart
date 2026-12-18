@@ -78,6 +78,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.ieumTokens;
     final profile = ref.watch(profileProvider);
     final deck = ref.watch(srsProvider);
     final l10n = IeumL10n.of(profile.preferredLanguage);
@@ -96,8 +97,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         assetId: 'world.hangul.hangul_tile_consonant',
         progress: 1.0,
         badge: l10n.statusDone(100),
-        badgeColor: IeumColors.sage,
-        badgeText: IeumColors.indigoDeep,
+        badgeColor: tokens.successFill,
+        badgeBorder: tokens.successBorder,
+        badgeText: tokens.onSuccessFill,
+        barColor: IeumColors.moss,
         route: IeumRoutes.hangul,
       ),
       (
@@ -110,8 +113,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         badge: l10n.statusProgress(
           deck.cards.isEmpty ? 0 : ((mastered * 100) ~/ deck.cards.length),
         ),
-        badgeColor: IeumColors.indigoDeep,
-        badgeText: IeumColors.cream,
+        badgeColor: tokens.primaryAction,
+        badgeBorder: tokens.primaryActionBorder,
+        badgeText: tokens.onPrimaryAction,
+        barColor: IeumColors.clay,
         route: IeumRoutes.flashcards,
       ),
       (
@@ -120,8 +125,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         assetId: 'world.learning_objects.vocab_book',
         progress: 0.4,
         badge: l10n.statusAvailable,
-        badgeColor: IeumColors.indigoTop,
-        badgeText: IeumColors.cream,
+        badgeColor: tokens.surfaceMuted,
+        badgeBorder: tokens.border,
+        badgeText: tokens.textPrimary,
+        barColor: tokens.textPrimary,
         route: IeumRoutes.grammar,
       ),
       (
@@ -130,8 +137,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         assetId: 'world.topik_objects.topik_reading_object',
         progress: (readiness / 100).clamp(0.0, 1.0),
         badge: l10n.statusAvailable,
-        badgeColor: IeumColors.terracotta,
-        badgeText: IeumColors.paper,
+        badgeColor: tokens.surfaceMuted,
+        badgeBorder: tokens.border,
+        badgeText: tokens.textPrimary,
+        barColor: tokens.textPrimary,
         route: IeumRoutes.topik,
       ),
     ];
@@ -144,7 +153,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               StaggerIn(
-                  index: 0, child: _buildHeaderCard(profile, l10n, textTheme)),
+                index: 0,
+                child: _buildHeaderCard(tokens, profile, l10n, textTheme),
+              ),
               const SizedBox(height: IeumSpace.m),
               DashboardVoxelShowcase(
                 profile: profile,
@@ -157,7 +168,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               StaggerIn(
                 index: 1,
                 child: _buildStatsRow(
-                    profile, mastered, readiness, l10n, textTheme),
+                  tokens,
+                  profile,
+                  mastered,
+                  readiness,
+                  l10n,
+                  textTheme,
+                ),
               ),
               const SizedBox(height: IeumSpace.m),
               VoxelButton(
@@ -165,6 +182,46 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 variant: VoxelButtonVariant.primary,
                 expand: true,
                 onTap: () => context.push(IeumRoutes.flashcards),
+              ),
+              const SizedBox(height: IeumSpace.s),
+              PressableBlock(
+                onTap: () => context.push(IeumRoutes.contentLibrary),
+                feedbackType: FeedbackType.open,
+                backgroundColor: tokens.surface,
+                padding: const EdgeInsets.all(IeumSpace.m),
+                semanticLabel: l10n.contentLibraryTitle,
+                child: Row(
+                  children: [
+                    Image.asset(
+                      AssetCatalog.resolve('world.learning_objects.vocab_book'),
+                      width: IeumSpace.xxl,
+                      height: IeumSpace.xxl,
+                    ),
+                    const SizedBox(width: IeumSpace.m),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.contentLibraryTitle,
+                            style: textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: IeumSpace.xxs),
+                          Text(
+                            l10n.contentLibrarySubtitle,
+                            style: textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: tokens.textSecondary,
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: IeumSpace.l),
               Text(l10n.learningRoadmapTitle, style: textTheme.titleMedium),
@@ -183,17 +240,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   Align(
                     alignment: Alignment.centerLeft,
                     child: Padding(
-                      padding: const EdgeInsets.only(left: 44),
+                      padding: const EdgeInsets.only(left: IeumSpace.xxl),
                       child: Container(
-                        width: 4,
-                        height: 16,
-                        color: IeumColors.sand,
+                        width: IeumSpace.xs,
+                        height: IeumSpace.m,
+                        color: tokens.border,
                       ),
                     ),
                   ),
               ],
               const SizedBox(height: IeumSpace.l),
-              _buildDailyQuestsCard(profile, l10n, textTheme),
+              _buildDailyQuestsCard(tokens, profile, l10n, textTheme),
             ],
           ),
         ),
@@ -203,6 +260,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   Widget _buildDailyQuestsCard(
+    IeumThemeTokens tokens,
     UserProfile profile,
     IeumL10n l10n,
     TextTheme textTheme,
@@ -221,14 +279,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(l10n.dailyQuestTitle, style: textTheme.titleMedium),
+              Expanded(
+                child: Text(l10n.dailyQuestTitle, style: textTheme.titleMedium),
+              ),
               if (questState.allCompleted && !questState.rewardClaimed)
                 VoxelButton(
                   label: l10n.claimChestCta,
                   variant: VoxelButtonVariant.primary,
                   padding: const EdgeInsets.symmetric(
                     horizontal: IeumSpace.m,
-                    vertical: IeumSpace.xs + 2,
+                    vertical: IeumSpace.xsPlus,
                   ),
                   onTap: () {
                     ref.read(dailyQuestProvider.notifier).claimReward();
@@ -246,7 +306,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 Text(
                   l10n.questClaimedLabel,
                   style: textTheme.bodySmall?.copyWith(
-                    color: IeumColors.sageDark,
+                    color: tokens.successText,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -257,12 +317,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             Row(
               children: [
                 Expanded(
-                    child: Text(labelFor(q.kind), style: textTheme.bodySmall)),
+                  child: Text(labelFor(q.kind), style: textTheme.bodySmall),
+                ),
                 Text(
                   '${q.progress}/${q.target}',
                   style: textTheme.bodySmall?.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: IeumColors.indigoDeep,
+                    color: tokens.textPrimary,
                   ),
                 ),
               ],
@@ -271,7 +332,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             BlockProgress(
               value: q.target == 0 ? 1 : q.progress / q.target,
               totalBlocks: q.target,
-              height: 8,
+              height: IeumSpace.s,
             ),
             const SizedBox(height: IeumSpace.xs),
           ],
@@ -281,6 +342,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   Widget _buildHeaderCard(
+    IeumThemeTokens tokens,
     UserProfile profile,
     IeumL10n l10n,
     TextTheme textTheme,
@@ -288,15 +350,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     return Container(
       padding: const EdgeInsets.all(IeumSpace.m),
       decoration: BoxDecoration(
-        color: IeumColors.indigoDeep,
+        color: tokens.bannerBackground,
         borderRadius: BorderRadius.circular(IeumRadius.l),
-        boxShadow: const [
-          BoxShadow(
-            color: IeumColors.indigoRight,
-            offset: Offset(0, 5),
-            blurRadius: 0,
-          ),
-        ],
+        border: Border.all(
+          color: tokens.bannerBorder,
+          width: tokens.cardBorderWidth,
+        ),
       ),
       child: Row(
         children: [
@@ -317,28 +376,30 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: textTheme.titleMedium?.copyWith(
-                    color: IeumColors.cream,
+                    color: tokens.onBannerPrimary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: IeumSpace.xxs),
                 Text(
                   l10n.targetAndLevel(
                     profile.targetTopikLevel,
                     profile.stats.level,
                   ),
-                  style: textTheme.bodySmall?.copyWith(color: IeumColors.gold),
+                  style: textTheme.bodySmall?.copyWith(
+                    color: tokens.onBannerAccent,
+                  ),
                 ),
               ],
             ),
           ),
           PressableBlock(
             onTap: () => context.push(IeumRoutes.settings),
-            backgroundColor: IeumColors.indigoLeft,
-            borderColor: IeumColors.indigoTop,
-            shadowColor: IeumColors.indigoRight,
+            backgroundColor: IeumColors.inkMuted,
+            borderColor: IeumColors.inkSoft,
+            shadowColor: IeumColors.inkDeep,
             borderRadius: IeumRadius.s,
-            shadowDepth: 2,
+            shadowDepth: IeumElevation.subtle,
             padding: const EdgeInsets.all(IeumSpace.s),
             semanticLabel: l10n.settingsTitle,
             child: Image.asset(
@@ -353,6 +414,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   Widget _buildStatsRow(
+    IeumThemeTokens tokens,
     UserProfile profile,
     int mastered,
     int readiness,
@@ -370,7 +432,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               children: [
                 const AnimatedVoxelIcon(
                   assetId: 'ui.icon.flame',
-                  size: 44,
+                  size: IeumSpace.xxl,
                 ),
                 const SizedBox(width: IeumSpace.s),
                 Expanded(
@@ -387,7 +449,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         value: profile.stats.exp,
                         suffix: ' EXP',
                         style: textTheme.bodySmall?.copyWith(
-                          color: IeumColors.sageDark,
+                          color: tokens.successText,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -413,9 +475,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               children: [
                 Image.asset(
                   AssetCatalog.resolve(
-                      'world.topik_objects.topik_timer_target'),
-                  width: 44,
-                  height: 44,
+                    'world.topik_objects.topik_timer_target',
+                  ),
+                  width: IeumSpace.xxl,
+                  height: IeumSpace.xxl,
                 ),
                 const SizedBox(width: IeumSpace.s),
                 Expanded(
@@ -431,7 +494,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       Text(
                         l10n.topikReadyLabel,
                         style: textTheme.bodySmall?.copyWith(
-                          color: IeumColors.terracotta,
+                          color: tokens.dangerText,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -460,7 +523,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       double progress,
       String badge,
       Color badgeColor,
+      Color badgeBorder,
       Color badgeText,
+      Color barColor,
       String route,
     }) stage,
     required IeumL10n l10n,
@@ -496,7 +561,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   ],
                 ),
                 const SizedBox(height: IeumSpace.m),
-                BlockProgress(value: stage.progress, totalBlocks: 8),
+                BlockProgress(
+                  value: stage.progress,
+                  totalBlocks: 8,
+                  fillColor: stage.barColor,
+                ),
                 const Spacer(),
                 VoxelButton(
                   label: l10n.continueLearningCta,
@@ -525,24 +594,28 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(stage.title, style: textTheme.titleMedium),
-                const SizedBox(height: 2),
+                const SizedBox(height: IeumSpace.xxs),
                 Text(stage.subtitle, style: textTheme.bodySmall),
                 const SizedBox(height: IeumSpace.s),
                 BlockProgress(
                   value: stage.progress,
                   totalBlocks: 8,
-                  height: 10,
-                  fillColor: stage.badgeColor,
+                  height: IeumSpace.sPlus,
+                  fillColor: stage.barColor,
                 ),
                 const SizedBox(height: IeumSpace.s),
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: IeumSpace.m,
+                    horizontal: IeumSpace.mMinus,
                     vertical: IeumSpace.xs,
                   ),
                   decoration: BoxDecoration(
                     color: stage.badgeColor,
                     borderRadius: BorderRadius.circular(IeumRadius.pill),
+                    border: Border.all(
+                      color: stage.badgeBorder,
+                      width: IeumElevation.subtle,
+                    ),
                   ),
                   child: Text(
                     stage.badge,

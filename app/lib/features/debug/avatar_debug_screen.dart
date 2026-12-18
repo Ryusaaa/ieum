@@ -25,12 +25,13 @@ class _AvatarDebugScreenState extends State<AvatarDebugScreen> {
   AvatarConfig _avatarConfig = const AvatarConfig(
     base: 'default',
     preset: 'preset_01',
-    palette: {'background': '#26346E', 'accent': '#F7D46E'},
+    palette: {'background': '#2B3552', 'accent': '#C7A25A'},
     layers: AvatarLayers(),
   );
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.ieumTokens;
     final textTheme = Theme.of(context).textTheme;
     return MotionScope(
       reduceMotionOverride: _reduceMotion,
@@ -54,13 +55,13 @@ class _AvatarDebugScreenState extends State<AvatarDebugScreen> {
                 IeumSpace.m,
                 0,
               ),
-              child: _buildStageCard(textTheme),
+              child: _buildStageCard(tokens, textTheme),
             ),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.all(IeumSpace.m),
                 children: [
-                  _buildStateGrid(textTheme),
+                  _buildStateGrid(tokens, textTheme),
                   const SizedBox(height: IeumSpace.m),
                   _buildControlsCard(textTheme),
                   const SizedBox(height: IeumSpace.m),
@@ -84,10 +85,10 @@ class _AvatarDebugScreenState extends State<AvatarDebugScreen> {
     );
   }
 
-  Widget _buildStageCard(TextTheme textTheme) {
+  Widget _buildStageCard(IeumThemeTokens tokens, TextTheme textTheme) {
     return PressableBlock(
-      backgroundColor: IeumColors.indigoDeep,
-      borderColor: IeumColors.indigoRight,
+      backgroundColor: tokens.bannerBackground,
+      borderColor: tokens.bannerBorder,
       padding: const EdgeInsets.all(IeumSpace.m),
       child: Column(
         children: [
@@ -103,12 +104,14 @@ class _AvatarDebugScreenState extends State<AvatarDebugScreen> {
                     amplitude: _amplitude,
                     enableRotateDrag: true,
                     onTap: () => setState(
-                        () => _characterState = IeumCharacterState.wave),
+                      () => _characterState = IeumCharacterState.wave,
+                    ),
                   ),
                   Text(
                     'Avatar (${_characterState.name})',
-                    style:
-                        textTheme.bodySmall?.copyWith(color: IeumColors.cream),
+                    style: textTheme.bodySmall?.copyWith(
+                      color: tokens.onBannerPrimary,
+                    ),
                   ),
                 ],
               ),
@@ -119,12 +122,14 @@ class _AvatarDebugScreenState extends State<AvatarDebugScreen> {
                     state: _characterState,
                     amplitude: _amplitude,
                     onTap: () => setState(
-                        () => _characterState = IeumCharacterState.talk),
+                      () => _characterState = IeumCharacterState.talk,
+                    ),
                   ),
                   Text(
                     'Tutor (${_characterState.name})',
-                    style:
-                        textTheme.bodySmall?.copyWith(color: IeumColors.cream),
+                    style: textTheme.bodySmall?.copyWith(
+                      color: tokens.onBannerPrimary,
+                    ),
                   ),
                 ],
               ),
@@ -135,7 +140,7 @@ class _AvatarDebugScreenState extends State<AvatarDebugScreen> {
     );
   }
 
-  Widget _buildStateGrid(TextTheme textTheme) {
+  Widget _buildStateGrid(IeumThemeTokens tokens, TextTheme textTheme) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -150,8 +155,8 @@ class _AvatarDebugScreenState extends State<AvatarDebugScreen> {
               key: ValueKey('state_${st.name}'),
               onTap: () => setState(() => _characterState = st),
               feedbackType: FeedbackType.tap,
-              backgroundColor: active ? IeumColors.gold : IeumColors.paper,
-              borderColor: active ? IeumColors.goldDark : IeumColors.sand,
+              backgroundColor: active ? tokens.primaryAction : tokens.surface,
+              borderColor: active ? tokens.primaryActionBorder : tokens.border,
               borderRadius: IeumRadius.s,
               padding: const EdgeInsets.symmetric(
                 horizontal: IeumSpace.m,
@@ -159,9 +164,9 @@ class _AvatarDebugScreenState extends State<AvatarDebugScreen> {
               ),
               child: Text(
                 st.name,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w700,
-                  color: IeumColors.indigoDeep,
+                  color: active ? tokens.onPrimaryAction : tokens.textPrimary,
                 ),
               ),
             );

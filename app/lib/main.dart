@@ -65,6 +65,8 @@ class _IeumAppState extends ConsumerState<IeumApp> with WidgetsBindingObserver {
       child: MaterialApp.router(
         title: 'Ieum',
         theme: IeumTheme.light(),
+        darkTheme: IeumTheme.dark(),
+        themeMode: ThemeMode.light,
         routerConfig: _router,
         debugShowCheckedModeBanner: false,
       ),

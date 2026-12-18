@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_scene/scene.dart';
 import 'package:ieum_app/assets/asset_catalog.dart';
@@ -113,26 +112,20 @@ class _Voxel3DStageState extends State<Voxel3DStage> {
             .min(width * _widthAspect, screen.height * _heightFraction)
             .clamp(_minHeight, _maxHeight);
         final stageHeight = widget.height ?? responsiveHeight;
-        final borderWidth = width >= 420 ? 3.0 : 2.5;
+        final borderWidth = width >= 420 ? IeumElevation.raised : IeumSpace.xxs;
 
         return Container(
           key: const ValueKey('room_voxel_3d_card'),
           width: double.infinity,
           height: stageHeight,
           decoration: BoxDecoration(
-            color: IeumColors.indigoDeep,
+            color: IeumColors.ink,
             borderRadius: BorderRadius.circular(IeumRadius.l),
             border: Border.all(
-              color: IeumColors.indigoRight,
+              color: IeumColors.inkDeep,
               width: borderWidth,
             ),
-            boxShadow: const [
-              BoxShadow(
-                color: IeumColors.indigoRight,
-                offset: Offset(0, 5),
-                blurRadius: 0,
-              ),
-            ],
+            boxShadow: IeumShadows.stageCard,
           ),
           clipBehavior: Clip.antiAlias,
           child: Stack(
@@ -254,7 +247,7 @@ class _Voxel3DStageState extends State<Voxel3DStage> {
           IeumSpace.m,
           IeumSpace.m,
           IeumSpace.m,
-          54,
+          IeumSpace.stageInset,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -273,13 +266,16 @@ class _Voxel3DStageState extends State<Voxel3DStage> {
                   children: [
                     for (final id in widget.tiles.values.take(3))
                       AnimatedVoxelIcon(
-                          assetId: id, size: 36, playing: animate),
+                        assetId: id,
+                        size: 36,
+                        playing: animate,
+                      ),
                   ],
                 ),
                 const SizedBox(height: IeumSpace.s),
                 AnimatedVoxelIcon(
                   assetId: 'world.reward_chest',
-                  size: 44,
+                  size: IeumSpace.xxl,
                   playing: animate,
                 ),
               ],
@@ -307,19 +303,18 @@ class _Voxel3DStageState extends State<Voxel3DStage> {
                 IeumFeedback.play(FeedbackType.tap);
                 setState(() => _playing = !_playing);
               },
-              backgroundColor:
-                  _playing ? IeumColors.terracotta : IeumColors.indigoRight,
-              borderColor: IeumColors.indigoTop,
+              backgroundColor: _playing ? IeumColors.clay : IeumColors.inkDeep,
+              borderColor: IeumColors.inkSoft,
               borderRadius: IeumRadius.pill,
-              shadowDepth: 1,
+              shadowDepth: IeumElevation.subtle,
               padding: const EdgeInsets.symmetric(
                 horizontal: IeumSpace.s,
-                vertical: 4,
+                vertical: IeumSpace.xs,
               ),
               child: Icon(
                 _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
                 size: 14,
-                color: IeumColors.cream,
+                color: IeumColors.surface,
               ),
             ),
           ),
@@ -334,24 +329,25 @@ class _Voxel3DStageState extends State<Voxel3DStage> {
                     _playing = true;
                   });
                 },
-                backgroundColor: _avatarClip == clip
-                    ? IeumColors.gold
-                    : IeumColors.indigoRight,
-                borderColor: IeumColors.indigoTop,
+                backgroundColor:
+                    _avatarClip == clip ? IeumColors.ochre : IeumColors.inkDeep,
+                borderColor: _avatarClip == clip
+                    ? IeumColors.ochreDark
+                    : IeumColors.inkSoft,
                 borderRadius: IeumRadius.pill,
-                shadowDepth: 1,
+                shadowDepth: IeumElevation.subtle,
                 padding: const EdgeInsets.symmetric(
-                  horizontal: IeumSpace.s + 2,
-                  vertical: 4,
+                  horizontal: IeumSpace.sPlus,
+                  vertical: IeumSpace.xs,
                 ),
                 child: Text(
                   'Avatar: $clip',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: IeumTypography.labelSize,
                     fontWeight: FontWeight.w700,
                     color: _avatarClip == clip
-                        ? IeumColors.indigoDeep
-                        : IeumColors.cream,
+                        ? IeumColors.ink
+                        : IeumColors.surface,
                   ),
                 ),
               ),
@@ -367,24 +363,25 @@ class _Voxel3DStageState extends State<Voxel3DStage> {
                     _playing = true;
                   });
                 },
-                backgroundColor: _tutorClip == clip
-                    ? IeumColors.sage
-                    : IeumColors.indigoRight,
-                borderColor: IeumColors.indigoTop,
+                backgroundColor:
+                    _tutorClip == clip ? IeumColors.moss : IeumColors.inkDeep,
+                borderColor: _tutorClip == clip
+                    ? IeumColors.mossDark
+                    : IeumColors.inkSoft,
                 borderRadius: IeumRadius.pill,
-                shadowDepth: 1,
+                shadowDepth: IeumElevation.subtle,
                 padding: const EdgeInsets.symmetric(
-                  horizontal: IeumSpace.s + 2,
-                  vertical: 4,
+                  horizontal: IeumSpace.sPlus,
+                  vertical: IeumSpace.xs,
                 ),
                 child: Text(
                   'Tutor: $clip',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: IeumTypography.labelSize,
                     fontWeight: FontWeight.w700,
                     color: _tutorClip == clip
-                        ? IeumColors.indigoDeep
-                        : IeumColors.cream,
+                        ? IeumColors.ink
+                        : IeumColors.surface,
                   ),
                 ),
               ),

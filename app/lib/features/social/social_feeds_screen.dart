@@ -63,6 +63,7 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.ieumTokens;
     final profile = ref.watch(profileProvider);
     final social = ref.watch(socialProvider);
     final l10n = IeumL10n.of(profile.preferredLanguage);
@@ -88,15 +89,15 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
         padding: const EdgeInsets.all(IeumSpace.m),
         children: [
           PressableBlock(
-            backgroundColor: IeumColors.indigoDeep,
-            borderColor: IeumColors.indigoRight,
+            backgroundColor: tokens.bannerBackground,
+            borderColor: tokens.bannerBorder,
             padding: const EdgeInsets.all(IeumSpace.m),
             child: Row(
               children: [
                 Image.asset(
                   AssetCatalog.resolve('ui.icon.friends'),
-                  width: 44,
-                  height: 44,
+                  width: IeumSpace.xxl,
+                  height: IeumSpace.xxl,
                 ),
                 const SizedBox(width: IeumSpace.m),
                 Expanded(
@@ -106,14 +107,14 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
                       Text(
                         profile.displayName,
                         style: textTheme.titleMedium?.copyWith(
-                          color: IeumColors.cream,
+                          color: tokens.onBannerPrimary,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       Text(
                         l10n.usernameTag(profile.effectiveUsername),
                         style: textTheme.bodySmall?.copyWith(
-                          color: IeumColors.gold,
+                          color: tokens.onBannerAccent,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -139,13 +140,21 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
                         decoration: InputDecoration(
                           hintText: l10n.addFriendHint,
                           filled: true,
-                          fillColor: IeumColors.cream,
+                          fillColor: tokens.surfaceMuted,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: IeumSpace.m,
                             vertical: IeumSpace.s,
                           ),
-                          border: OutlineInputBorder(
+                          enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(IeumRadius.s),
+                            borderSide: BorderSide(color: tokens.border),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(IeumRadius.s),
+                            borderSide: BorderSide(
+                              color: tokens.textPrimary,
+                              width: IeumSpace.xxs,
+                            ),
                           ),
                         ),
                       ),
@@ -164,7 +173,7 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
                   Text(
                     social.errorMessage!,
                     style: textTheme.bodySmall?.copyWith(
-                      color: IeumColors.terracottaDark,
+                      color: tokens.dangerText,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -180,9 +189,9 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
                     margin: const EdgeInsets.only(bottom: IeumSpace.xs),
                     padding: const EdgeInsets.all(IeumSpace.s),
                     decoration: BoxDecoration(
-                      color: IeumColors.cream,
+                      color: tokens.surfaceMuted,
                       borderRadius: BorderRadius.circular(IeumRadius.s),
-                      border: Border.all(color: IeumColors.sand),
+                      border: Border.all(color: tokens.border),
                     ),
                     child: Row(
                       children: [
@@ -229,13 +238,21 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
                   decoration: InputDecoration(
                     hintText: l10n.feedComposerHint,
                     filled: true,
-                    fillColor: IeumColors.cream,
+                    fillColor: tokens.surfaceMuted,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: IeumSpace.m,
                       vertical: IeumSpace.s,
                     ),
-                    border: OutlineInputBorder(
+                    enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(IeumRadius.s),
+                      borderSide: BorderSide(color: tokens.border),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(IeumRadius.s),
+                      borderSide: BorderSide(
+                        color: tokens.textPrimary,
+                        width: IeumSpace.xxs,
+                      ),
                     ),
                   ),
                 ),
@@ -260,7 +277,7 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
                     '${post.displayName} • @${post.username}',
                     style: textTheme.bodySmall?.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: IeumColors.indigoTop,
+                      color: tokens.textSecondary,
                     ),
                   ),
                   const SizedBox(height: IeumSpace.xs),
@@ -270,23 +287,24 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
                     onTap: () =>
                         ref.read(socialProvider.notifier).toggleCheer(post.id),
                     backgroundColor: post.cheeredByMe
-                        ? IeumColors.gold.withValues(alpha: 0.4)
-                        : IeumColors.cream,
+                        ? tokens.badgeAccent
+                        : tokens.surfaceMuted,
                     borderColor: post.cheeredByMe
-                        ? IeumColors.goldDark
-                        : IeumColors.sand,
+                        ? tokens.badgeAccentBorder
+                        : tokens.border,
                     borderRadius: IeumRadius.pill,
-                    shadowDepth: 1,
                     padding: const EdgeInsets.symmetric(
                       horizontal: IeumSpace.m,
                       vertical: IeumSpace.xs,
                     ),
                     child: Text(
                       '${l10n.cheerAction} (${post.cheers})',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: IeumTypography.captionSize,
                         fontWeight: FontWeight.w700,
-                        color: IeumColors.indigoDeep,
+                        color: post.cheeredByMe
+                            ? tokens.onBadgeAccent
+                            : tokens.textPrimary,
                       ),
                     ),
                   ),

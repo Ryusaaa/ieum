@@ -167,32 +167,38 @@ void main() {
     await tester.tap(find.text('TOPIK'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Reading (읽기)'));
+    await tester.ensureVisible(find.text('L4'));
     await tester.pumpAndSettle();
-
-    await tester.tap(find.text('4'));
+    await tester.tap(find.text('L4'));
     await tester.pump();
-    await tester.tap(find.text('Terapkan Target & Reset Soal'));
+    await tester.ensureVisible(find.text('Terapkan Target'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Terapkan Target'));
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.byType(CircularProgressIndicator), findsAtLeastNWidgets(1));
 
     await tester.pumpAndSettle();
     expect(find.byType(CircularProgressIndicator), findsNothing);
 
+    await tester.drag(find.byType(ListView).first, const Offset(0, 300));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mulai latihan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('읽기 (Reading)'));
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Mulai Ujian Fokus (1 Soal/Halaman)'),
+      find.text('Mulai'),
       200,
+      scrollable: find.byType(Scrollable).last,
     );
-    await tester.drag(find.byType(ListView).first, const Offset(0, -160));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Mulai Ujian Fokus (1 Soal/Halaman)'));
+    await tester.tap(find.text('Mulai'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Soal 1 /'), findsOneWidget);
-    expect(find.text('Soal Berikutnya'), findsOneWidget);
+    expect(find.textContaining('1 / '), findsOneWidget);
+    expect(find.text('Berikutnya'), findsOneWidget);
 
-    await tester.tap(find.text('Soal Berikutnya'));
+    await tester.tap(find.text('Berikutnya'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Soal 2 /'), findsOneWidget);
+    expect(find.textContaining('2 / '), findsOneWidget);
   });
 }

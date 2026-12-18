@@ -15,7 +15,7 @@ Future<T?> showIeumSheet<T>({
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+    backgroundColor: IeumColors.transparent,
     barrierColor: IeumColors.scrim,
     builder: (sheetContext) => IeumSheet(
       initialDetent: initialDetent,
@@ -109,6 +109,7 @@ class _IeumSheetState extends State<IeumSheet>
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.ieumTokens;
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxHeight = constraints.maxHeight;
@@ -124,21 +125,18 @@ class _IeumSheetState extends State<IeumSheet>
               child: Container(
                 height: currentHeight,
                 width: double.infinity,
-                decoration: const BoxDecoration(
-                  color: IeumColors.paper,
-                  borderRadius: BorderRadius.vertical(
+                decoration: BoxDecoration(
+                  color: tokens.surface,
+                  borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(IeumRadius.l),
                   ),
                   border: Border(
-                    top: BorderSide(color: IeumColors.sand, width: 2),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: IeumColors.softShadow,
-                      offset: Offset(0, -6),
-                      blurRadius: 18,
+                    top: BorderSide(
+                      color: tokens.border,
+                      width: IeumElevation.subtle,
                     ),
-                  ],
+                  ),
+                  boxShadow: IeumShadows.modalSheet,
                 ),
                 child: Column(
                   children: [
@@ -153,10 +151,10 @@ class _IeumSheetState extends State<IeumSheet>
                         ),
                         child: Center(
                           child: Container(
-                            width: 44,
-                            height: 5,
+                            width: IeumSpace.xxl,
+                            height: IeumSpace.xs,
                             decoration: BoxDecoration(
-                              color: IeumColors.sand,
+                              color: tokens.border,
                               borderRadius:
                                   BorderRadius.circular(IeumRadius.pill),
                             ),

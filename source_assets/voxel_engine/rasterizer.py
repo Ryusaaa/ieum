@@ -3,7 +3,7 @@ from typing import Dict, List, Tuple
 from PIL import Image, ImageDraw
 
 from voxel_engine.camera import CameraConfig, project_point
-from voxel_engine.palette import RgbColor, face_shades, shade_rgb
+from voxel_engine.palette import BrandColors, RgbColor, face_shades, shade_rgb
 from voxel_engine.scene import GridCoord, VoxelScene
 
 MARGIN_RATIO = 0.08
@@ -166,7 +166,7 @@ def render_scene(
         (half + (px - cx) * fit + 6, half + (py - cy) * fit + 8)
         for px, py, _ in s_corners
     ]
-    draw.polygon(shadow_poly, fill=(28, 35, 68, SHADOW_ALPHA))
+    draw.polygon(shadow_poly, fill=(*BrandColors.INK, SHADOW_ALPHA))
 
     for _, pts, fill, edge in _collect_visible_faces(cells, half_cells, all_half_cells, camera):
         mapped = [(half + (px - cx) * fit, half + (py - cy) * fit) for px, py in pts]

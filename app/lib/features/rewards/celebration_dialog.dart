@@ -76,6 +76,7 @@ class _CelebrationDialogState extends State<CelebrationDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.ieumTokens;
     final textTheme = Theme.of(context).textTheme;
     final title = switch (widget.kind) {
       CelebrationKind.lessonComplete => widget.l10n.bigMomentLessonTitle,
@@ -91,22 +92,19 @@ class _CelebrationDialogState extends State<CelebrationDialog> {
         : IeumCharacterState.cheer;
 
     return Dialog(
-      backgroundColor: Colors.transparent,
+      backgroundColor: IeumColors.transparent,
       insetPadding: const EdgeInsets.all(IeumSpace.l),
       child: BreakIntoBlocksOverlay(
         child: Container(
           padding: const EdgeInsets.all(IeumSpace.l),
           decoration: BoxDecoration(
-            color: IeumColors.paper,
+            color: tokens.surface,
             borderRadius: BorderRadius.circular(IeumRadius.l),
-            border: Border.all(color: IeumColors.goldDark, width: 2),
-            boxShadow: const [
-              BoxShadow(
-                color: IeumColors.blockShadow,
-                offset: Offset(0, 6),
-                blurRadius: 0,
-              ),
-            ],
+            border: Border.all(
+              color: tokens.border,
+              width: IeumSpace.xxs,
+            ),
+            boxShadow: IeumShadows.modalDialog,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -125,14 +123,14 @@ class _CelebrationDialogState extends State<CelebrationDialog> {
               const SizedBox(height: IeumSpace.m),
               if (widget.kind == CelebrationKind.streakUp) _buildStreakTower(),
               if (widget.kind == CelebrationKind.rewardChest)
-                _buildChestArea(textTheme)
+                _buildChestArea(tokens, textTheme)
               else
                 CountUp(
                   value: widget.gainedExp,
                   prefix: '+',
                   suffix: ' EXP',
                   style: textTheme.titleMedium?.copyWith(
-                    color: IeumColors.sageDark,
+                    color: tokens.successText,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -161,14 +159,14 @@ class _CelebrationDialogState extends State<CelebrationDialog> {
         BlockProgress(
           value: 0.85,
           totalBlocks: 7,
-          fillColor: IeumColors.gold,
+          fillColor: IeumColors.ochre,
         ),
         SizedBox(height: IeumSpace.s),
       ],
     );
   }
 
-  Widget _buildChestArea(TextTheme textTheme) {
+  Widget _buildChestArea(IeumThemeTokens tokens, TextTheme textTheme) {
     return Column(
       children: [
         AnimatedVoxelIcon(
@@ -187,7 +185,7 @@ class _CelebrationDialogState extends State<CelebrationDialog> {
         else
           Text(
             widget.l10n.chestOpenedReward,
-            style: textTheme.titleMedium?.copyWith(color: IeumColors.sageDark),
+            style: textTheme.titleMedium?.copyWith(color: tokens.successText),
           ),
       ],
     );

@@ -55,7 +55,8 @@ class _HangulReinforcementScreenState
     final mastery = ref.read(hangulMasteryProvider);
     final candidates = List<HangulEntry>.from(_filteredEntries)
       ..sort(
-          (a, b) => (mastery[a.glyph] ?? 0).compareTo(mastery[b.glyph] ?? 0));
+        (a, b) => (mastery[a.glyph] ?? 0).compareTo(mastery[b.glyph] ?? 0),
+      );
     final next = candidates.firstWhere(
       (e) => e.glyph != _target.glyph,
       orElse: () => candidates.first,
@@ -95,6 +96,7 @@ class _HangulReinforcementScreenState
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.ieumTokens;
     final profile = ref.watch(profileProvider);
     final mastery = ref.watch(hangulMasteryProvider);
     final masteryCtrl = ref.read(hangulMasteryProvider.notifier);
@@ -125,6 +127,7 @@ class _HangulReinforcementScreenState
         padding: const EdgeInsets.all(IeumSpace.m),
         children: [
           _buildOverviewCard(
+            tokens: tokens,
             profile: profile,
             avgPct: avgPct,
             strongCount: strongCount,
@@ -133,13 +136,14 @@ class _HangulReinforcementScreenState
           ),
           const SizedBox(height: IeumSpace.m),
           _buildDrillCard(
+            tokens: tokens,
             options: options,
             mastery: mastery,
             l10n: l10n,
             textTheme: textTheme,
           ),
           const SizedBox(height: IeumSpace.m),
-          _buildFilterRow(l10n),
+          _buildFilterRow(tokens, l10n),
           const SizedBox(height: IeumSpace.s),
           GridView.builder(
             shrinkWrap: true,
@@ -155,7 +159,7 @@ class _HangulReinforcementScreenState
               final entry = entries[idx];
               final pct = (mastery[entry.glyph] ?? 0).clamp(0, 100);
               final active = entry.glyph == _target.glyph;
-              return _buildLetterCard(entry, pct, active, textTheme);
+              return _buildLetterCard(tokens, entry, pct, active, textTheme);
             },
           ),
         ],
@@ -164,6 +168,7 @@ class _HangulReinforcementScreenState
   }
 
   Widget _buildOverviewCard({
+    required IeumThemeTokens tokens,
     required dynamic profile,
     required int avgPct,
     required int strongCount,
@@ -173,8 +178,12 @@ class _HangulReinforcementScreenState
     return Container(
       padding: const EdgeInsets.all(IeumSpace.m),
       decoration: BoxDecoration(
-        color: IeumColors.indigoDeep,
+        color: tokens.bannerBackground,
         borderRadius: BorderRadius.circular(IeumRadius.l),
+        border: Border.all(
+          color: tokens.bannerBorder,
+          width: tokens.cardBorderWidth,
+        ),
       ),
       child: Row(
         children: [
@@ -193,24 +202,26 @@ class _HangulReinforcementScreenState
                 Text(
                   '${l10n.hangulOverallMastery}: $avgPct%',
                   style: textTheme.titleMedium?.copyWith(
-                    color: IeumColors.cream,
+                    color: tokens.onBannerPrimary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: IeumSpace.xs),
                 BlockProgress(
                   value: avgPct / 100,
                   totalBlocks: 8,
-                  height: 10,
-                  fillColor: IeumColors.gold,
+                  height: IeumSpace.sPlus,
+                  fillColor: IeumColors.ochre,
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: IeumSpace.xs),
                 Text(
                   l10n.hangulMasteryRatio(
                     strongCount,
                     HangulCatalog.entries.length,
                   ),
-                  style: textTheme.bodySmall?.copyWith(color: IeumColors.gold),
+                  style: textTheme.bodySmall?.copyWith(
+                    color: tokens.onBannerAccent,
+                  ),
                 ),
               ],
             ),
@@ -221,6 +232,7 @@ class _HangulReinforcementScreenState
   }
 
   Widget _buildDrillCard({
+    required IeumThemeTokens tokens,
     required List<HangulEntry> options,
     required Map<String, int> mastery,
     required IeumL10n l10n,
@@ -242,7 +254,7 @@ class _HangulReinforcementScreenState
                       l10n.hangulDrillPrompt,
                       style: textTheme.bodySmall,
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: IeumSpace.xs),
                     Text(
                       '${_target.romanization}${_target.sampleWord.isNotEmpty ? ' • ${_target.sampleWord}' : ''}',
                       style: textTheme.titleMedium?.copyWith(
@@ -256,9 +268,10 @@ class _HangulReinforcementScreenState
                 onTap: () => ref
                     .read(voiceOverProvider)
                     .speakKorean(_target.glyph, rate: 0.75),
-                backgroundColor: IeumColors.indigoDeep,
-                borderColor: IeumColors.indigoRight,
+                backgroundColor: tokens.secondaryAction,
+                borderColor: tokens.secondaryActionBorder,
                 borderRadius: IeumRadius.s,
+                shadowDepth: IeumElevation.subtle,
                 padding: const EdgeInsets.all(IeumSpace.s),
                 semanticLabel: l10n.playVoiceOver,
                 child: const AnimatedVoxelIcon(
@@ -277,10 +290,10 @@ class _HangulReinforcementScreenState
                   borderRadius: BorderRadius.circular(IeumRadius.pill),
                   child: LinearProgressIndicator(
                     value: targetPct / 100,
-                    minHeight: 8,
-                    backgroundColor: IeumColors.cream,
+                    minHeight: IeumSpace.s,
+                    backgroundColor: tokens.surfaceMuted,
                     valueColor: const AlwaysStoppedAnimation<Color>(
-                      IeumColors.sage,
+                      IeumColors.moss,
                     ),
                   ),
                 ),
@@ -310,22 +323,42 @@ class _HangulReinforcementScreenState
               return PressableBlock(
                 onTap: () => _selectOption(idx, options),
                 backgroundColor: isRight
-                    ? IeumColors.sage.withValues(alpha: 0.4)
+                    ? tokens.successFill.withValues(alpha: 0.32)
                     : isWrong
-                        ? IeumColors.terracotta.withValues(alpha: 0.25)
-                        : IeumColors.cream,
+                        ? tokens.dangerFill.withValues(alpha: 0.16)
+                        : tokens.surfaceMuted,
                 borderColor: isRight
-                    ? IeumColors.sageDark
+                    ? tokens.successBorder
                     : isWrong
-                        ? IeumColors.terracotta
-                        : IeumColors.sand,
+                        ? tokens.dangerFill
+                        : tokens.border,
                 child: Center(
-                  child: Text(
-                    opt.glyph,
-                    style: textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: IeumColors.indigoDeep,
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (isRight) ...[
+                        Icon(
+                          Icons.check_circle_outline_rounded,
+                          size: 18,
+                          color: tokens.successText,
+                        ),
+                        const SizedBox(width: IeumSpace.xs),
+                      ] else if (isWrong) ...[
+                        Icon(
+                          Icons.cancel_outlined,
+                          size: 18,
+                          color: tokens.dangerText,
+                        ),
+                        const SizedBox(width: IeumSpace.xs),
+                      ],
+                      Text(
+                        opt.glyph,
+                        style: textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: tokens.textPrimary,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               );
@@ -333,15 +366,29 @@ class _HangulReinforcementScreenState
           ),
           if (_lastCorrect != null) ...[
             const SizedBox(height: IeumSpace.s),
-            Text(
-              _lastCorrect! ? '${l10n.correctBanner} +25%' : l10n.wrongBanner,
-              textAlign: TextAlign.center,
-              style: textTheme.bodySmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: _lastCorrect!
-                    ? IeumColors.sageDark
-                    : IeumColors.terracottaDark,
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  _lastCorrect!
+                      ? Icons.check_circle_outline_rounded
+                      : Icons.cancel_outlined,
+                  size: 16,
+                  color: _lastCorrect! ? tokens.successText : tokens.dangerText,
+                ),
+                const SizedBox(width: IeumSpace.xs),
+                Text(
+                  _lastCorrect!
+                      ? '${l10n.correctBanner} +25%'
+                      : l10n.wrongBanner,
+                  textAlign: TextAlign.center,
+                  style: textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color:
+                        _lastCorrect! ? tokens.successText : tokens.dangerText,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: IeumSpace.s),
             VoxelButton(
@@ -356,7 +403,7 @@ class _HangulReinforcementScreenState
     );
   }
 
-  Widget _buildFilterRow(IeumL10n l10n) {
+  Widget _buildFilterRow(IeumThemeTokens tokens, IeumL10n l10n) {
     final filters = [
       (null, '${l10n.hangulAllFilter} (${HangulCatalog.entries.length})'),
       (HangulKind.consonant, l10n.consonants),
@@ -381,20 +428,21 @@ class _HangulReinforcementScreenState
                 }
               }),
               feedbackType: FeedbackType.tab,
-              backgroundColor: active ? IeumColors.gold : IeumColors.paper,
-              borderColor: active ? IeumColors.goldDark : IeumColors.sand,
+              backgroundColor: active ? tokens.secondaryAction : tokens.surface,
+              borderColor:
+                  active ? tokens.secondaryActionBorder : tokens.border,
               borderRadius: IeumRadius.pill,
-              shadowDepth: active ? 2 : 0,
+              shadowDepth: active ? IeumElevation.subtle : IeumElevation.none,
               padding: const EdgeInsets.symmetric(
                 horizontal: IeumSpace.m,
-                vertical: IeumSpace.xs + 2,
+                vertical: IeumSpace.xsPlus,
               ),
               child: Text(
                 item.$2,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: IeumTypography.captionSize,
                   fontWeight: FontWeight.w700,
-                  color: IeumColors.indigoDeep,
+                  color: active ? tokens.onSecondaryAction : tokens.textPrimary,
                 ),
               ),
             ),
@@ -405,14 +453,15 @@ class _HangulReinforcementScreenState
   }
 
   Widget _buildLetterCard(
+    IeumThemeTokens tokens,
     HangulEntry entry,
     int pct,
     bool active,
     TextTheme textTheme,
   ) {
     final barColor = pct >= 80
-        ? IeumColors.sage
-        : (pct >= 40 ? IeumColors.gold : IeumColors.terracotta);
+        ? IeumColors.moss
+        : (pct >= 40 ? IeumColors.ochre : IeumColors.clay);
     return PressableBlock(
       onTap: () {
         setState(() {
@@ -422,10 +471,10 @@ class _HangulReinforcementScreenState
         });
         ref.read(voiceOverProvider).speakKorean(entry.glyph);
       },
-      backgroundColor: active ? IeumColors.indigoDeep : IeumColors.paper,
-      borderColor: active ? IeumColors.indigoRight : IeumColors.sand,
+      backgroundColor: active ? tokens.secondaryAction : tokens.surface,
+      borderColor: active ? tokens.secondaryActionBorder : tokens.border,
       borderRadius: IeumRadius.m,
-      shadowDepth: active ? 3 : 1,
+      shadowDepth: active ? IeumElevation.subtle : IeumElevation.none,
       padding: const EdgeInsets.all(IeumSpace.s),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -433,7 +482,7 @@ class _HangulReinforcementScreenState
           Text(
             entry.glyph,
             style: textTheme.headlineMedium?.copyWith(
-              color: active ? IeumColors.cream : IeumColors.indigoDeep,
+              color: active ? tokens.onSecondaryAction : tokens.textPrimary,
             ),
           ),
           Text(
@@ -441,7 +490,7 @@ class _HangulReinforcementScreenState
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: textTheme.bodySmall?.copyWith(
-              color: active ? IeumColors.gold : IeumColors.indigoTop,
+              color: active ? tokens.onBannerAccent : tokens.textSecondary,
             ),
           ),
           Column(
@@ -450,18 +499,18 @@ class _HangulReinforcementScreenState
                 borderRadius: BorderRadius.circular(IeumRadius.pill),
                 child: LinearProgressIndicator(
                   value: pct / 100,
-                  minHeight: 6,
+                  minHeight: IeumSpace.xsPlus,
                   backgroundColor:
-                      active ? IeumColors.indigoLeft : IeumColors.cream,
+                      active ? IeumColors.inkMuted : tokens.surfaceMuted,
                   valueColor: AlwaysStoppedAnimation<Color>(barColor),
                 ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: IeumSpace.xxs),
               Text(
                 '$pct%',
                 style: textTheme.labelSmall?.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: active ? IeumColors.cream : IeumColors.indigoDeep,
+                  color: active ? tokens.onSecondaryAction : tokens.textPrimary,
                 ),
               ),
             ],

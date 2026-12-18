@@ -3,25 +3,28 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:ieum_app/assets/asset_catalog.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
-import 'package:ieum_app/core/feedback/voice_service.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
 import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
-import 'package:ieum_app/core/widgets/block_progress.dart';
 import 'package:ieum_app/core/widgets/ieum_bottom_nav.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
-import 'package:ieum_app/domain/topik_session.dart';
-import 'package:ieum_app/features/rewards/celebration_dialog.dart';
-import 'package:ieum_app/models/profile_models.dart';
+import 'package:ieum_app/domain/topik_scoring_engine.dart';
+import 'package:ieum_app/features/content/content_controller.dart';
+import 'package:ieum_app/features/practice/topik_fullscreen_session.dart';
+import 'package:ieum_app/features/practice/topik_setup_sheet.dart';
 import 'package:ieum_app/routing/app_router.dart';
 import 'package:ieum_app/state/session_controller.dart';
 import 'package:ieum_app/state/topik_controller.dart';
 
 class TopikPracticeScreen extends ConsumerStatefulWidget {
-  const TopikPracticeScreen({super.key});
+  const TopikPracticeScreen({
+    super.key,
+    this.setSystemUiMode,
+  });
+
+  final SystemUiModeSetter? setSystemUiMode;
 
   @override
   ConsumerState<TopikPracticeScreen> createState() =>
@@ -29,7 +32,8 @@ class TopikPracticeScreen extends ConsumerStatefulWidget {
 }
 
 class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
-  bool _focusMode = true;
+  static const int _levelCount = 6;
+
   int? _pendingLevel;
   Timer? _timer;
 
@@ -49,568 +53,286 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
     super.dispose();
   }
 
+  Future<void> _openInlineSetupSheet(
+    TopikSessionState topikState,
+    TopikSessionController topikCtrl,
+  ) async {
+    final contentState = ref.read(contentControllerProvider);
+    final downloadedBooks = contentState.downloaded.values
+        .where((meta) => meta.isComplete)
+        .map((meta) => meta.book)
+        .toList(growable: false);
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: context.ieumTokens.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(IeumRadius.l),
+        ),
+      ),
+      builder: (sheetContext) {
+        return TopikSetupSheet(
+          initialConfig: topikState.config,
+          downloadedBooks: downloadedBooks,
+          onStart: (chosenConfig) {
+            Navigator.of(sheetContext).pop();
+            topikCtrl.startConfiguredSession(chosenConfig);
+          },
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final tokens = context.ieumTokens;
     final profile = ref.watch(profileProvider);
     final topikState = ref.watch(topikSessionProvider);
     final topikCtrl = ref.read(topikSessionProvider.notifier);
     final l10n = IeumL10n.of(profile.preferredLanguage);
-    final questions = topikState.questions;
     final textTheme = Theme.of(context).textTheme;
-    final minutes =
-        (topikState.remainingSeconds ~/ 60).toString().padLeft(2, '0');
-    final seconds =
-        (topikState.remainingSeconds % 60).toString().padLeft(2, '0');
-    final score = TopikCatalog.scoreAnswers(questions, topikState.answers);
     final chosenTarget = _pendingLevel ?? profile.targetTopikLevel;
 
-    return MotionScope(
-      reduceMotionOverride: _focusMode || MotionScope.of(context).reduceMotion,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(l10n.topikTitle),
-          leading: IconButton(
-            onPressed: () {
-              IeumFeedback.play(FeedbackType.tap);
-              context.go(IeumRoutes.home);
-            },
-            icon: const Icon(Icons.arrow_back),
-          ),
-          actions: [
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: IeumSpace.m),
-                child: Text(
-                  '$minutes:$seconds',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
+    if (topikState.examStarted) {
+      return MotionScope(
+        reduceMotionOverride: true,
+        child: widget.setSystemUiMode != null
+            ? TopikFullscreenSessionView(
+                preferredLanguage: profile.preferredLanguage,
+                setSystemUiMode: widget.setSystemUiMode!,
+              )
+            : TopikFullscreenSessionView(
+                preferredLanguage: profile.preferredLanguage,
               ),
-            ),
-          ],
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.topikTitle),
+        leading: IconButton(
+          onPressed: () {
+            IeumFeedback.play(FeedbackType.tap);
+            context.go(IeumRoutes.home);
+          },
+          icon: const Icon(Icons.arrow_back),
         ),
-        body: ListView(
-          padding: const EdgeInsets.all(IeumSpace.m),
-          children: [
-            _buildHeaderBanner(
-              l10n,
-              textTheme,
-              score,
-              questions.length,
-              topikState.submitted,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(IeumSpace.m),
+        children: [
+          _buildHeroLaunchCard(
+            tokens: tokens,
+            textTheme: textTheme,
+            topikState: topikState,
+            topikCtrl: topikCtrl,
+          ),
+          const SizedBox(height: IeumSpace.m),
+          _buildReadinessCard(
+            tokens: tokens,
+            textTheme: textTheme,
+            readiness: topikState.readiness,
+          ),
+          const SizedBox(height: IeumSpace.m),
+          _buildTargetLevelCard(
+            tokens: tokens,
+            textTheme: textTheme,
+            l10n: l10n,
+            chosenTarget: chosenTarget,
+            isRefreshing: topikState.isRefreshing,
+            onApply: () async {
+              IeumFeedback.play(FeedbackType.open);
+              await topikCtrl.applyTargetLevel(chosenTarget);
+              if (mounted) {
+                IeumFeedback.play(FeedbackType.complete);
+              }
+            },
+          ),
+        ],
+      ),
+      bottomNavigationBar: IeumBottomNav(currentIndex: 2, l10n: l10n),
+    );
+  }
+
+  Widget _buildHeroLaunchCard({
+    required IeumThemeTokens tokens,
+    required TextTheme textTheme,
+    required TopikSessionState topikState,
+    required TopikSessionController topikCtrl,
+  }) {
+    final cfg = topikState.config;
+    final modeLabel = cfg.isSimulation ? 'Simulasi' : 'Latihan';
+    final sectionLabel = cfg.selectedSection?.label ?? 'Semua bagian';
+
+    return PressableBlock(
+      padding: const EdgeInsets.all(IeumSpace.m),
+      backgroundColor: tokens.surface,
+      borderColor: tokens.border,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Latihan & Simulasi TOPIK',
+            style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: IeumSpace.xs),
+          Text(
+            'Pilih format, bagian, dan sumber buku langsung di sini. Sesi berjalan layar penuh tanpa distraksi.',
+            style: textTheme.bodySmall?.copyWith(color: tokens.textSecondary),
+          ),
+          const SizedBox(height: IeumSpace.m),
+          if (topikState.hasSavedSession) ...[
+            VoxelButton(
+              label: 'Lanjutkan Sesi Tersimpan',
+              leading: const Icon(Icons.restore_rounded, size: 18),
+              variant: VoxelButtonVariant.secondary,
+              expand: true,
+              onTap: () {
+                IeumFeedback.play(FeedbackType.open);
+                topikCtrl.resumeSavedSession();
+              },
             ),
             const SizedBox(height: IeumSpace.s),
-            if (topikState.isRefreshing)
-              _buildRefreshingCard(l10n, textTheme)
-            else if (!topikState.examStarted)
-              _buildSetupView(
-                chosenTarget: chosenTarget,
-                topikState: topikState,
-                topikCtrl: topikCtrl,
-                l10n: l10n,
-                textTheme: textTheme,
-              )
-            else
-              _buildExamPageView(
-                questions: questions,
-                preferredLanguage: profile.preferredLanguage,
-                topikState: topikState,
-                topikCtrl: topikCtrl,
-                l10n: l10n,
-                textTheme: textTheme,
-              ),
           ],
-        ),
-        bottomNavigationBar: IeumBottomNav(currentIndex: 2, l10n: l10n),
-      ),
-    );
-  }
-
-  Widget _buildSetupView({
-    required int chosenTarget,
-    required TopikSessionState topikState,
-    required TopikSessionController topikCtrl,
-    required IeumL10n l10n,
-    required TextTheme textTheme,
-  }) {
-    final skillChoices = [
-      (null, l10n.topikSkillAll, 'world.topik_objects.topik_timer_target'),
-      (
-        TopikSection.reading,
-        l10n.topikSkillReading,
-        'world.topik_objects.topik_reading_object',
-      ),
-      (
-        TopikSection.listening,
-        l10n.topikSkillListening,
-        'world.topik_objects.topik_listening_object',
-      ),
-      (
-        TopikSection.writing,
-        l10n.topikSkillWriting,
-        'world.topik_objects.topik_writing_object',
-      ),
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _buildTargetLevelApplyCard(
-          chosenTarget: chosenTarget,
-          isRefreshing: topikState.isRefreshing,
-          l10n: l10n,
-          textTheme: textTheme,
-          onApply: () async {
-            IeumFeedback.play(FeedbackType.open);
-            await topikCtrl.applyTargetLevel(chosenTarget);
-            if (mounted) {
-              IeumFeedback.play(FeedbackType.complete);
-            }
-          },
-        ),
-        const SizedBox(height: IeumSpace.m),
-        PressableBlock(
-          padding: const EdgeInsets.all(IeumSpace.m),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(l10n.topikSkillFocusTitle, style: textTheme.titleSmall),
-              const SizedBox(height: IeumSpace.s),
-              for (var rowIdx = 0; rowIdx < 2; rowIdx++) ...[
-                if (rowIdx > 0) const SizedBox(height: IeumSpace.s),
-                Row(
-                  children: [
-                    for (var colIdx = 0; colIdx < 2; colIdx++) ...[
-                      if (colIdx > 0) const SizedBox(width: IeumSpace.s),
-                      Expanded(
-                        child: Builder(
-                          builder: (_) {
-                            final choice = skillChoices[rowIdx * 2 + colIdx];
-                            final active =
-                                topikState.selectedSection == choice.$1;
-                            return PressableBlock(
-                              onTap: () => topikCtrl.selectSection(choice.$1),
-                              feedbackType: FeedbackType.tab,
-                              backgroundColor: active
-                                  ? IeumColors.indigoDeep
-                                  : IeumColors.cream,
-                              borderColor: active
-                                  ? IeumColors.indigoRight
-                                  : IeumColors.sand,
-                              borderRadius: IeumRadius.s,
-                              shadowDepth: active ? 2 : 1,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: IeumSpace.s,
-                                vertical: IeumSpace.s,
-                              ),
-                              child: Row(
-                                children: [
-                                  Image.asset(
-                                    AssetCatalog.resolve(choice.$3),
-                                    width: 28,
-                                    height: 28,
-                                  ),
-                                  const SizedBox(width: IeumSpace.xs),
-                                  Expanded(
-                                    child: Text(
-                                      choice.$2,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: IeumTypography.captionSize,
-                                        fontWeight: FontWeight.w700,
-                                        color: active
-                                            ? IeumColors.cream
-                                            : IeumColors.indigoDeep,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    ],
-                  ],
+          VoxelButton(
+            label: 'Mulai latihan',
+            leading: const Icon(Icons.tune_rounded, size: 18),
+            variant: VoxelButtonVariant.primary,
+            expand: true,
+            onTap: () => _openInlineSetupSheet(topikState, topikCtrl),
+          ),
+          const SizedBox(height: IeumSpace.s),
+          PressableBlock(
+            onTap: () {
+              IeumFeedback.play(FeedbackType.open);
+              topikCtrl.startConfiguredSession(cfg);
+            },
+            backgroundColor: tokens.surfaceMuted,
+            borderColor: tokens.border,
+            borderRadius: IeumRadius.s,
+            shadowDepth: IeumElevation.none,
+            padding: const EdgeInsets.symmetric(
+              horizontal: IeumSpace.m,
+              vertical: IeumSpace.s,
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.replay_rounded,
+                  size: 18,
+                  color: tokens.primaryAction,
+                ),
+                const SizedBox(width: IeumSpace.s),
+                Expanded(
+                  child: Text(
+                    'Ulangi terakhir: ${cfg.tier.label} · ${cfg.scheme.label} · $modeLabel · $sectionLabel',
+                    style: textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ],
-              const SizedBox(height: IeumSpace.m),
-              Text(
-                '${topikState.questions.length} ${l10n.topikTitle}',
-                textAlign: TextAlign.center,
-                style: textTheme.bodySmall,
-              ),
-              const SizedBox(height: IeumSpace.s),
-              VoxelButton(
-                label: l10n.topikStartExamCta,
-                variant: VoxelButtonVariant.primary,
-                expand: true,
-                onTap: topikCtrl.startExam,
-              ),
-            ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
-  Widget _buildExamPageView({
-    required List<TopikQuestion> questions,
-    required PreferredLanguage preferredLanguage,
-    required TopikSessionState topikState,
-    required TopikSessionController topikCtrl,
-    required IeumL10n l10n,
+  Widget _buildReadinessCard({
+    required IeumThemeTokens tokens,
     required TextTheme textTheme,
+    required TopikReadinessResult readiness,
   }) {
-    if (questions.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    final idx = topikState.currentIndex.clamp(0, questions.length - 1);
-    final currentQuestion = questions[idx];
-    final isFirst = idx == 0;
-    final isLast = idx == questions.length - 1;
+    final subtitle = readiness.attemptCount == 0
+        ? 'Selesaikan minimal ${TopikReadinessEvaluator.minimumAttemptsForPointEstimate} sesi untuk estimasi kesiapan.'
+        : (readiness.isRange
+            ? 'Rentang estimasi ${readiness.minPercent}%–${readiness.maxPercent}% (${readiness.attemptCount}/${TopikReadinessEvaluator.minimumAttemptsForPointEstimate} sesi)'
+            : 'Estimasi kesiapan ${readiness.weightedPercent}% (${readiness.attemptCount} sesi)');
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                l10n.topikQuestionCounter(idx + 1, questions.length),
-                style: textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: IeumColors.indigoDeep,
+    return PressableBlock(
+      padding: const EdgeInsets.all(IeumSpace.m),
+      child: Row(
+        children: [
+          Icon(Icons.insights_outlined, color: tokens.primaryAction),
+          const SizedBox(width: IeumSpace.s),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Kesiapan TOPIK', style: textTheme.titleSmall),
+                const SizedBox(height: IeumSpace.xs),
+                Text(
+                  subtitle,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: tokens.textSecondary,
+                  ),
                 ),
-              ),
+              ],
             ),
-            TextButton(
-              onPressed: topikCtrl.returnToSetup,
-              child: Text(l10n.topikChangeFocusCta),
-            ),
-          ],
-        ),
-        BlockProgress(
-          value: (idx + 1) / questions.length,
-          totalBlocks: questions.length.clamp(2, 12),
-          height: 10,
-        ),
-        const SizedBox(height: IeumSpace.m),
-        _buildQuestionCard(
-          currentQuestion,
-          preferredLanguage,
-          topikState,
-          l10n,
-          textTheme,
-        ),
-        const SizedBox(height: IeumSpace.m),
-        Row(
-          children: [
-            Expanded(
-              child: VoxelButton(
-                label: l10n.prevButton,
-                variant: VoxelButtonVariant.surface,
-                onTap: isFirst ? null : topikCtrl.previousQuestion,
-              ),
-            ),
-            const SizedBox(width: IeumSpace.s),
-            if (!isLast)
-              Expanded(
-                child: VoxelButton(
-                  label: l10n.nextQuestionButton,
-                  variant: VoxelButtonVariant.primary,
-                  onTap: topikCtrl.nextQuestion,
-                ),
-              )
-            else
-              Expanded(
-                child: VoxelButton(
-                  label: l10n.submitExam,
-                  variant: VoxelButtonVariant.success,
-                  feedbackType: FeedbackType.complete,
-                  onTap: topikState.submitted
-                      ? null
-                      : () {
-                          final prevLevel =
-                              ref.read(profileProvider).stats.level;
-                          ref.read(profileProvider.notifier).addExp(20);
-                          topikCtrl.submit();
-                          final updated = ref.read(profileProvider);
-                          showCelebrationMoment(
-                            context: context,
-                            kind: updated.stats.level > prevLevel
-                                ? CelebrationKind.levelUp
-                                : CelebrationKind.lessonComplete,
-                            profile: updated,
-                            l10n: l10n,
-                          );
-                        },
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: IeumSpace.s),
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: IeumSpace.xs,
-          runSpacing: IeumSpace.xs,
-          children: List.generate(questions.length, (i) {
-            final answered = topikState.answers.containsKey(questions[i].id);
-            final current = i == idx;
-            return PressableBlock(
-              onTap: () => topikCtrl.goToQuestion(i),
-              backgroundColor: current
-                  ? IeumColors.indigoDeep
-                  : (answered ? IeumColors.gold : IeumColors.paper),
-              borderColor: current ? IeumColors.indigoRight : IeumColors.sand,
-              borderRadius: IeumRadius.s,
-              shadowDepth: current ? 2 : 0,
-              padding: const EdgeInsets.symmetric(
-                horizontal: IeumSpace.s + 2,
-                vertical: IeumSpace.xs,
-              ),
-              child: Text(
-                '${i + 1}',
-                style: TextStyle(
-                  fontSize: IeumTypography.captionSize,
-                  fontWeight: FontWeight.w700,
-                  color: current ? IeumColors.cream : IeumColors.indigoDeep,
-                ),
-              ),
-            );
-          }),
-        ),
-      ],
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _buildTargetLevelApplyCard({
+  Widget _buildTargetLevelCard({
+    required IeumThemeTokens tokens,
+    required TextTheme textTheme,
+    required IeumL10n l10n,
     required int chosenTarget,
     required bool isRefreshing,
-    required IeumL10n l10n,
-    required TextTheme textTheme,
-    required VoidCallback onApply,
+    required Future<void> Function() onApply,
   }) {
     return PressableBlock(
       padding: const EdgeInsets.all(IeumSpace.m),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(l10n.targetTopikTitle, style: textTheme.bodySmall),
-          const SizedBox(height: IeumSpace.xs),
-          Row(
-            children: List.generate(6, (idx) {
-              final level = idx + 1;
-              final active = level == chosenTarget;
-              return Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(right: idx == 5 ? 0 : IeumSpace.xs),
-                  child: PressableBlock(
-                    onTap: isRefreshing
-                        ? null
-                        : () => setState(() => _pendingLevel = level),
-                    feedbackType: FeedbackType.toggle,
-                    backgroundColor:
-                        active ? IeumColors.gold : IeumColors.cream,
-                    borderColor: active ? IeumColors.goldDark : IeumColors.sand,
-                    borderRadius: IeumRadius.s,
-                    padding:
-                        const EdgeInsets.symmetric(vertical: IeumSpace.xs + 2),
-                    child: Center(
-                      child: Text(
-                        '$level',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: IeumColors.indigoDeep,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }),
-          ),
+          Text('Target Level TOPIK', style: textTheme.titleSmall),
           const SizedBox(height: IeumSpace.s),
-          VoxelButton(
-            label: l10n.applyTargetCta,
-            variant: VoxelButtonVariant.secondary,
-            expand: true,
-            isLoading: isRefreshing,
-            onTap: isRefreshing ? null : onApply,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRefreshingCard(IeumL10n l10n, TextTheme textTheme) {
-    return Container(
-      padding: const EdgeInsets.all(IeumSpace.l),
-      decoration: BoxDecoration(
-        color: IeumColors.paper,
-        borderRadius: BorderRadius.circular(IeumRadius.m),
-        border: Border.all(color: IeumColors.indigoDeep, width: 1.5),
-      ),
-      child: Column(
-        children: [
-          const CircularProgressIndicator(),
-          const SizedBox(height: IeumSpace.m),
-          Text(
-            l10n.refreshingQuestionsLabel,
-            textAlign: TextAlign.center,
-            style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: IeumSpace.s),
-          const LinearProgressIndicator(),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeaderBanner(
-    IeumL10n l10n,
-    TextTheme textTheme,
-    int score,
-    int total,
-    bool submitted,
-  ) {
-    return PressableBlock(
-      padding: const EdgeInsets.all(IeumSpace.m),
-      child: Row(
-        children: [
-          Image.asset(
-            AssetCatalog.resolve('world.topik_objects.topik_timer_target'),
-            width: 52,
-            height: 52,
-          ),
-          const SizedBox(width: IeumSpace.s),
-          Expanded(
-            child: Text(
-              submitted ? l10n.scoreResult(score, total) : l10n.topikTitle,
-              style: textTheme.titleMedium,
-            ),
-          ),
-          Row(
+          Wrap(
+            spacing: IeumSpace.xs,
+            runSpacing: IeumSpace.xs,
             children: [
-              Text(l10n.focusMode, style: textTheme.bodySmall),
-              Switch(
-                value: _focusMode,
-                onChanged: (v) {
-                  IeumFeedback.play(
-                    v ? FeedbackType.toggle : FeedbackType.toggleOff,
-                  );
-                  setState(() => _focusMode = v);
-                },
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildQuestionCard(
-    TopikQuestion q,
-    PreferredLanguage preferredLanguage,
-    TopikSessionState topikState,
-    IeumL10n l10n,
-    TextTheme textTheme,
-  ) {
-    final chosen = topikState.answers[q.id];
-    final explanation = q.explanationFor(preferredLanguage);
-
-    return PressableBlock(
-      padding: const EdgeInsets.all(IeumSpace.m),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '${q.section.label}: ${q.promptFor(preferredLanguage)}',
-                  style: textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              if (q.section == TopikSection.listening || q.speechScript != null)
+              for (var level = 1; level <= _levelCount; level++)
                 PressableBlock(
-                  onTap: () =>
-                      ref.read(voiceOverProvider).speakKorean(q.ttsText),
-                  backgroundColor: IeumColors.indigoDeep,
-                  borderColor: IeumColors.indigoRight,
+                  onTap: () => setState(() => _pendingLevel = level),
+                  feedbackType: FeedbackType.tab,
+                  backgroundColor: chosenTarget == level
+                      ? tokens.secondaryAction
+                      : tokens.surfaceMuted,
+                  borderColor: chosenTarget == level
+                      ? tokens.secondaryActionBorder
+                      : tokens.border,
                   borderRadius: IeumRadius.s,
-                  shadowDepth: 2,
-                  padding: const EdgeInsets.all(IeumSpace.s),
-                  child: Image.asset(
-                    AssetCatalog.resolve('ui.icon.speaker'),
-                    width: 22,
-                    height: 22,
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: IeumSpace.m),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: List.generate(q.options.length, (idx) {
-              final selected = chosen == idx;
-              final isCorrectChoice =
-                  topikState.submitted && idx == q.correctIndex;
-              final isWrongChoice =
-                  topikState.submitted && selected && idx != q.correctIndex;
-              return Padding(
-                padding: const EdgeInsets.only(bottom: IeumSpace.s),
-                child: PressableBlock(
-                  onTap: topikState.submitted
-                      ? null
-                      : () => ref
-                          .read(topikSessionProvider.notifier)
-                          .selectAnswer(q.id, idx),
-                  backgroundColor: isCorrectChoice
-                      ? IeumColors.sage.withValues(alpha: 0.4)
-                      : isWrongChoice
-                          ? IeumColors.terracotta.withValues(alpha: 0.25)
-                          : selected
-                              ? IeumColors.gold
-                              : IeumColors.cream,
-                  borderColor: isCorrectChoice
-                      ? IeumColors.sageDark
-                      : isWrongChoice
-                          ? IeumColors.terracotta
-                          : selected
-                              ? IeumColors.goldDark
-                              : IeumColors.sand,
-                  borderRadius: IeumRadius.s,
-                  shadowDepth: selected ? 2 : 1,
+                  shadowDepth: IeumElevation.none,
                   padding: const EdgeInsets.symmetric(
                     horizontal: IeumSpace.m,
-                    vertical: IeumSpace.s + 2,
+                    vertical: IeumSpace.s,
                   ),
                   child: Text(
-                    '${idx + 1}. ${q.options[idx]}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: IeumColors.indigoDeep,
+                    'L$level',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: chosenTarget == level
+                          ? tokens.onSecondaryAction
+                          : tokens.textPrimary,
                     ),
                   ),
                 ),
-              );
-            }),
+            ],
           ),
-          if (topikState.submitted && explanation.isNotEmpty) ...[
-            const SizedBox(height: IeumSpace.xs),
-            Text(
-              '${l10n.explanationLabel}: $explanation',
-              style: textTheme.bodySmall?.copyWith(
-                color: chosen == q.correctIndex
-                    ? IeumColors.sageDark
-                    : IeumColors.terracottaDark,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
+          const SizedBox(height: IeumSpace.m),
+          VoxelButton(
+            label: isRefreshing ? 'Memperbarui...' : 'Terapkan Target',
+            variant: VoxelButtonVariant.secondary,
+            isLoading: isRefreshing,
+            expand: true,
+            onTap: isRefreshing ? null : onApply,
+          ),
         ],
       ),
     );

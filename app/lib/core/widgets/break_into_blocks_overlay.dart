@@ -100,11 +100,11 @@ class _BlockBurstPainter extends CustomPainter {
       return;
     }
     const palette = [
-      IeumColors.gold,
-      IeumColors.indigoTop,
-      IeumColors.sage,
-      IeumColors.cream,
-      IeumColors.terracotta,
+      IeumColors.ochre,
+      IeumColors.inkSoft,
+      IeumColors.moss,
+      IeumColors.surface,
+      IeumColors.clay,
     ];
     final alpha = (1.0 - progress).clamp(0.0, 1.0);
     for (var row = 0; row < 4; row++) {
@@ -125,7 +125,7 @@ class _BlockBurstPainter extends CustomPainter {
               width: cubeSize,
               height: cubeSize,
             ),
-            const Radius.circular(3),
+            const Radius.circular(IeumRadius.xs),
           ),
           paint,
         );

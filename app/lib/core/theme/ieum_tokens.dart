@@ -1,44 +1,71 @@
 import 'package:flutter/material.dart';
+import 'package:ieum_app/core/theme/generated_tokens.dart';
+
+export 'package:ieum_app/core/theme/ieum_theme_tokens.dart';
 
 class IeumColors {
   IeumColors._();
 
-  static const Color cream = Color(0xFFF2DDB4);
-  static const Color sand = Color(0xFFD8B47E);
-  static const Color paper = Color(0xFFFCF7EC);
-  static const Color indigoTint = Color(0xFFEDF0FA);
-  static const Color indigoTop = Color(0xFF4C5EA8);
-  static const Color indigoLeft = Color(0xFF33438A);
-  static const Color indigoRight = Color(0xFF222F66);
-  static const Color indigoDeep = Color(0xFF26346E);
-  static const Color gold = Color(0xFFF7D46E);
-  static const Color goldDark = Color(0xFFCFA73E);
-  static const Color terracotta = Color(0xFFE4694A);
-  static const Color terracottaDark = Color(0xFFB8492D);
-  static const Color sage = Color(0xFF9CC08F);
-  static const Color sageDark = Color(0xFF6E9362);
-  static const Color blockShadow = Color(0x669E7E4E);
-  static const Color softShadow = Color(0x1F222F66);
-  static const Color scrim = Color(0x24222F66);
+  static const Color paper = GeneratedDesignTokens.paper;
+  static const Color surface = GeneratedDesignTokens.surface;
+  static const Color sand = GeneratedDesignTokens.sand;
+  static const Color ink = GeneratedDesignTokens.ink;
+  static const Color inkSoft = GeneratedDesignTokens.inkSoft;
+  static const Color ochre = GeneratedDesignTokens.ochre;
+  static const Color clay = GeneratedDesignTokens.clay;
+  static const Color clayDark = GeneratedDesignTokens.clayDark;
+  static const Color moss = GeneratedDesignTokens.moss;
+  static const Color mossDark = GeneratedDesignTokens.mossDark;
+  static const Color night = GeneratedDesignTokens.night;
+  static const Color nightSurface = GeneratedDesignTokens.nightSurface;
+  static const Color nightBorder = GeneratedDesignTokens.nightBorder;
+  static const Color inkDeep = GeneratedDesignTokens.inkDeep;
+  static const Color inkMuted = GeneratedDesignTokens.inkMuted;
+  static const Color ochreDark = GeneratedDesignTokens.ochreDark;
+  static const Color transparent = Color(0x00000000);
+
+  static const Color blockShadow = Color(0x528A7858);
+  static const Color softShadow = Color(0x1F222A42);
+  static const Color scrim = Color(0x521F2535);
+
+  static const Color cream = paper;
+  static const Color indigoDeep = ink;
+  static const Color indigoRight = inkDeep;
+  static const Color indigoLeft = inkMuted;
+  static const Color indigoTop = inkSoft;
+  static const Color indigoTint = surface;
+  static const Color gold = ochre;
+  static const Color goldDark = ochreDark;
+  static const Color terracotta = clay;
+  static const Color terracottaDark = clayDark;
+  static const Color sage = moss;
+  static const Color sageDark = mossDark;
 }
 
 class IeumRadius {
   IeumRadius._();
 
-  static const double s = 12;
-  static const double m = 20;
-  static const double l = 28;
-  static const double pill = 999;
+  static const double xs = GeneratedDesignTokens.radiusXs;
+  static const double s = GeneratedDesignTokens.radiusS;
+  static const double m = GeneratedDesignTokens.radiusM;
+  static const double l = GeneratedDesignTokens.radiusL;
+  static const double pill = GeneratedDesignTokens.radiusPill;
 }
 
 class IeumSpace {
   IeumSpace._();
 
-  static const double xs = 4;
-  static const double s = 8;
-  static const double m = 16;
-  static const double l = 24;
-  static const double xl = 32;
+  static const double xxs = GeneratedDesignTokens.spaceXxs;
+  static const double xs = GeneratedDesignTokens.spaceXs;
+  static const double xsPlus = GeneratedDesignTokens.spaceXsPlus;
+  static const double s = GeneratedDesignTokens.spaceS;
+  static const double sPlus = GeneratedDesignTokens.spaceSPlus;
+  static const double mMinus = GeneratedDesignTokens.spaceMMinus;
+  static const double m = GeneratedDesignTokens.spaceM;
+  static const double l = GeneratedDesignTokens.spaceL;
+  static const double xl = GeneratedDesignTokens.spaceXl;
+  static const double xxl = GeneratedDesignTokens.spaceXxl;
+  static const double stageInset = GeneratedDesignTokens.spaceStageInset;
 }
 
 class IeumSpacing {
@@ -55,11 +82,86 @@ class IeumSpacing {
 class IeumTypography {
   IeumTypography._();
 
-  static const String uiFontFamily = 'Noto Sans KR';
-  static const String displayFontFamily = 'Do Hyeon';
-  static const double displayHeroSize = 40;
-  static const double titleSize = 24;
-  static const double headingSize = 18;
-  static const double bodySize = 15;
-  static const double captionSize = 12;
+  static const String uiFontFamily = GeneratedDesignTokens.uiFont;
+  static const String displayFontFamily = GeneratedDesignTokens.displayFont;
+  static const double microSize = GeneratedDesignTokens.fontMicro;
+  static const double labelSize = GeneratedDesignTokens.fontLabel;
+  static const double captionSize = GeneratedDesignTokens.fontCaption;
+  static const double bodySize = GeneratedDesignTokens.fontBody;
+  static const double headingSize = GeneratedDesignTokens.fontHeading;
+  static const double titleSize = GeneratedDesignTokens.fontTitle;
+  static const double flashcardSize = GeneratedDesignTokens.fontFlashcard;
+  static const double displayHeroSize = GeneratedDesignTokens.fontDisplayHero;
+  static const double hangulGlyphSize = GeneratedDesignTokens.fontHangulGlyph;
+}
+
+class IeumElevation {
+  IeumElevation._();
+
+  static const double none = GeneratedDesignTokens.elevationNone;
+  static const double subtle = GeneratedDesignTokens.elevationSubtle;
+  static const double raised = GeneratedDesignTokens.elevationRaised;
+}
+
+class IeumMotionTokens {
+  IeumMotionTokens._();
+
+  static const int fastMs = GeneratedDesignTokens.motionFastMs;
+  static const int normalMs = GeneratedDesignTokens.motionNormalMs;
+  static const Duration fast = Duration(milliseconds: fastMs);
+  static const Duration normal = Duration(milliseconds: normalMs);
+}
+
+class IeumShadows {
+  IeumShadows._();
+
+  static const List<BoxShadow> none = <BoxShadow>[];
+
+  static const List<BoxShadow> floatingNav = <BoxShadow>[
+    BoxShadow(
+      color: IeumColors.softShadow,
+      offset: Offset(0, 3),
+      blurRadius: 10,
+    ),
+  ];
+
+  static const List<BoxShadow> modalSheet = <BoxShadow>[
+    BoxShadow(
+      color: IeumColors.softShadow,
+      offset: Offset(0, -4),
+      blurRadius: 14,
+    ),
+  ];
+
+  static const List<BoxShadow> modalDialog = <BoxShadow>[
+    BoxShadow(
+      color: IeumColors.blockShadow,
+      offset: Offset(0, 4),
+      blurRadius: 0,
+    ),
+  ];
+
+  static const List<BoxShadow> stageCard = <BoxShadow>[
+    BoxShadow(
+      color: IeumColors.inkDeep,
+      offset: Offset(0, 3),
+      blurRadius: 0,
+    ),
+  ];
+
+  static List<BoxShadow> blockLip({
+    required Color color,
+    required double depth,
+  }) {
+    if (depth <= 0) {
+      return none;
+    }
+    return <BoxShadow>[
+      BoxShadow(
+        color: color,
+        offset: Offset(0, depth),
+        blurRadius: 0,
+      ),
+    ];
+  }
 }

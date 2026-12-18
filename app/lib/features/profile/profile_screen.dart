@@ -64,6 +64,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.ieumTokens;
     final profile = ref.watch(profileProvider);
     final deck = ref.watch(srsProvider);
     final l10n = IeumL10n.of(profile.preferredLanguage);
@@ -74,16 +75,16 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
         child: ListView(
           padding: const EdgeInsets.all(IeumSpace.m),
           children: [
-            _buildHeroCard(profile, l10n, textTheme),
+            _buildHeroCard(tokens, profile, l10n, textTheme),
             const SizedBox(height: IeumSpace.m),
-            _buildTabSwitcher(l10n),
+            _buildTabSwitcher(tokens, l10n),
             const SizedBox(height: IeumSpace.m),
             if (_tab == _ProfileTab.avatar)
-              _buildAvatarTab(profile, l10n, textTheme)
+              _buildAvatarTab(tokens, profile, l10n, textTheme)
             else if (_tab == _ProfileTab.stats)
               _buildStatsTab(profile, deck, l10n, textTheme)
             else
-              _buildSocialTab(profile, l10n, textTheme),
+              _buildSocialTab(tokens, profile, l10n, textTheme),
           ],
         ),
       ),
@@ -92,6 +93,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
   }
 
   Widget _buildHeroCard(
+    IeumThemeTokens tokens,
     UserProfile profile,
     IeumL10n l10n,
     TextTheme textTheme,
@@ -99,15 +101,12 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
     return Container(
       padding: const EdgeInsets.all(IeumSpace.m),
       decoration: BoxDecoration(
-        color: IeumColors.indigoDeep,
+        color: tokens.bannerBackground,
         borderRadius: BorderRadius.circular(IeumRadius.l),
-        boxShadow: const [
-          BoxShadow(
-            color: IeumColors.indigoRight,
-            offset: Offset(0, 5),
-            blurRadius: 0,
-          ),
-        ],
+        border: Border.all(
+          color: tokens.bannerBorder,
+          width: tokens.cardBorderWidth,
+        ),
       ),
       child: Column(
         children: [
@@ -118,21 +117,22 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                   IeumFeedback.play(FeedbackType.tap);
                   context.go(IeumRoutes.home);
                 },
-                icon: const Icon(Icons.arrow_back, color: IeumColors.cream),
+                icon: Icon(Icons.arrow_back, color: tokens.onBannerPrimary),
               ),
               Expanded(
                 child: Text(
                   l10n.profileTitle,
-                  style:
-                      textTheme.titleMedium?.copyWith(color: IeumColors.cream),
+                  style: textTheme.titleMedium?.copyWith(
+                    color: tokens.onBannerPrimary,
+                  ),
                 ),
               ),
               PressableBlock(
                 onTap: () => context.push(IeumRoutes.settings),
-                backgroundColor: IeumColors.indigoLeft,
-                borderColor: IeumColors.indigoTop,
+                backgroundColor: IeumColors.inkMuted,
+                borderColor: IeumColors.inkSoft,
                 borderRadius: IeumRadius.s,
-                shadowDepth: 2,
+                shadowDepth: IeumElevation.subtle,
                 padding: const EdgeInsets.all(IeumSpace.s),
                 semanticLabel: l10n.settingsTitle,
                 child: Image.asset(
@@ -155,15 +155,15 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
           Text(
             '${profile.displayName} • Lv.${profile.stats.level} • TOPIK ${profile.targetTopikLevel}',
             style: textTheme.bodyMedium?.copyWith(
-              color: IeumColors.gold,
+              color: tokens.onBannerAccent,
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: IeumSpace.xxs),
           Text(
             l10n.usernameTag(profile.effectiveUsername),
             style: textTheme.bodySmall?.copyWith(
-              color: IeumColors.cream,
+              color: tokens.onBannerPrimary,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -172,7 +172,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
     );
   }
 
-  Widget _buildTabSwitcher(IeumL10n l10n) {
+  Widget _buildTabSwitcher(IeumThemeTokens tokens, IeumL10n l10n) {
     final tabs = [
       (_ProfileTab.avatar, l10n.tabAvatar),
       (_ProfileTab.stats, l10n.tabStats),
@@ -181,7 +181,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
     return Container(
       padding: const EdgeInsets.all(IeumSpace.xs),
       decoration: BoxDecoration(
-        color: IeumColors.sand.withValues(alpha: 0.45),
+        color: tokens.border.withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(IeumRadius.pill),
       ),
       child: Row(
@@ -191,9 +191,8 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
             child: PressableBlock(
               onTap: () => setState(() => _tab = item.$1),
               feedbackType: FeedbackType.tab,
-              backgroundColor: active ? IeumColors.paper : Colors.transparent,
-              borderColor: active ? IeumColors.sand : Colors.transparent,
-              shadowDepth: active ? 2 : 0,
+              backgroundColor: active ? tokens.surface : IeumColors.transparent,
+              borderColor: active ? tokens.border : IeumColors.transparent,
               borderRadius: IeumRadius.pill,
               padding: const EdgeInsets.symmetric(vertical: IeumSpace.s),
               child: Center(
@@ -204,7 +203,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                   style: TextStyle(
                     fontSize: IeumTypography.captionSize,
                     fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                    color: IeumColors.indigoDeep,
+                    color: active ? tokens.textPrimary : tokens.textSecondary,
                   ),
                 ),
               ),
@@ -216,6 +215,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
   }
 
   Widget _buildAvatarTab(
+    IeumThemeTokens tokens,
     UserProfile profile,
     IeumL10n l10n,
     TextTheme textTheme,
@@ -236,10 +236,9 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                 setState(() => _previewState = IeumCharacterState.tryOn);
               },
               feedbackType: FeedbackType.avatarPop,
-              backgroundColor:
-                  selected ? IeumColors.indigoTint : IeumColors.paper,
-              borderColor: selected ? IeumColors.indigoDeep : IeumColors.sand,
-              borderWidth: selected ? 2 : 1.5,
+              backgroundColor: tokens.surface,
+              borderColor: selected ? tokens.primaryAction : tokens.border,
+              borderWidth: selected ? IeumSpace.xxs : tokens.cardBorderWidth,
               padding: const EdgeInsets.all(IeumSpace.s),
               child: Image.asset(
                 AssetCatalog.resolve('characters.avatar_$preset'),
@@ -263,7 +262,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
             _statusMessage!,
             textAlign: TextAlign.center,
             style: textTheme.bodySmall?.copyWith(
-              color: IeumColors.sageDark,
+              color: tokens.successText,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -271,7 +270,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
         const SizedBox(height: IeumSpace.m),
         VoxelButton(
           label: l10n.saveProfile,
-          variant: VoxelButtonVariant.secondary,
+          variant: VoxelButtonVariant.primary,
           expand: true,
           isLoading: _saving,
           onTap: () => _saveProfile(l10n),
@@ -344,6 +343,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
   }
 
   Widget _buildSocialTab(
+    IeumThemeTokens tokens,
     UserProfile profile,
     IeumL10n l10n,
     TextTheme textTheme,
@@ -370,7 +370,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                       l10n.usernameTag(profile.effectiveUsername),
                       style: textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: IeumColors.indigoDeep,
+                        color: tokens.textPrimary,
                       ),
                     ),
                     Text(
@@ -403,7 +403,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: IeumSpace.xxs),
                 Text(post.body, style: textTheme.bodySmall),
               ],
             ),

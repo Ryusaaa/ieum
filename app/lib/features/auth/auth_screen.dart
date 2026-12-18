@@ -62,6 +62,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.ieumTokens;
     final profile = ref.watch(profileProvider);
     final auth = ref.watch(authProvider);
     final l10n = IeumL10n.of(profile.preferredLanguage);
@@ -75,12 +76,15 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               StaggerIn(
-                  index: 0, child: _buildHeroCard(profile, l10n, textTheme)),
+                index: 0,
+                child: _buildHeroCard(tokens, profile, l10n, textTheme),
+              ),
               const SizedBox(height: IeumSpace.m),
-              StaggerIn(index: 1, child: _buildModeToggle(l10n)),
+              StaggerIn(index: 1, child: _buildModeToggle(tokens, l10n)),
               const SizedBox(height: IeumSpace.m),
               if (_isRegister) ...[
                 _buildField(
+                  tokens: tokens,
                   controller: _nameController,
                   label: l10n.displayNameLabel,
                   obscure: false,
@@ -88,6 +92,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 const SizedBox(height: IeumSpace.s),
               ],
               _buildField(
+                tokens: tokens,
                 controller: _emailController,
                 label: l10n.emailLabel,
                 obscure: false,
@@ -95,6 +100,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               ),
               const SizedBox(height: IeumSpace.s),
               _buildField(
+                tokens: tokens,
                 controller: _passwordController,
                 label: l10n.passwordLabel,
                 obscure: true,
@@ -104,7 +110,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 Text(
                   auth.errorMessage!,
                   style: textTheme.bodySmall?.copyWith(
-                    color: IeumColors.terracottaDark,
+                    color: tokens.dangerText,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -114,11 +120,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 l10n.appLanguageLabel,
                 style: textTheme.bodySmall?.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: IeumColors.indigoDeep,
+                  color: tokens.textPrimary,
                 ),
               ),
               const SizedBox(height: IeumSpace.s),
-              _buildLanguageRow(profile.preferredLanguage),
+              _buildLanguageRow(tokens, profile.preferredLanguage),
               const SizedBox(height: IeumSpace.l),
               VoxelButton(
                 label: _isRegister ? l10n.signUpAndStart : l10n.signInAndStart,
@@ -151,6 +157,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   }
 
   Widget _buildHeroCard(
+    IeumThemeTokens tokens,
     UserProfile profile,
     IeumL10n l10n,
     TextTheme textTheme,
@@ -161,15 +168,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         vertical: IeumSpace.l,
       ),
       decoration: BoxDecoration(
-        color: IeumColors.indigoDeep,
+        color: tokens.bannerBackground,
         borderRadius: BorderRadius.circular(IeumRadius.l),
-        boxShadow: const [
-          BoxShadow(
-            color: IeumColors.indigoRight,
-            offset: Offset(0, 6),
-            blurRadius: 0,
-          ),
-        ],
+        border: Border.all(
+          color: tokens.bannerBorder,
+          width: tokens.cardBorderWidth,
+        ),
       ),
       child: Column(
         children: [
@@ -177,7 +181,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             l10n.wordmark,
             style: textTheme.headlineMedium?.copyWith(
               fontSize: IeumTypography.displayHeroSize,
-              color: IeumColors.cream,
+              color: tokens.onBannerPrimary,
             ),
           ),
           const SizedBox(height: IeumSpace.s),
@@ -190,7 +194,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           const SizedBox(height: IeumSpace.s),
           Text(
             l10n.authSubtitle,
-            style: textTheme.bodyMedium?.copyWith(color: IeumColors.gold),
+            style: textTheme.bodyMedium?.copyWith(
+              color: tokens.onBannerAccent,
+            ),
             textAlign: TextAlign.center,
           ),
         ],
@@ -198,21 +204,23 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     );
   }
 
-  Widget _buildModeToggle(IeumL10n l10n) {
+  Widget _buildModeToggle(IeumThemeTokens tokens, IeumL10n l10n) {
     return Container(
       padding: const EdgeInsets.all(IeumSpace.xs),
       decoration: BoxDecoration(
-        color: IeumColors.sand.withValues(alpha: 0.45),
+        color: tokens.border.withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(IeumRadius.pill),
       ),
       child: Row(
         children: [
           _buildSegmentPill(
+            tokens: tokens,
             label: l10n.signIn,
             active: !_isRegister,
             onTap: () => setState(() => _isRegister = false),
           ),
           _buildSegmentPill(
+            tokens: tokens,
             label: l10n.signUp,
             active: _isRegister,
             onTap: () => setState(() => _isRegister = true),
@@ -223,6 +231,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   }
 
   Widget _buildSegmentPill({
+    required IeumThemeTokens tokens,
     required String label,
     required bool active,
     required VoidCallback onTap,
@@ -231,9 +240,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       child: PressableBlock(
         onTap: onTap,
         feedbackType: FeedbackType.tab,
-        backgroundColor: active ? IeumColors.paper : Colors.transparent,
-        borderColor: active ? IeumColors.sand : Colors.transparent,
-        shadowDepth: active ? 2 : 0,
+        backgroundColor: active ? tokens.surface : IeumColors.transparent,
+        borderColor: active ? tokens.border : IeumColors.transparent,
         borderRadius: IeumRadius.pill,
         padding: const EdgeInsets.symmetric(vertical: IeumSpace.s),
         child: Center(
@@ -241,7 +249,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             label,
             style: TextStyle(
               fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-              color: IeumColors.indigoDeep,
+              color: active ? tokens.textPrimary : tokens.textSecondary,
             ),
           ),
         ),
@@ -250,6 +258,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   }
 
   Widget _buildField({
+    required IeumThemeTokens tokens,
     required TextEditingController controller,
     required String label,
     required bool obscure,
@@ -260,10 +269,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: IeumTypography.captionSize,
             fontWeight: FontWeight.w700,
-            color: IeumColors.indigoDeep,
+            color: tokens.textPrimary,
           ),
         ),
         const SizedBox(height: IeumSpace.xs),
@@ -273,19 +282,24 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           keyboardType: keyboardType,
           decoration: InputDecoration(
             filled: true,
-            fillColor: IeumColors.paper,
+            fillColor: tokens.surface,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: IeumSpace.m,
-              vertical: IeumSpace.s + 4,
+              vertical: IeumSpace.mMinus,
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(IeumRadius.m),
-              borderSide: const BorderSide(color: IeumColors.sand, width: 1.5),
+              borderSide: BorderSide(
+                color: tokens.border,
+                width: tokens.cardBorderWidth,
+              ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(IeumRadius.m),
-              borderSide:
-                  const BorderSide(color: IeumColors.indigoDeep, width: 2),
+              borderSide: BorderSide(
+                color: tokens.textPrimary,
+                width: IeumSpace.xxs,
+              ),
             ),
           ),
         ),
@@ -293,21 +307,20 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     );
   }
 
-  Widget _buildLanguageRow(PreferredLanguage current) {
+  Widget _buildLanguageRow(IeumThemeTokens tokens, PreferredLanguage current) {
     return Row(
       children: PreferredLanguage.values.map((lang) {
         final active = lang == current;
+        final isLast = lang == PreferredLanguage.ko;
         return Expanded(
           child: Padding(
-            padding: EdgeInsets.only(
-              right: lang == PreferredLanguage.ko ? 0 : IeumSpace.s,
-            ),
+            padding: EdgeInsets.only(right: isLast ? 0 : IeumSpace.s),
             child: PressableBlock(
               onTap: () => ref.read(profileProvider.notifier).setLanguage(lang),
               feedbackType: FeedbackType.toggle,
-              backgroundColor:
-                  active ? IeumColors.indigoDeep : IeumColors.paper,
-              borderColor: active ? IeumColors.indigoRight : IeumColors.sand,
+              backgroundColor: active ? tokens.secondaryAction : tokens.surface,
+              borderColor:
+                  active ? tokens.secondaryActionBorder : tokens.border,
               borderRadius: IeumRadius.s,
               padding: const EdgeInsets.symmetric(vertical: IeumSpace.s),
               child: Center(
@@ -316,7 +329,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   style: TextStyle(
                     fontSize: IeumTypography.captionSize,
                     fontWeight: FontWeight.w700,
-                    color: active ? IeumColors.cream : IeumColors.indigoDeep,
+                    color:
+                        active ? tokens.onSecondaryAction : tokens.textPrimary,
                   ),
                 ),
               ),

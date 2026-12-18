@@ -5,6 +5,7 @@ from typing import Dict, List, Tuple
 
 from PIL import Image
 
+from stage_f_assets.asset_manifest import refresh_manifest_sizes
 from stage_f_assets.character_scenes import (
     avatar_cheer_frames,
     avatar_idle_frames,
@@ -22,6 +23,7 @@ from stage_f_assets.icon_scenes import (
     trophy_sparkle_frames,
 )
 from stage_f_assets.stage_backdrop_2d import render_voxel_stage_background
+from stage_f_assets.static_palette_remapper import remap_static_sprites
 from stage_f_assets.world_3d_animated import build_all_animated_glb_specs
 from stage_f_assets.world_3d_scenes import build_all_world_3d_scenes
 from voxel_engine.camera import CHARACTER_CAMERA, ICON_CAMERA, WORLD_CAMERA, CameraConfig
@@ -215,9 +217,14 @@ def run_stage_f_pipeline(repo_root: Path) -> Dict[str, object]:
     app_bg_webp.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(bg_webp, app_bg_webp)
 
+    remapped_static = remap_static_sprites(repo_root)
+    refreshed_entries = refresh_manifest_sizes(repo_root)
+
     return {
         "sprite_sheets": len(manifest_entries),
         "models_3d": len(model_entries),
+        "remapped_static_sprites": len(remapped_static),
+        "manifest_entries_refreshed": refreshed_entries,
         "stage_background": str(bg_webp),
         "sprite_contact_sheet": str(sprite_sheet_preview),
         "models_contact_sheet": str(world_sheet_path),

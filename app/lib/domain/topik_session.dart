@@ -1,3 +1,4 @@
+import 'package:ieum_app/domain/topik_scoring_engine.dart';
 import 'package:ieum_app/models/profile_models.dart';
 
 enum TopikSection {
@@ -24,7 +25,11 @@ class TopikQuestion {
     this.explanationId = '',
     this.explanationEn = '',
     this.explanationKo = '',
+    this.pointWeight,
+    this.sourceBookSlug,
   });
+
+  static const int unkeyedIndex = -1;
 
   final String id;
   final TopikSection section;
@@ -37,6 +42,20 @@ class TopikQuestion {
   final String explanationId;
   final String explanationEn;
   final String explanationKo;
+  final double? pointWeight;
+  final String? sourceBookSlug;
+
+  bool get hasAnswerKey => correctIndex >= 0 && correctIndex < options.length;
+
+  TopikScorableItem toScorableItem() {
+    return TopikScorableItem(
+      id: id,
+      section: section,
+      optionCount: options.length,
+      correctIndex: hasAnswerKey ? correctIndex : null,
+      pointWeight: pointWeight,
+    );
+  }
 
   String promptFor(PreferredLanguage lang) => switch (lang) {
         PreferredLanguage.id => prompt,

@@ -154,7 +154,7 @@ class _WidgetGalleryScreenState extends State<WidgetGalleryScreen> {
                 value: _exp,
                 suffix: ' EXP',
                 style: textTheme.titleMedium?.copyWith(
-                  color: IeumColors.indigoTop,
+                  color: context.ieumTokens.textSecondary,
                   fontWeight: FontWeight.w700,
                 ),
               ),
