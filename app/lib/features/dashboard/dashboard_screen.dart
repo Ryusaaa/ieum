@@ -183,6 +183,46 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 expand: true,
                 onTap: () => context.push(IeumRoutes.flashcards),
               ),
+              const SizedBox(height: IeumSpace.s),
+              PressableBlock(
+                onTap: () => context.push(IeumRoutes.contentLibrary),
+                feedbackType: FeedbackType.open,
+                backgroundColor: tokens.surface,
+                padding: const EdgeInsets.all(IeumSpace.m),
+                semanticLabel: l10n.contentLibraryTitle,
+                child: Row(
+                  children: [
+                    Image.asset(
+                      AssetCatalog.resolve('world.learning_objects.vocab_book'),
+                      width: IeumSpace.xxl,
+                      height: IeumSpace.xxl,
+                    ),
+                    const SizedBox(width: IeumSpace.m),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.contentLibraryTitle,
+                            style: textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: IeumSpace.xxs),
+                          Text(
+                            l10n.contentLibrarySubtitle,
+                            style: textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: tokens.textSecondary,
+                    ),
+                  ],
+                ),
+              ),
               const SizedBox(height: IeumSpace.l),
               Text(l10n.learningRoadmapTitle, style: textTheme.titleMedium),
               const SizedBox(height: IeumSpace.s),

@@ -517,4 +517,197 @@ class IeumL10n {
         'Korean voice pack (ko-KR) was not detected on device TTS — check Android TTS settings.',
         '기기에 한국어 TTS 음성 데이터가 감지되지 않았습니다. Android 음성 설정을 확인하세요.',
       );
+
+  String get contentLibraryTitle =>
+      _pick('Pustaka Buku', 'Book Library', '도서 라이브러리');
+  String get contentLibrarySubtitle => _pick(
+        'Unduh buku belajar untuk dibaca offline',
+        'Download study books for offline reading',
+        '오프라인 학습용 도서 다운로드',
+      );
+  String get contentLibraryOpenCta =>
+      _pick('Buka Pustaka', 'Open Library', '라이브러리 열기');
+  String get contentStorageTitle =>
+      _pick('Kelola Ruang Penyimpanan', 'Manage Storage', '저장 공간 관리');
+  String get contentStorageLimitTitle =>
+      _pick('Batas Ruang Offline', 'Offline Storage Limit', '오프라인 저장 한도');
+  String get contentStorageLimitSubtitle => _pick(
+        'Pilih batas maksimum penyimpanan buku di perangkat ini.',
+        'Choose the maximum storage for offline books on this device.',
+        '이 기기에 저장할 오프라인 도서의 최대 용량을 선택하세요.',
+      );
+  String contentStorageUsed(String used, String limit) => _pick(
+        '$used / $limit terpakai',
+        '$used / $limit used',
+        '$used / $limit 사용 중',
+      );
+  String contentDownloadedCount(int count) => _pick(
+        '$count buku terunduh',
+        '$count books downloaded',
+        '도서 $count권 다운로드됨',
+      );
+  String get contentOfflineBadge => _pick('Offline', 'Offline', '오프라인');
+  String get contentPrivateBadge => _pick('Privat', 'Private', '비공개');
+  String get contentAvailableOffline =>
+      _pick('Tersedia Offline', 'Available Offline', '오프라인 사용 가능');
+  String get contentLoadingCatalog => _pick(
+        'Memuat katalog buku...',
+        'Loading book catalog...',
+        '도서 목록을 불러오는 중...',
+      );
+  String get contentEmptyTitle => _pick(
+        'Belum ada buku tersedia',
+        'No books available yet',
+        '이용 가능한 도서가 아직 없습니다',
+      );
+  String get contentEmptyBody => _pick(
+        'Muat ulang untuk memeriksa katalog buku terbaru.',
+        'Refresh to check for the latest study books.',
+        '새로고침하여 최신 학습 도서를 확인하세요.',
+      );
+  String get contentRetryCta => _pick('Coba Lagi', 'Try Again', '다시 시도');
+  String get contentForbiddenTitle => _pick(
+        'Akses Buku Privat Dibatasi (403)',
+        'Private Book Access Restricted (403)',
+        '비공개 도서 접근 제한 (403)',
+      );
+  String get contentForbiddenBody => _pick(
+        'Buku berstatus privat memerlukan izin akun pemilik untuk diunduh atau dibuka.',
+        'Private books require owner account permission to download or open.',
+        '비공개 도서는 소유자 계정 권한이 있어야 다운로드하거나 열 수 있습니다.',
+      );
+  String get contentOfflineBannerTitle =>
+      _pick('Mode Offline Aktif', 'Offline Mode Active', '오프라인 모드 활성화');
+  String get contentOfflineBannerBody => _pick(
+        'Buku yang sudah terunduh tetap dapat dipelajari offline. Buku belum terunduh membutuhkan koneksi internet.',
+        'Downloaded books remain available offline. Undownloaded books require an internet connection.',
+        '다운로드한 도서는 오프라인으로 학습할 수 있습니다. 미다운로드 도서는 인터넷 연결이 필요합니다.',
+      );
+  String get contentNeedInternetTitle => _pick(
+      'Butuh Koneksi Internet', 'Internet Connection Required', '인터넷 연결 필요');
+  String get contentNeedInternetBody => _pick(
+        'Perlu internet untuk mengunduh buku ini.',
+        'Internet is required to download this book.',
+        '이 도서를 다운로드하려면 인터넷 연결이 필요합니다.',
+      );
+  String get contentDownloadCta => _pick('Unduh', 'Download', '다운로드');
+  String get contentResumeDownloadCta =>
+      _pick('Lanjutkan Unduhan', 'Resume Download', '다운로드 이어하기');
+  String get contentPauseDownloadCta => _pick('Jeda', 'Pause', '일시정지');
+  String get contentOpenBookCta => _pick('Buka', 'Open', '열기');
+  String get contentOpenNowCta => _pick('Buka Sekarang', 'Open Now', '지금 열기');
+  String get contentDeleteBookCta => _pick('Hapus', 'Delete', '삭제');
+  String contentUpdateBookCta(int version) => _pick(
+        'Perbarui (v$version)',
+        'Update (v$version)',
+        '업데이트 (v$version)',
+      );
+  String get contentCancelCta => _pick('Batal', 'Cancel', '취소');
+  String get contentCloseCta => _pick('Tutup', 'Close', '닫기');
+  String get contentNoItemsBadge => _pick(
+        '0 item • Belum ada item teks siap pakai',
+        '0 items • No text items ready yet',
+        '0개 항목 • 준비된 텍스트 항목 없음',
+      );
+  String contentItemCount(int count) =>
+      _pick('$count item', '$count items', '$count개 항목');
+  String get contentDownloadPreviewTitle =>
+      _pick('Konfirmasi Unduh Buku', 'Confirm Book Download', '도서 다운로드 확인');
+  String contentDownloadPreviewBody(String title, String size) => _pick(
+        'Unduh "$title" ($size) agar dapat dipelajari kapan saja secara offline?',
+        'Download "$title" ($size) so you can study anytime offline?',
+        '"$title" ($size) 도서를 다운로드하여 오프라인에서도 학습할까요?',
+      );
+  String get contentDownloadDoneTitle =>
+      _pick('Unduhan Selesai!', 'Download Complete!', '다운로드 완료!');
+  String contentDownloadDoneBody(String title) => _pick(
+        '"$title" siap dipelajari secara offline.',
+        '"$title" is ready for offline study.',
+        '"$title" 도서를 이제 오프라인으로 학습할 수 있습니다.',
+      );
+  String get contentDeleteConfirmTitle =>
+      _pick('Hapus Buku Offline?', 'Delete Offline Book?', '오프라인 도서 삭제');
+  String contentDeleteConfirmBody(String title) => _pick(
+        'Hapus salinan offline "$title" untuk mengosongkan ruang penyimpanan?',
+        'Remove the offline copy of "$title" to free up storage space?',
+        '"$title" 오프라인 사본을 삭제하여 저장 공간을 확보할까요?',
+      );
+  String get contentStorageLimitExceededBody => _pick(
+        'Ruang penyimpanan offline penuh. Naikkan batas ruang atau hapus buku lama.',
+        'Offline storage limit reached. Increase the limit or delete older books.',
+        '오프라인 저장 한도에 도달했습니다. 한도를 늘리거나 기존 도서를 삭제하세요.',
+      );
+  String contentKindLabel(String kind) => switch (kind) {
+        'kosakata' => _pick('Kosakata', 'Vocabulary', '어휘'),
+        'tata_bahasa' => _pick('Tata Bahasa', 'Grammar', '문법'),
+        'teks' => _pick('Teks Bacaan', 'Reading', '읽기'),
+        _ => kind,
+      };
+  String get contentAudioDevTitle =>
+      _pick('Audio Listening', 'Audio Listening', '듣기 오디오');
+  String get contentAudioDevSubtitle => _pick(
+        'Paket audio TOPIK & rekaman penutur asli',
+        'TOPIK audio packs & native recordings',
+        'TOPIK 듣기 팩 및 원어민 음성',
+      );
+  String get contentFeatureInDevTitle => _pick(
+        'Fitur sedang dalam pengembangan',
+        'Feature in development',
+        '기능 개발 중',
+      );
+  String get contentFeatureInDevBody => _pick(
+        'Fitur sedang dalam pengembangan. Saat ini kamu dapat memakai Voice Over (TTS) pada buku kosakata dan teks bacaan.',
+        'This feature is currently in development. For now, you can use Voice Over (TTS) in vocabulary and reading books.',
+        '현재 개발 중인 기능입니다. 지금은 어휘 및 읽기 도서의 음성 안내(TTS)를 사용할 수 있습니다.',
+      );
+  String get contentStudyEmpty => _pick(
+        'Belum ada item lokal untuk buku ini.',
+        'No local items found for this book.',
+        '이 도서의 로컬 학습 항목이 없습니다.',
+      );
+  String contentStudyItemCounter(int current, int total) => _pick(
+        'Item $current / $total',
+        'Item $current / $total',
+        '$current / $total 항목',
+      );
+  String get contentStudyFinishCta =>
+      _pick('Selesai Bab', 'Finish Chapter', '단원 완료');
+  String get contentStudyDoneTitle =>
+      _pick('Sesi Bacaan Selesai!', 'Study Session Complete!', '학습 완료!');
+  String contentStudyDoneBody(String title, int count) => _pick(
+        'Kamu telah menyelesaikan $count item dari "$title" secara offline.',
+        'You completed $count items from "$title" offline.',
+        '"$title"에서 $count개 항목을 오프라인으로 완료했습니다.',
+      );
+  String get contentStudyBackToLibrary =>
+      _pick('Kembali ke Pustaka', 'Back to Library', '라이브러리로 돌아가기');
+  String get contentSettingsLibraryTitle => _pick(
+        'Kelola Buku & Ruang Offline',
+        'Manage Books & Offline Storage',
+        '도서 및 오프라인 저장소 관리',
+      );
+  String get contentSettingsLibrarySub => _pick(
+        'Unduh buku, atur batas ruang, dan baca tanpa internet',
+        'Download books, set storage limits, and read offline',
+        '도서 다운로드, 저장 한도 설정 및 오프라인 읽기',
+      );
+  String contentDownloadingProgress(int done, int total) => _pick(
+        'Mengunduh $done / $total item...',
+        'Downloading $done / $total items...',
+        '$done / $total 항목 다운로드 중...',
+      );
+  String contentPausedProgress(int done, int total) => _pick(
+        'Terjeda di $done / $total item',
+        'Paused at $done / $total items',
+        '$done / $total 항목에서 일시정지됨',
+      );
+  String get contentGrammarPatternLabel =>
+      _pick('Pola Tata Bahasa', 'Grammar Pattern', '문법 패턴');
+  String get contentReadingPassageLabel =>
+      _pick('Teks Bacaan', 'Reading Passage', '읽기 지문');
+  String get contentVocabCardLabel =>
+      _pick('Kartu Kosakata', 'Vocabulary Card', '어휘 카드');
+  String get contentHideMeaning =>
+      _pick('Sembunyikan Arti', 'Hide Meaning', '뜻 숨기기');
+  String get contentRefreshTooltip => _pick('Muat Ulang', 'Refresh', '새로고침');
 }

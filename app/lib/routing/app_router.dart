@@ -1,5 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:ieum_app/core/routing/ieum_page_route.dart';
+import 'package:ieum_app/features/content/content_book_study_screen.dart';
+import 'package:ieum_app/features/content/content_library_screen.dart';
 import 'package:ieum_app/features/debug/avatar_debug_screen.dart';
 import 'package:ieum_app/features/debug/widget_gallery_screen.dart';
 import 'package:ieum_app/features/practice/grammar_screen.dart';
@@ -32,9 +34,13 @@ class IeumRoutes {
   static const String settings = '/settings';
   static const String socialFeeds = '/social/feeds';
   static const String voxelRoom = '/room';
+  static const String contentLibrary = '/library';
+  static const String contentBookStudy = '/library/:slug';
   static const String widgetGallery = '/debug/gallery';
   static const String widgetGalleryDetail = '/debug/gallery/detail';
   static const String avatarDebug = '/debug/avatar';
+
+  static String contentBookStudyPath(String slug) => '/library/$slug';
 }
 
 GoRouter buildAppRouter() {
@@ -131,6 +137,22 @@ GoRouter buildAppRouter() {
         pageBuilder: (_, state) => buildIeumTransitionPage(
           state: state,
           child: const VoxelRoomScreen(),
+        ),
+      ),
+      GoRoute(
+        path: IeumRoutes.contentLibrary,
+        pageBuilder: (_, state) => buildIeumTransitionPage(
+          state: state,
+          child: const ContentLibraryScreen(),
+        ),
+      ),
+      GoRoute(
+        path: IeumRoutes.contentBookStudy,
+        pageBuilder: (_, state) => buildIeumTransitionPage(
+          state: state,
+          child: ContentBookStudyScreen(
+            slug: state.pathParameters['slug'] ?? '',
+          ),
         ),
       ),
       GoRoute(
