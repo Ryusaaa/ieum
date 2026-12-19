@@ -109,23 +109,23 @@ class _IeumBottomNavState extends State<IeumBottomNav>
     final items = [
       (
         label: l10n.navHome,
-        assetId: 'world.learning_objects.learning_path_node',
+        assetId: 'ui.icon.nav_home',
       ),
       (
         label: l10n.navStudy,
-        assetId: 'world.learning_objects.srs_flashcard',
+        assetId: 'ui.icon.nav_study',
       ),
       (
         label: l10n.navTopik,
-        assetId: 'world.topik_objects.topik_timer_target',
+        assetId: 'ui.icon.nav_topik',
       ),
       (
         label: l10n.navTutor,
-        assetId: 'world.learning_objects.tutor_chat_bubble',
+        assetId: 'ui.icon.nav_tutor',
       ),
       (
         label: l10n.navProfile,
-        assetId: 'characters.avatar_preset_01',
+        assetId: 'ui.icon.nav_profile',
       ),
     ];
 
@@ -152,108 +152,112 @@ class _IeumBottomNavState extends State<IeumBottomNav>
           child: LayoutBuilder(
             builder: (context, constraints) {
               final slotWidth = constraints.maxWidth / items.length;
-              return Stack(
-                children: [
-                  AnimatedBuilder(
-                    animation: _positionAnim,
-                    builder: (context, _) {
-                      final left =
-                          (_positionAnim.value * slotWidth) + IeumSpace.xs;
-                      return Positioned(
-                        left: left,
-                        top: IeumSpace.xs,
-                        bottom: IeumSpace.xs,
-                        width: (slotWidth - IeumSpace.xs * 2).clamp(
-                          0.0,
-                          constraints.maxWidth,
-                        ),
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: tokens.surfaceMuted,
-                            borderRadius: BorderRadius.circular(IeumRadius.m),
-                            border: Border.all(
-                              color: tokens.border,
-                              width: tokens.cardBorderWidth,
-                            ),
+              return RepaintBoundary(
+                child: Stack(
+                  children: [
+                    AnimatedBuilder(
+                      animation: _positionAnim,
+                      builder: (context, _) {
+                        final left =
+                            (_positionAnim.value * slotWidth) + IeumSpace.xs;
+                        return Positioned(
+                          left: left,
+                          top: IeumSpace.xs,
+                          bottom: IeumSpace.xs,
+                          width: (slotWidth - IeumSpace.xs * 2).clamp(
+                            0.0,
+                            constraints.maxWidth,
                           ),
-                          child: Align(
-                            alignment: Alignment.bottomCenter,
-                            child: Container(
-                              height: _indicatorAccentHeight,
-                              width: _indicatorAccentWidth,
-                              margin: const EdgeInsets.only(
-                                bottom: IeumSpace.xxs,
-                              ),
-                              decoration: BoxDecoration(
-                                color: tokens.primaryAction,
-                                borderRadius:
-                                    BorderRadius.circular(IeumRadius.pill),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: tokens.surfaceMuted,
+                              borderRadius: BorderRadius.circular(IeumRadius.m),
+                              border: Border.all(
+                                color: tokens.border,
+                                width: tokens.cardBorderWidth,
                               ),
                             ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                  Row(
-                    children: List.generate(items.length, (idx) {
-                      final active = idx == widget.currentIndex;
-                      final item = items[idx];
-                      return Expanded(
-                        child: Semantics(
-                          button: true,
-                          selected: active,
-                          label: item.label,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () {
-                              if (active) {
-                                return;
-                              }
-                              IeumFeedback.play(FeedbackType.tab);
-                              context.go(_routes[idx]);
-                            },
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                AnimatedContainer(
-                                  duration: _slideDuration,
-                                  curve: Curves.easeOutCubic,
-                                  transform: Matrix4.translationValues(
-                                    0,
-                                    active ? -IeumSpace.xxs : 0,
-                                    0,
-                                  ),
-                                  child: Image.asset(
-                                    AssetCatalog.resolve(item.assetId),
-                                    width: _iconSize,
-                                    height: _iconSize,
-                                  ),
+                            child: Align(
+                              alignment: Alignment.bottomCenter,
+                              child: Container(
+                                height: _indicatorAccentHeight,
+                                width: _indicatorAccentWidth,
+                                margin: const EdgeInsets.only(
+                                  bottom: IeumSpace.xxs,
                                 ),
-                                const SizedBox(height: IeumSpace.xxs),
-                                Text(
-                                  item.label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontFamily: IeumTypography.uiFontFamily,
-                                    fontSize: IeumTypography.labelSize,
-                                    fontWeight: active
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                    color: active
-                                        ? tokens.textPrimary
-                                        : tokens.textSecondary,
-                                  ),
+                                decoration: BoxDecoration(
+                                  color: tokens.primaryAction,
+                                  borderRadius:
+                                      BorderRadius.circular(IeumRadius.pill),
                                 ),
-                              ],
+                              ),
                             ),
                           ),
-                        ),
-                      );
-                    }),
-                  ),
-                ],
+                        );
+                      },
+                    ),
+                    Row(
+                      children: List.generate(items.length, (idx) {
+                        final active = idx == widget.currentIndex;
+                        final item = items[idx];
+                        return Expanded(
+                          child: Semantics(
+                            button: true,
+                            selected: active,
+                            label: item.label,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () {
+                                if (active) {
+                                  return;
+                                }
+                                IeumFeedback.play(FeedbackType.tab);
+                                context.go(_routes[idx]);
+                              },
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  AnimatedContainer(
+                                    duration: _slideDuration,
+                                    curve: Curves.easeOutCubic,
+                                    transform: Matrix4.translationValues(
+                                      0,
+                                      active ? -IeumSpace.xxs : 0,
+                                      0,
+                                    ),
+                                    child: Image.asset(
+                                      AssetCatalog.resolve(item.assetId),
+                                      width: _iconSize,
+                                      height: _iconSize,
+                                      cacheWidth: 96,
+                                      cacheHeight: 96,
+                                    ),
+                                  ),
+                                  const SizedBox(height: IeumSpace.xxs),
+                                  Text(
+                                    item.label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontFamily: IeumTypography.uiFontFamily,
+                                      fontSize: IeumTypography.labelSize,
+                                      fontWeight: active
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      color: active
+                                          ? tokens.textPrimary
+                                          : tokens.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                  ],
+                ),
               );
             },
           ),

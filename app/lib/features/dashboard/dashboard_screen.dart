@@ -193,9 +193,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 child: Row(
                   children: [
                     Image.asset(
-                      AssetCatalog.resolve('world.learning_objects.vocab_book'),
+                      AssetCatalog.resolve('ui.icon.menu_library'),
                       width: IeumSpace.xxl,
                       height: IeumSpace.xxl,
+                      cacheWidth: 128,
+                      cacheHeight: 128,
                     ),
                     const SizedBox(width: IeumSpace.m),
                     Expanded(

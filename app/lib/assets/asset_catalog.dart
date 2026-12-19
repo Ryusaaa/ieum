@@ -88,6 +88,16 @@ class AssetCatalog {
     'ui.icon.speaker': 'assets/ui/icons/ui_icon_speaker_sound.webp',
     'ui.icon.flame': 'assets/ui/icons/ui_icon_streak_flame.webp',
     'ui.icon.friends': 'assets/ui/icons/ui_icon_friends_social.webp',
+    'ui.icon.nav_home': 'assets/ui/icons/ui_icon_nav_home.webp',
+    'ui.icon.nav_study': 'assets/ui/icons/ui_icon_nav_study.webp',
+    'ui.icon.nav_topik': 'assets/ui/icons/ui_icon_nav_topik.webp',
+    'ui.icon.nav_tutor': 'assets/ui/icons/ui_icon_nav_tutor.webp',
+    'ui.icon.nav_profile': 'assets/ui/icons/ui_icon_nav_profile.webp',
+    'ui.icon.menu_library': 'assets/ui/icons/ui_icon_menu_library.webp',
+    'ui.icon.menu_hangul': 'assets/ui/icons/ui_icon_menu_hangul.webp',
+    'ui.icon.menu_grammar': 'assets/ui/icons/ui_icon_menu_grammar.webp',
+    'ui.icon.menu_room': 'assets/ui/icons/ui_icon_menu_room.webp',
+    'ui.icon.menu_translate': 'assets/ui/icons/ui_icon_menu_translate.webp',
     'characters.avatar_hair_wave_01':
         'assets/characters/avatar/hair/avatar_hair_wave_01.webp',
     'characters.avatar_outfit_jacket_01':
