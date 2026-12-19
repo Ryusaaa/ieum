@@ -15,6 +15,7 @@ import 'package:ieum_app/core/widgets/ieum_sheet.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/stagger_in.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
+import 'package:ieum_app/domain/exp_policy.dart';
 import 'package:ieum_app/domain/readiness_calculator.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_avatar.dart';
@@ -299,8 +300,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       kind: CelebrationKind.rewardChest,
                       profile: profile,
                       l10n: l10n,
-                      onChestOpened: () =>
-                          ref.read(profileProvider.notifier).addExp(25),
+                      onChestOpened: () => ref
+                          .read(profileProvider.notifier)
+                          .addExp(
+                              ExpPolicy.expFor(ExpAwardEvent.dailyQuestClaim)),
                     );
                   },
                 )

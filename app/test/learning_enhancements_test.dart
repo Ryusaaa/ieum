@@ -19,10 +19,12 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   SharedPreferences.setMockInitialValues({});
 
-  test('SettingsController enables reduceMotion by default', () {
+  test('SettingsController defaults reduceMotion off and toggles cleanly', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
 
+    expect(container.read(settingsProvider).reduceMotion, isFalse);
+    container.read(settingsProvider.notifier).setReduceMotion(true);
     expect(container.read(settingsProvider).reduceMotion, isTrue);
   });
 
@@ -143,8 +145,7 @@ void main() {
     expect(find.byType(LinearProgressIndicator), findsAtLeastNWidgets(1));
   });
 
-  testWidgets(
-      'Settings hides Reduce Motion toggle since it is always applied directly',
+  testWidgets('Settings exposes Reduce Motion and Theme Mode controls',
       (WidgetTester tester) async {
     await tester.pumpWidget(const ProviderScope(child: IeumApp()));
     await tester.ensureVisible(find.text('Lanjut Mode Offline'));
@@ -153,7 +154,8 @@ void main() {
 
     await tester.tap(find.bySemanticsLabel('Pengaturan Aplikasi'));
     await tester.pumpAndSettle();
-    expect(find.text('Kurangi Gerakan (Reduce Motion)'), findsNothing);
+    expect(find.text('Kurangi Gerakan (Reduce Motion)'), findsOneWidget);
+    expect(find.text('Tema Tampilan'), findsOneWidget);
   });
 
   testWidgets(

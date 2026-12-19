@@ -97,8 +97,59 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       onChanged: settingsCtrl.setHapticsEnabled,
                       textTheme: textTheme,
                     ),
+                    Divider(color: tokens.border),
+                    _switchRow(
+                      assetId: 'ui.icon.settings',
+                      title: l10n.reduceMotionTitle,
+                      subtitle: 'Matikan transisi & gerak kustom',
+                      value: settings.reduceMotion,
+                      onChanged: settingsCtrl.setReduceMotion,
+                      textTheme: textTheme,
+                    ),
                   ],
                 ),
+              ),
+              const SizedBox(height: IeumSpace.m),
+              Text('Tema Tampilan', style: textTheme.titleMedium),
+              const SizedBox(height: IeumSpace.s),
+              Row(
+                children: [
+                  for (final entry in [
+                    (ThemeMode.system, 'Sistem'),
+                    (ThemeMode.light, 'Terang'),
+                    (ThemeMode.dark, 'Gelap'),
+                  ]) ...[
+                    if (entry.$1 != ThemeMode.system)
+                      const SizedBox(width: IeumSpace.s),
+                    Expanded(
+                      child: PressableBlock(
+                        onTap: () => settingsCtrl.setThemeMode(entry.$1),
+                        feedbackType: FeedbackType.tab,
+                        backgroundColor: settings.themeMode == entry.$1
+                            ? tokens.secondaryAction
+                            : tokens.surface,
+                        borderColor: settings.themeMode == entry.$1
+                            ? tokens.secondaryActionBorder
+                            : tokens.border,
+                        padding: const EdgeInsets.symmetric(
+                          vertical: IeumSpace.sPlus,
+                          horizontal: IeumSpace.s,
+                        ),
+                        child: Text(
+                          entry.$2,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: IeumTypography.captionSize,
+                            fontWeight: FontWeight.w700,
+                            color: settings.themeMode == entry.$1
+                                ? tokens.onSecondaryAction
+                                : tokens.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
               const SizedBox(height: IeumSpace.m),
               Text(l10n.interfaceLangTitle, style: textTheme.titleMedium),

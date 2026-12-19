@@ -7,6 +7,7 @@ import 'package:ieum_app/core/feedback/voice_service.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
+import 'package:ieum_app/domain/exp_policy.dart';
 import 'package:ieum_app/domain/grammar_catalog.dart';
 import 'package:ieum_app/features/quests/daily_quest_controller.dart';
 import 'package:ieum_app/routing/app_router.dart';
@@ -29,7 +30,9 @@ class _GrammarStudioScreenState extends ConsumerState<GrammarStudioScreen> {
     setState(() => _selectedOptions[unit.id] = index);
     IeumFeedback.play(correct ? FeedbackType.correct : FeedbackType.wrong);
     if (correct && _rewardedUnits.add(unit.id)) {
-      ref.read(profileProvider.notifier).addExp(5);
+      ref
+          .read(profileProvider.notifier)
+          .addExp(ExpPolicy.expFor(ExpAwardEvent.grammarDrillCorrect));
       ref
           .read(dailyQuestProvider.notifier)
           .increment(DailyQuestKind.drillPractice);

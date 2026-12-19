@@ -56,4 +56,11 @@ class GeneratedDesignTokens {
 
   static const int motionFastMs = 150;
   static const int motionNormalMs = 220;
+  static const int motionMicroMs = 120;
+  static const int motionSmallMs = 220;
+  static const int motionMediumMs = 320;
+  static const int motionLargeMs = 450;
+  static const int motionRewardMs = 700;
+  static const int motionExitMicroMs = 90;
+  static const int motionExitMediumMs = 220;
 }

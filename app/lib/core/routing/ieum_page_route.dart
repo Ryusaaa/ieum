@@ -1,68 +1,49 @@
+import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ieum_app/core/motion/ieum_motion.dart';
 import 'package:ieum_app/core/motion/motion_scope.dart';
-import 'package:ieum_app/core/theme/ieum_tokens.dart';
+
+enum IeumTransitionKind { fadeThrough, sharedAxisX, sharedAxisZ }
 
 CustomTransitionPage<T> buildIeumTransitionPage<T>({
   required GoRouterState state,
   required Widget child,
   bool enableSwipeBack = true,
+  IeumTransitionKind transitionKind = IeumTransitionKind.sharedAxisX,
 }) {
   return CustomTransitionPage<T>(
     key: state.pageKey,
-    transitionDuration: IeumMotion.base,
-    reverseTransitionDuration: IeumMotion.base,
+    transitionDuration: IeumMotion.large,
+    reverseTransitionDuration: IeumMotion.medium,
     child: enableSwipeBack ? IeumSwipeBackWrapper(child: child) : child,
     transitionsBuilder: (context, animation, secondaryAnimation, pageChild) {
-      final motion = MotionScope.of(context);
-      if (motion.reduceMotion) {
+      if (IeumMotion.isReduced(context)) {
         return FadeTransition(
-          opacity: CurvedAnimation(
-            parent: animation,
-            curve: IeumMotion.iosStandard,
-          ),
+          opacity: animation,
           child: pageChild,
         );
       }
-      final incomingSlide = Tween<Offset>(
-        begin: const Offset(1, 0),
-        end: Offset.zero,
-      ).animate(
-        CurvedAnimation(parent: animation, curve: IeumMotion.easeOutExpo),
-      );
-      final outgoingParallax = Tween<Offset>(
-        begin: Offset.zero,
-        end: const Offset(-0.3, 0),
-      ).animate(
-        CurvedAnimation(
-          parent: secondaryAnimation,
-          curve: IeumMotion.iosStandard,
-        ),
-      );
-      final dimOpacity = Tween<double>(begin: 0, end: 0.14).animate(
-        CurvedAnimation(
-          parent: secondaryAnimation,
-          curve: IeumMotion.iosStandard,
-        ),
-      );
-
-      return SlideTransition(
-        position: outgoingParallax,
-        child: Stack(
-          fit: StackFit.passthrough,
-          children: [
-            SlideTransition(position: incomingSlide, child: pageChild),
-            IgnorePointer(
-              child: FadeTransition(
-                opacity: dimOpacity,
-                child: const ColoredBox(color: IeumColors.indigoRight),
-              ),
-            ),
-          ],
-        ),
-      );
+      return switch (transitionKind) {
+        IeumTransitionKind.fadeThrough => FadeThroughTransition(
+            animation: animation,
+            secondaryAnimation: secondaryAnimation,
+            child: pageChild,
+          ),
+        IeumTransitionKind.sharedAxisZ => SharedAxisTransition(
+            animation: animation,
+            secondaryAnimation: secondaryAnimation,
+            transitionType: SharedAxisTransitionType.scaled,
+            child: pageChild,
+          ),
+        IeumTransitionKind.sharedAxisX => SharedAxisTransition(
+            animation: animation,
+            secondaryAnimation: secondaryAnimation,
+            transitionType: SharedAxisTransitionType.horizontal,
+            child: pageChild,
+          ),
+      };
     },
   );
 }

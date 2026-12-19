@@ -13,9 +13,12 @@ import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/core/widgets/animated_voxel_icon.dart';
 import 'package:ieum_app/core/widgets/block_progress.dart';
 import 'package:ieum_app/core/widgets/ieum_bottom_nav.dart';
+import 'package:ieum_app/core/widgets/ieum_connecting_progress.dart';
+import 'package:ieum_app/core/widgets/ieum_dialog.dart';
 import 'package:ieum_app/core/widgets/practice_feedback_popup.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
+import 'package:ieum_app/domain/exp_policy.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_avatar.dart';
 import 'package:ieum_app/features/content/content_controller.dart';
@@ -166,7 +169,9 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
     ref.read(srsProvider.notifier).reviewCard(cardId, grade);
     ref.read(dailyQuestProvider.notifier).increment(DailyQuestKind.reviewCards);
     if (isGood) {
-      ref.read(profileProvider.notifier).addExp(10);
+      ref
+          .read(profileProvider.notifier)
+          .addExp(ExpPolicy.expFor(ExpAwardEvent.srsReviewGood));
     }
     final remaining =
         ref.read(srsProvider).dueCards(DateTime.now().toUtc()).length;
@@ -211,7 +216,6 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
     });
     if (isCorrect) {
       IeumFeedback.play(FeedbackType.correct);
-      ref.read(profileProvider.notifier).addExp(10);
     } else {
       IeumFeedback.play(FeedbackType.wrong);
       if (!MotionScope.of(context).reduceMotion) {
@@ -230,7 +234,9 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
       title: isCorrect ? 'Jawaban Benar' : 'Kurang Tepat',
       explanation: explanation,
       continueLabel: 'Lanjut',
-      expAwarded: isCorrect ? 10 : 0,
+      expAwarded: ExpPolicy.showExpInPracticePopup(ExpAwardEvent.quizCorrect)
+          ? ExpPolicy.expFor(ExpAwardEvent.quizCorrect)
+          : 0,
     );
     if (!mounted) {
       return;
@@ -315,9 +321,9 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
         ),
         const SizedBox(width: IeumSpace.s),
         Expanded(
-          child: BlockProgress(
+          child: IeumConnectingProgress(
             value: progressValue,
-            totalBlocks: 6,
+            blocks: 6,
             semanticLabel: '$completed / $total',
           ),
         ),
@@ -500,6 +506,54 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
                           color: tokens.textSecondary,
                         ),
                       ),
+                      if (card.isMachineTranslated ||
+                          card.isFallbackEnglishFor(
+                              profile.preferredLanguage)) ...[
+                        const SizedBox(height: IeumSpace.xs),
+                        Wrap(
+                          spacing: IeumSpace.s,
+                          runSpacing: IeumSpace.xs,
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: IeumSpace.s,
+                                vertical: IeumSpace.xxs,
+                              ),
+                              decoration: BoxDecoration(
+                                color: tokens.surfaceMuted,
+                                borderRadius:
+                                    BorderRadius.circular(IeumRadius.pill),
+                                border: Border.all(color: tokens.border),
+                              ),
+                              child: Text(
+                                card.isMachineTranslated
+                                    ? 'Terjemahan otomatis'
+                                    : 'Bahasa Inggris (belum diterjemahkan)',
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: tokens.textSecondary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            if (card.isMachineTranslated)
+                              TextButton(
+                                onPressed: () {
+                                  ref
+                                      .read(srsProvider.notifier)
+                                      .reportTranslationIssue(card.id);
+                                  showIeumToast(
+                                    context,
+                                    message:
+                                        'Laporan terjemahan disimpan secara lokal.',
+                                  );
+                                },
+                                child: const Text('Laporkan terjemahan'),
+                              ),
+                          ],
+                        ),
+                      ],
                       if (card.exampleKo.isNotEmpty) ...[
                         const SizedBox(height: IeumSpace.s),
                         Text(
@@ -752,9 +806,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
                     const SizedBox(width: IeumSpace.s),
                     Expanded(
                       child: Text(
-                        _answerCorrect!
-                            ? '${l10n.correctBanner} +10 EXP'
-                            : l10n.wrongBanner,
+                        _answerCorrect! ? l10n.correctBanner : l10n.wrongBanner,
                         style: textTheme.titleMedium?.copyWith(
                           color: _answerCorrect!
                               ? tokens.successText

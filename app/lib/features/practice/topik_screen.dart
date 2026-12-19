@@ -8,6 +8,7 @@ import 'package:ieum_app/core/l10n/ieum_l10n.dart';
 import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/core/widgets/ieum_bottom_nav.dart';
+import 'package:ieum_app/core/widgets/ieum_dialog.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
 import 'package:ieum_app/domain/topik_scoring_engine.dart';
@@ -63,15 +64,8 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
         .map((meta) => meta.book)
         .toList(growable: false);
 
-    await showModalBottomSheet<void>(
+    await showIeumBottomSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: context.ieumTokens.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(IeumRadius.l),
-        ),
-      ),
       builder: (sheetContext) {
         return TopikSetupSheet(
           initialConfig: topikState.config,
@@ -262,7 +256,8 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Kesiapan TOPIK', style: textTheme.titleSmall),
+                Text('Penguasaan Materi (Estimasi)',
+                    style: textTheme.titleSmall),
                 const SizedBox(height: IeumSpace.xs),
                 Text(
                   subtitle,

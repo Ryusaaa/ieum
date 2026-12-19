@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
@@ -11,24 +12,28 @@ class AppSettingsState {
     required this.hapticsEnabled,
     required this.voiceOverEnabled,
     required this.reduceMotion,
+    this.themeMode = ThemeMode.system,
   });
 
   final bool sfxEnabled;
   final bool hapticsEnabled;
   final bool voiceOverEnabled;
   final bool reduceMotion;
+  final ThemeMode themeMode;
 
   AppSettingsState copyWith({
     bool? sfxEnabled,
     bool? hapticsEnabled,
     bool? voiceOverEnabled,
     bool? reduceMotion,
+    ThemeMode? themeMode,
   }) {
     return AppSettingsState(
       sfxEnabled: sfxEnabled ?? this.sfxEnabled,
       hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
       voiceOverEnabled: voiceOverEnabled ?? this.voiceOverEnabled,
       reduceMotion: reduceMotion ?? this.reduceMotion,
+      themeMode: themeMode ?? this.themeMode,
     );
   }
 }
@@ -37,6 +42,8 @@ class SettingsController extends Notifier<AppSettingsState> {
   static const String _sfxKey = 'ieum.settings.sfx';
   static const String _hapticsKey = 'ieum.settings.haptics';
   static const String _voiceKey = 'ieum.settings.voice_over';
+  static const String _reduceMotionKey = 'ieum.settings.reduce_motion';
+  static const String _themeModeKey = 'ieum.settings.theme_mode';
 
   bool _disposed = false;
 
@@ -49,7 +56,8 @@ class SettingsController extends Notifier<AppSettingsState> {
       sfxEnabled: true,
       hapticsEnabled: true,
       voiceOverEnabled: true,
-      reduceMotion: true,
+      reduceMotion: false,
+      themeMode: ThemeMode.system,
     );
   }
 
@@ -59,16 +67,25 @@ class SettingsController extends Notifier<AppSettingsState> {
       if (_disposed) {
         return;
       }
+      final rawTheme = prefs.getString(_themeModeKey);
+      final parsedTheme = switch (rawTheme) {
+        'light' => ThemeMode.light,
+        'dark' => ThemeMode.dark,
+        _ => ThemeMode.system,
+      };
       final next = AppSettingsState(
         sfxEnabled: prefs.getBool(_sfxKey) ?? state.sfxEnabled,
         hapticsEnabled: prefs.getBool(_hapticsKey) ?? state.hapticsEnabled,
         voiceOverEnabled: prefs.getBool(_voiceKey) ?? state.voiceOverEnabled,
-        reduceMotion: true,
+        reduceMotion: prefs.getBool(_reduceMotionKey) ?? state.reduceMotion,
+        themeMode: parsedTheme,
       );
       _syncFeedbackService(next);
       final changed = next.sfxEnabled != state.sfxEnabled ||
           next.hapticsEnabled != state.hapticsEnabled ||
-          next.voiceOverEnabled != state.voiceOverEnabled;
+          next.voiceOverEnabled != state.voiceOverEnabled ||
+          next.reduceMotion != state.reduceMotion ||
+          next.themeMode != state.themeMode;
       if (changed) {
         state = next;
       }
@@ -99,6 +116,34 @@ class SettingsController extends Notifier<AppSettingsState> {
     state = state.copyWith(voiceOverEnabled: enabled);
     IeumFeedback.play(enabled ? FeedbackType.toggle : FeedbackType.toggleOff);
     unawaited(_saveBool(_voiceKey, enabled));
+  }
+
+  void setReduceMotion(bool enabled) {
+    state = state.copyWith(reduceMotion: enabled);
+    IeumFeedback.play(enabled ? FeedbackType.toggle : FeedbackType.toggleOff);
+    unawaited(_saveBool(_reduceMotionKey, enabled));
+  }
+
+  void setThemeMode(ThemeMode mode) {
+    state = state.copyWith(themeMode: mode);
+    IeumFeedback.play(FeedbackType.tab);
+    final raw = switch (mode) {
+      ThemeMode.light => 'light',
+      ThemeMode.dark => 'dark',
+      ThemeMode.system => 'system',
+    };
+    unawaited(_saveString(_themeModeKey, raw));
+  }
+
+  Future<void> _saveString(String key, String value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(key, value);
+    } on MissingPluginException {
+      return;
+    } on PlatformException {
+      return;
+    }
   }
 
   void _syncFeedbackService(AppSettingsState current) {
