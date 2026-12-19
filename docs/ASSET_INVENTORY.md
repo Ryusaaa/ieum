@@ -148,8 +148,12 @@ Status dokumen: In Progress. Hanya aset yang benar-benar ada di repositori yang 
 | `model3d.voxel_topik_listening` | Ikon TOPIK Listening 3D (3 node) | 68 / `pulse` | 8.6 KB | `assets/models_3d/voxel_topik_listening.glb` | In Progress | Simulasi TOPIK |
 | `model3d.voxel_topik_reading` | Ikon TOPIK Reading 3D | 70 / — | 7.5 KB | `assets/models_3d/voxel_topik_reading.glb` | In Progress | Simulasi TOPIK |
 | `model3d.voxel_topik_writing` | Ikon TOPIK Writing 3D | 52 / — | 5.9 KB | `assets/models_3d/voxel_topik_writing.glb` | In Progress | Simulasi TOPIK |
-| `model3d.manifest_json` | Daftar 18 model `.glb`, node, dan klip animasi | — | — | `assets/models_3d/models_3d_manifest.json` | In Progress | Runtime `flutter_scene` |
-| `model3d.contact_sheet` | Contact sheet 18 model voxel 3D | — | — | `assets/models_3d/voxel_3d_assets_contact_sheet.png` | In Progress | Review Tahap F |
+| `model3d.voxel_stage_backdrop` | Backdrop dinding belajar Hanok 3D | 296 / — | 28.0 KB | `assets/models_3d/voxel_stage_backdrop.glb` | In Progress | Dashboard 3D, Ruang Voxel 3D |
+| `model3d.voxel_sky_clouds` | Awan & bintang lentera 3D animasi (4 node) | 64 / `drift` | 10.6 KB | `assets/models_3d/voxel_sky_clouds.glb` | In Progress | Dashboard 3D, Ruang Voxel 3D |
+| `world.voxel_stage_bg` | Background langit senja voxel Korea 2D (1024×640) | — | 9.6 KB | `assets/world/backgrounds/voxel_stage_bg.{webp,png}` | In Progress | Dashboard 3D, Ruang Voxel 3D |
+| `ui.mockup.app_screenshot` | Mockup tampilan screenshot 4 layar aplikasi Ieum (1344×756) | — | 959 KB | `assets/ui/mockups/ieum_app_screenshot_mockup.png` | Proposed | Dokumentasi, README, Presentasi UI |
+| `model3d.manifest_json` | Daftar 20 model `.glb`, node, dan klip animasi | — | — | `assets/models_3d/models_3d_manifest.json` | In Progress | Runtime `flutter_scene` |
+| `model3d.contact_sheet` | Contact sheet 20 model voxel 3D | — | — | `assets/models_3d/voxel_3d_assets_contact_sheet.png` | In Progress | Review Tahap F |
 
 ## Belum dibuat (jangan dianggap ada)
 
@@ -158,3 +162,19 @@ Ekspor launcher Android per kepadatan layar (`mdpi`–`xxxhdpi`); aset Hangul, f
 ## Deprecated (arsip, belum ada di paket ini)
 
 Ikon dua cincin dan avatar manhwa 2D lama: taruh di `assets/_archive_deprecated/` dan catat di sini dengan status `Deprecated`.
+
+## Ikon Menu & Aplikasi 2D Voxel Art (Tahap R3 — `D-013`)
+
+| ID | Nama aset | Format | Ukuran | File path (`app/assets/` + `assets/`) | Status | Digunakan di |
+|---|---|---|---|---|---|---|
+| `ui.icon.nav_home` | Ikon menu Beranda / Hanok | WebP/PNG | 128×128 | `assets/ui/icons/ui_icon_nav_home.{webp,png}` | Proposed | Bottom Navigation |
+| `ui.icon.nav_study` | Ikon menu Belajar / Flashcard | WebP/PNG | 128×128 | `assets/ui/icons/ui_icon_nav_study.{webp,png}` | Proposed | Bottom Navigation |
+| `ui.icon.nav_topik` | Ikon menu TOPIK | WebP/PNG | 128×128 | `assets/ui/icons/ui_icon_nav_topik.{webp,png}` | Proposed | Bottom Navigation |
+| `ui.icon.nav_tutor` | Ikon menu AI Tutor | WebP/PNG | 128×128 | `assets/ui/icons/ui_icon_nav_tutor.{webp,png}` | Proposed | Bottom Navigation |
+| `ui.icon.nav_profile` | Ikon menu Profil | WebP/PNG | 128×128 | `assets/ui/icons/ui_icon_nav_profile.{webp,png}` | Proposed | Bottom Navigation |
+| `ui.icon.menu_library` | Ikon menu Pustaka Buku | WebP/PNG | 128×128 | `assets/ui/icons/ui_icon_menu_library.{webp,png}` | Proposed | Dashboard |
+| `ui.icon.menu_hangul` | Ikon menu Studio Hangul | WebP/PNG | 128×128 | `assets/ui/icons/ui_icon_menu_hangul.{webp,png}` | Proposed | Dashboard / Menu |
+| `ui.icon.menu_grammar` | Ikon menu Tata Bahasa | WebP/PNG | 128×128 | `assets/ui/icons/ui_icon_menu_grammar.{webp,png}` | Proposed | Dashboard / Menu |
+| `ui.icon.menu_room` | Ikon menu Ruang Voxel | WebP/PNG | 128×128 | `assets/ui/icons/ui_icon_menu_room.{webp,png}` | Proposed | Dashboard / Menu |
+| `ui.icon.menu_translate` | Ikon menu Terjemahan Real-time | WebP/PNG | 128×128 | `assets/ui/icons/ui_icon_menu_translate.{webp,png}` | Proposed | Buku / Menu |
+| `ui.icon.r3_contact_sheet` | Contact sheet 10 ikon 2D voxel art R3 | PNG | — | `assets/ui/icons/r3_menu_icons_contact_sheet.png` | Proposed | Review Tahap R3 |

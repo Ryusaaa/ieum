@@ -1,4 +1,7 @@
+import 'dart:math';
+
 import 'package:ieum_app/domain/topik_session.dart';
+import 'package:ieum_app/features/content/book_content_organizer.dart';
 import 'package:ieum_app/features/content/content_models.dart';
 
 class TopikContentAdaptationReport {
@@ -24,35 +27,47 @@ class TopikContentAdapter {
     required List<ContentItem> items,
     TopikSection? sectionFilter,
     int? maxQuestions,
+    Random? random,
   }) {
     final questions = <TopikQuestion>[];
     final vocabItems = <ContentItem>[];
+    final grammarPatternItems = <ContentItem>[];
     var unkeyedCount = 0;
     var skippedCount = 0;
 
     for (final item in items) {
       if (item.type == 'soal_pilihan' || item.type == 'soal_tata_bahasa') {
         final adapted = _adaptMultipleChoice(bookSlug, item);
-        if (adapted == null) {
+        if (adapted != null) {
+          if (sectionFilter == null || adapted.section == sectionFilter) {
+            if (!adapted.hasAnswerKey) {
+              unkeyedCount++;
+            }
+            questions.add(adapted);
+          }
+        } else if (item.type == 'soal_tata_bahasa') {
+          grammarPatternItems.add(item);
+        } else {
           skippedCount++;
-          continue;
         }
-        if (sectionFilter != null && adapted.section != sectionFilter) {
-          continue;
-        }
-        if (!adapted.hasAnswerKey) {
-          unkeyedCount++;
-        }
-        questions.add(adapted);
       } else if (item.type == 'kartu_kosakata') {
         vocabItems.add(item);
       }
     }
 
-    if (questions.isEmpty &&
-        vocabItems.length >= _vocabOptionCount &&
+    if (grammarPatternItems.length >= _vocabOptionCount &&
+        (sectionFilter == null || sectionFilter == TopikSection.reading)) {
+      questions
+          .addAll(_buildGrammarPatternQuestions(bookSlug, grammarPatternItems));
+    }
+
+    if (vocabItems.length >= _vocabOptionCount &&
         (sectionFilter == null || sectionFilter == TopikSection.reading)) {
       questions.addAll(_buildVocabQuestions(bookSlug, vocabItems));
+    }
+
+    if (random != null && questions.length > 1) {
+      questions.shuffle(random);
     }
 
     final limited = (maxQuestions != null &&
@@ -157,6 +172,69 @@ class TopikContentAdapter {
       return TopikSection.reading;
     }
     return TopikSection.reading;
+  }
+
+  static List<TopikQuestion> _buildGrammarPatternQuestions(
+    String bookSlug,
+    List<ContentItem> grammarItems,
+  ) {
+    final valid = grammarItems.where((item) {
+      final pattern = BookContentOrganizer.cleanMarkdown(item.koreanText);
+      final structured = BookContentOrganizer.structureExplanation(item);
+      final hasContext =
+          structured.examples.isNotEmpty || structured.paragraphs.isNotEmpty;
+      return pattern.isNotEmpty && hasContext;
+    }).toList(growable: false);
+
+    if (valid.length < _vocabOptionCount) {
+      return const [];
+    }
+
+    final results = <TopikQuestion>[];
+    for (var i = 0; i < valid.length; i++) {
+      final target = valid[i];
+      final targetPattern =
+          BookContentOrganizer.cleanMarkdown(target.koreanText);
+      final structured = BookContentOrganizer.structureExplanation(target);
+      final sampleLine = structured.examples.isNotEmpty
+          ? structured.examples.first
+          : structured.paragraphs.first;
+      final prompt = 'Pilih pola tata bahasa yang sesuai:\n"$sampleLine"';
+
+      final distractors = <String>[];
+      for (var offset = 1;
+          offset < valid.length && distractors.length < _vocabOptionCount - 1;
+          offset++) {
+        final candidate = BookContentOrganizer.cleanMarkdown(
+          valid[(i + offset) % valid.length].koreanText,
+        );
+        if (candidate != targetPattern && !distractors.contains(candidate)) {
+          distractors.add(candidate);
+        }
+      }
+      if (distractors.length < _vocabOptionCount - 1) {
+        continue;
+      }
+      final insertSlot = i % _vocabOptionCount;
+      final options = <String>[...distractors]
+        ..insert(insertSlot, targetPattern);
+      final explanation = structured.fullCleanText;
+      results.add(
+        TopikQuestion(
+          id: '${bookSlug}_grammar_${target.id}',
+          section: TopikSection.reading,
+          prompt: prompt,
+          options: options,
+          correctIndex: insertSlot,
+          speechScript: sampleLine,
+          explanationId: explanation,
+          explanationEn: explanation,
+          explanationKo: explanation,
+          sourceBookSlug: bookSlug,
+        ),
+      );
+    }
+    return results;
   }
 
   static List<TopikQuestion> _buildVocabQuestions(

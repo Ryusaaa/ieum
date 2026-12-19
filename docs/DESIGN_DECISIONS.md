@@ -14,6 +14,7 @@
 | D-010 | Ikon dua cincin dan avatar manhwa 2D | Deprecated | Arsipkan di `assets/_archive_deprecated/`, jangan hapus |
 | D-011 | Batas MVP produk | Open | Belum diputuskan |
 | D-012 | Sprite avatar per layer (`512×512`, urutan z `base → outfit → expression → hair → accessory`, skema `schema_version: 1`) | Approved | Disetujui pengguna di Checkpoint C2: layer dirender dengan occluder masking agar menumpuk tanpa offset/tembus; varian warna menunggu keputusan lanjutan |
+| D-013 | Pembagian aset R3: 2D voxel art untuk seluruh ikon menu, ikon aplikasi, dan ikon UI; aset 3D hanya untuk Avatar & Voxel Room | Approved | Permintaan eksplisit pengguna (19 Des 2026): ikon menu, ikon aplikasi, dan sejenisnya menggunakan 2D voxel art; `.glb` / `flutter_scene` dibatasi hanya pada Avatar dan Voxel Room |
 
 ## Hasil Checkpoint
 
