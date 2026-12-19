@@ -9,6 +9,7 @@ import 'package:ieum_app/core/widgets/animated_voxel_icon.dart';
 import 'package:ieum_app/core/widgets/block_progress.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
+import 'package:ieum_app/domain/exp_policy.dart';
 import 'package:ieum_app/domain/hangul_catalog.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_avatar.dart';
@@ -84,7 +85,9 @@ class _HangulReinforcementScreenState
       ref
           .read(hangulMasteryProvider.notifier)
           .recordSuccess(_target.glyph, delta: 25);
-      ref.read(profileProvider.notifier).addExp(5);
+      ref
+          .read(profileProvider.notifier)
+          .addExp(ExpPolicy.expFor(ExpAwardEvent.hangulStrokeComplete));
       ref
           .read(dailyQuestProvider.notifier)
           .increment(DailyQuestKind.drillPractice);

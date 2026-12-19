@@ -16,6 +16,7 @@ import 'package:ieum_app/core/widgets/ieum_bottom_nav.dart';
 import 'package:ieum_app/core/widgets/practice_feedback_popup.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
+import 'package:ieum_app/domain/exp_policy.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_avatar.dart';
 import 'package:ieum_app/features/content/content_controller.dart';
@@ -166,7 +167,9 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
     ref.read(srsProvider.notifier).reviewCard(cardId, grade);
     ref.read(dailyQuestProvider.notifier).increment(DailyQuestKind.reviewCards);
     if (isGood) {
-      ref.read(profileProvider.notifier).addExp(10);
+      ref
+          .read(profileProvider.notifier)
+          .addExp(ExpPolicy.expFor(ExpAwardEvent.srsReviewGood));
     }
     final remaining =
         ref.read(srsProvider).dueCards(DateTime.now().toUtc()).length;
@@ -211,7 +214,6 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
     });
     if (isCorrect) {
       IeumFeedback.play(FeedbackType.correct);
-      ref.read(profileProvider.notifier).addExp(10);
     } else {
       IeumFeedback.play(FeedbackType.wrong);
       if (!MotionScope.of(context).reduceMotion) {
@@ -230,7 +232,9 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
       title: isCorrect ? 'Jawaban Benar' : 'Kurang Tepat',
       explanation: explanation,
       continueLabel: 'Lanjut',
-      expAwarded: isCorrect ? 10 : 0,
+      expAwarded: ExpPolicy.showExpInPracticePopup(ExpAwardEvent.quizCorrect)
+          ? ExpPolicy.expFor(ExpAwardEvent.quizCorrect)
+          : 0,
     );
     if (!mounted) {
       return;
@@ -752,9 +756,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
                     const SizedBox(width: IeumSpace.s),
                     Expanded(
                       child: Text(
-                        _answerCorrect!
-                            ? '${l10n.correctBanner} +10 EXP'
-                            : l10n.wrongBanner,
+                        _answerCorrect! ? l10n.correctBanner : l10n.wrongBanner,
                         style: textTheme.titleMedium?.copyWith(
                           color: _answerCorrect!
                               ? tokens.successText
