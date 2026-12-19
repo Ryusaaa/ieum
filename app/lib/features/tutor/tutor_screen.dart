@@ -11,6 +11,7 @@ import 'package:ieum_app/core/l10n/ieum_l10n.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/core/widgets/animated_voxel_icon.dart';
 import 'package:ieum_app/core/widgets/ieum_bottom_nav.dart';
+import 'package:ieum_app/core/widgets/ieum_formatted_text.dart';
 import 'package:ieum_app/core/widgets/ieum_sheet.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/stagger_in.dart';
@@ -553,15 +554,24 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
     final koreanTarget =
         isUser ? '' : KoreanSpeechNormalizer.extractKoreanPreview(msg.text);
 
+    final maxBubbleWidth =
+        (MediaQuery.sizeOf(context).width * 0.84).clamp(280.0, 420.0);
+    final bubbleRadius = BorderRadius.only(
+      topLeft: const Radius.circular(IeumRadius.m),
+      topRight: const Radius.circular(IeumRadius.m),
+      bottomLeft: Radius.circular(isUser ? IeumRadius.m : IeumRadius.xs),
+      bottomRight: Radius.circular(isUser ? IeumRadius.xs : IeumRadius.m),
+    );
+
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         margin: const EdgeInsets.only(bottom: IeumSpace.s),
         padding: const EdgeInsets.all(IeumSpace.m),
-        constraints: const BoxConstraints(maxWidth: 320),
+        constraints: BoxConstraints(maxWidth: maxBubbleWidth),
         decoration: BoxDecoration(
           color: isUser ? tokens.secondaryAction : tokens.surface,
-          borderRadius: BorderRadius.circular(IeumRadius.m),
+          borderRadius: bubbleRadius,
           border: Border.all(
             color: isUser ? tokens.secondaryActionBorder : tokens.border,
             width: tokens.cardBorderWidth,
@@ -570,8 +580,8 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              displayText,
+            IeumFormattedText(
+              text: displayText,
               style: textTheme.bodyMedium?.copyWith(
                 color: isUser ? tokens.onSecondaryAction : tokens.textPrimary,
               ),
@@ -597,8 +607,8 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                       ),
                     ),
                     const SizedBox(height: IeumSpace.xxs),
-                    Text(
-                      msg.feedbackNote!,
+                    IeumFormattedText(
+                      text: msg.feedbackNote!,
                       style: textTheme.bodySmall?.copyWith(
                         color: tokens.textPrimary,
                       ),
