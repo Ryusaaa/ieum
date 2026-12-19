@@ -132,7 +132,8 @@ class _PressableBlockState extends State<PressableBlock>
               offset: Offset(0, shiftY),
               child: Transform.scale(
                 scale: scale,
-                child: Opacity(
+                child: AnimatedOpacity(
+                  duration: IeumMotion.resolve(context, IeumMotion.exitMicro),
                   opacity: motion.reduceMotion && t > 0.5 ? 0.85 : 1,
                   child: DecoratedBox(
                     decoration: BoxDecoration(

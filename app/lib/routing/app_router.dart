@@ -59,6 +59,7 @@ GoRouter buildAppRouter() {
         path: IeumRoutes.home,
         pageBuilder: (_, state) => buildIeumTransitionPage(
           state: state,
+          transitionKind: IeumTransitionKind.fadeThrough,
           child: const HomeScreen(),
         ),
       ),
@@ -66,6 +67,7 @@ GoRouter buildAppRouter() {
         path: IeumRoutes.profile,
         pageBuilder: (_, state) => buildIeumTransitionPage(
           state: state,
+          transitionKind: IeumTransitionKind.fadeThrough,
           child: const ProfileScreen(),
         ),
       ),
@@ -94,6 +96,7 @@ GoRouter buildAppRouter() {
         path: IeumRoutes.flashcards,
         pageBuilder: (_, state) => buildIeumTransitionPage(
           state: state,
+          transitionKind: IeumTransitionKind.fadeThrough,
           child: const FlashcardScreen(),
         ),
       ),
@@ -101,6 +104,7 @@ GoRouter buildAppRouter() {
         path: IeumRoutes.topik,
         pageBuilder: (_, state) => buildIeumTransitionPage(
           state: state,
+          transitionKind: IeumTransitionKind.fadeThrough,
           child: const TopikScreen(),
         ),
       ),
@@ -108,6 +112,7 @@ GoRouter buildAppRouter() {
         path: IeumRoutes.tutor,
         pageBuilder: (_, state) => buildIeumTransitionPage(
           state: state,
+          transitionKind: IeumTransitionKind.fadeThrough,
           child: const TutorScreen(),
         ),
       ),

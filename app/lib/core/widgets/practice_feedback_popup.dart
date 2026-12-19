@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
+import 'package:ieum_app/core/motion/ieum_motion.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
 
@@ -11,9 +11,8 @@ Future<void> showPracticeFeedbackPopup({
   String continueLabel = 'Lanjut',
   int expAwarded = 0,
 }) {
-  final reduceMotion = MotionScope.of(context).reduceMotion;
-  final duration =
-      reduceMotion ? Duration.zero : const Duration(milliseconds: 240);
+  final reduced = IeumMotion.isReduced(context);
+  final duration = reduced ? Duration.zero : IeumMotion.medium;
 
   return showGeneralDialog<void>(
     context: context,
@@ -31,13 +30,13 @@ Future<void> showPracticeFeedbackPopup({
       );
     },
     transitionBuilder: (dialogContext, animation, _, child) {
-      if (reduceMotion) {
+      if (reduced) {
         return child;
       }
       final curved = CurvedAnimation(
         parent: animation,
-        curve: Curves.easeOutBack,
-        reverseCurve: Curves.easeIn,
+        curve: IeumMotion.click,
+        reverseCurve: IeumMotion.exit,
       );
       return FadeTransition(
         opacity: animation,

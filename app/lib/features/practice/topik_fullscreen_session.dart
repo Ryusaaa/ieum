@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/feedback/voice_service.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
+import 'package:ieum_app/core/widgets/ieum_dialog.dart';
 import 'package:ieum_app/core/widgets/practice_feedback_popup.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
@@ -111,7 +112,7 @@ class _TopikFullscreenSessionViewState
       return;
     }
 
-    final action = await showDialog<String>(
+    final action = await showIeumDialog<String>(
       context: context,
       builder: (dialogContext) {
         final tokens = dialogContext.ieumTokens;
@@ -157,9 +158,8 @@ class _TopikFullscreenSessionViewState
     TopikSessionState topikState,
     TopikSessionController topikCtrl,
   ) async {
-    await showModalBottomSheet<void>(
+    await showIeumBottomSheet<void>(
       context: context,
-      backgroundColor: context.ieumTokens.surface,
       builder: (sheetContext) {
         final tokens = sheetContext.ieumTokens;
         return SafeArea(

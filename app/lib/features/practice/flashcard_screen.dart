@@ -13,6 +13,8 @@ import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/core/widgets/animated_voxel_icon.dart';
 import 'package:ieum_app/core/widgets/block_progress.dart';
 import 'package:ieum_app/core/widgets/ieum_bottom_nav.dart';
+import 'package:ieum_app/core/widgets/ieum_connecting_progress.dart';
+import 'package:ieum_app/core/widgets/ieum_dialog.dart';
 import 'package:ieum_app/core/widgets/practice_feedback_popup.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
@@ -319,9 +321,9 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
         ),
         const SizedBox(width: IeumSpace.s),
         Expanded(
-          child: BlockProgress(
+          child: IeumConnectingProgress(
             value: progressValue,
-            totalBlocks: 6,
+            blocks: 6,
             semanticLabel: '$completed / $total',
           ),
         ),
@@ -504,6 +506,54 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
                           color: tokens.textSecondary,
                         ),
                       ),
+                      if (card.isMachineTranslated ||
+                          card.isFallbackEnglishFor(
+                              profile.preferredLanguage)) ...[
+                        const SizedBox(height: IeumSpace.xs),
+                        Wrap(
+                          spacing: IeumSpace.s,
+                          runSpacing: IeumSpace.xs,
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: IeumSpace.s,
+                                vertical: IeumSpace.xxs,
+                              ),
+                              decoration: BoxDecoration(
+                                color: tokens.surfaceMuted,
+                                borderRadius:
+                                    BorderRadius.circular(IeumRadius.pill),
+                                border: Border.all(color: tokens.border),
+                              ),
+                              child: Text(
+                                card.isMachineTranslated
+                                    ? 'Terjemahan otomatis'
+                                    : 'Bahasa Inggris (belum diterjemahkan)',
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: tokens.textSecondary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            if (card.isMachineTranslated)
+                              TextButton(
+                                onPressed: () {
+                                  ref
+                                      .read(srsProvider.notifier)
+                                      .reportTranslationIssue(card.id);
+                                  showIeumToast(
+                                    context,
+                                    message:
+                                        'Laporan terjemahan disimpan secara lokal.',
+                                  );
+                                },
+                                child: const Text('Laporkan terjemahan'),
+                              ),
+                          ],
+                        ),
+                      ],
                       if (card.exampleKo.isNotEmpty) ...[
                         const SizedBox(height: IeumSpace.s),
                         Text(

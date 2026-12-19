@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ieum_app/domain/sm2_scheduler.dart';
 import 'package:ieum_app/features/content/content_models.dart';
 import 'package:ieum_app/models/profile_models.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class VocabCard {
   const VocabCard({
@@ -17,6 +18,7 @@ class VocabCard {
     this.exampleEn = '',
     this.sourceBookSlug,
     this.sourceBookTitle = '',
+    this.isMachineTranslated = false,
   });
 
   final String id;
@@ -31,13 +33,20 @@ class VocabCard {
   final String exampleEn;
   final String? sourceBookSlug;
   final String sourceBookTitle;
+  final bool isMachineTranslated;
 
   String meaningFor(PreferredLanguage language) {
     return switch (language) {
-      PreferredLanguage.id => meaningId,
+      PreferredLanguage.id => meaningId.isNotEmpty ? meaningId : meaningEn,
       PreferredLanguage.en => meaningEn,
-      PreferredLanguage.ko => meaningKo,
+      PreferredLanguage.ko => meaningKo.isNotEmpty ? meaningKo : hangul,
     };
+  }
+
+  bool isFallbackEnglishFor(PreferredLanguage language) {
+    return language == PreferredLanguage.id &&
+        meaningId.isEmpty &&
+        meaningEn.isNotEmpty;
   }
 
   String exampleTranslationFor(PreferredLanguage language) {
@@ -62,6 +71,7 @@ class VocabCard {
       exampleEn: exampleEn,
       sourceBookSlug: sourceBookSlug,
       sourceBookTitle: sourceBookTitle,
+      isMachineTranslated: isMachineTranslated,
     );
   }
 }
@@ -85,11 +95,13 @@ class SrsDeckState {
     required this.cards,
     required this.pendingEvents,
     this.activeSourceLabel = 'Bawaan Ieum',
+    this.reportedTranslationIds = const <String>{},
   });
 
   final List<VocabCard> cards;
   final List<PendingReviewEvent> pendingEvents;
   final String activeSourceLabel;
+  final Set<String> reportedTranslationIds;
 
   List<VocabCard> dueCards(DateTime now) {
     return cards.where((c) => !c.state.dueAt.isAfter(now)).toList();
@@ -97,7 +109,11 @@ class SrsDeckState {
 }
 
 class SrsController extends Notifier<SrsDeckState> {
+  static const String _reportedTranslationsKey =
+      'ieum_reported_vocab_translations_v1';
+
   final SrsScheduler _scheduler = const Sm2Scheduler();
+  bool _disposed = false;
 
   static List<VocabCard> _starterDeck(SrsCardState initialState) {
     const raw = [
@@ -385,6 +401,11 @@ class SrsController extends Notifier<SrsDeckState> {
 
   @override
   SrsDeckState build() {
+    _disposed = false;
+    ref.onDispose(() {
+      _disposed = true;
+    });
+    Future<void>(_hydrateReportedTranslations);
     final initialDue = DateTime.utc(2026, 1, 1);
     final initialState = SrsCardState(
       easeFactor: Sm2Scheduler.defaultEaseFactor,
@@ -395,6 +416,38 @@ class SrsController extends Notifier<SrsDeckState> {
     return SrsDeckState(
       cards: _starterDeck(initialState),
       pendingEvents: const [],
+    );
+  }
+
+  Future<void> _hydrateReportedTranslations() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (_disposed) {
+      return;
+    }
+    final saved = prefs.getStringList(_reportedTranslationsKey) ?? const [];
+    if (saved.isEmpty || _disposed) {
+      return;
+    }
+    state = SrsDeckState(
+      cards: state.cards,
+      pendingEvents: state.pendingEvents,
+      activeSourceLabel: state.activeSourceLabel,
+      reportedTranslationIds: saved.toSet(),
+    );
+  }
+
+  Future<void> reportTranslationIssue(String cardId) async {
+    final next = Set<String>.from(state.reportedTranslationIds)..add(cardId);
+    state = SrsDeckState(
+      cards: state.cards,
+      pendingEvents: state.pendingEvents,
+      activeSourceLabel: state.activeSourceLabel,
+      reportedTranslationIds: next,
+    );
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(
+      _reportedTranslationsKey,
+      next.toList(growable: false),
     );
   }
 
@@ -417,6 +470,7 @@ class SrsController extends Notifier<SrsDeckState> {
       cards: updatedCards,
       pendingEvents: [...state.pendingEvents, event],
       activeSourceLabel: state.activeSourceLabel,
+      reportedTranslationIds: state.reportedTranslationIds,
     );
   }
 
@@ -443,8 +497,12 @@ class SrsController extends Notifier<SrsDeckState> {
           continue;
         }
         final korean = item.koreanText.trim();
-        final meaning = item.secondaryText.trim();
-        if (korean.isEmpty || meaning.isEmpty) {
+        final meaningEn = item.secondaryText.trim();
+        final meaningId = (item.payload['meaning_id'] as String? ?? '').trim();
+        final meaningKo = (item.payload['meaning_ko'] as String? ?? '').trim();
+        final isMachine =
+            item.payload['translation'] == 'machine' && meaningId.isNotEmpty;
+        if (korean.isEmpty || (meaningEn.isEmpty && meaningId.isEmpty)) {
           continue;
         }
         final cardId = '${book.bookSlug}:${item.id}';
@@ -456,15 +514,16 @@ class SrsController extends Notifier<SrsDeckState> {
             id: cardId,
             hangul: korean,
             romanization: romanization,
-            meaningId: meaning,
-            meaningEn: meaning,
-            meaningKo: meaning,
+            meaningId: meaningId,
+            meaningEn: meaningEn,
+            meaningKo: meaningKo,
             state: existingStates[cardId] ?? initialState,
             exampleKo: example,
-            exampleId: meaning,
-            exampleEn: meaning,
+            exampleId: meaningId,
+            exampleEn: meaningEn,
             sourceBookSlug: book.bookSlug,
             sourceBookTitle: book.bookTitle,
+            isMachineTranslated: isMachine,
           ),
         );
         countForBook++;
@@ -485,6 +544,7 @@ class SrsController extends Notifier<SrsDeckState> {
       cards: bookCards,
       pendingEvents: state.pendingEvents,
       activeSourceLabel: label,
+      reportedTranslationIds: state.reportedTranslationIds,
     );
   }
 

@@ -81,6 +81,13 @@
   },
   "motion_ms": {
     "fast": 150,
-    "normal": 220
+    "normal": 220,
+    "micro": 120,
+    "small": 220,
+    "medium": 320,
+    "large": 450,
+    "reward": 700,
+    "exit_micro": 90,
+    "exit_medium": 220
   }
 }

@@ -15,6 +15,11 @@
 | D-011 | Batas MVP produk | Open | Belum diputuskan |
 | D-012 | Sprite avatar per layer (`512×512`, urutan z `base → outfit → expression → hair → accessory`, skema `schema_version: 1`) | Approved | Disetujui pengguna di Checkpoint C2: layer dirender dengan occluder masking agar menumpuk tanpa offset/tembus; varian warna menunggu keputusan lanjutan |
 | D-013 | Pembagian aset R3: 2D voxel art untuk seluruh ikon menu, ikon aplikasi, dan ikon UI; aset 3D hanya untuk Avatar & Voxel Room | Approved | Permintaan eksplisit pengguna (19 Des 2026): ikon menu, ikon aplikasi, dan sejenisnya menggunakan 2D voxel art; `.glb` / `flutter_scene` dibatasi hanya pada Avatar dan Voxel Room |
+| D-014 | Bug 3.2: terjemahan massal kosakata buku di backend (`cmd/translate-books`) + label terjemahan mesin di klien | Approved | Disetujui pemilik (19 Des 2026): `meaning_id` + `translation: "machine"` di payload JSONB, kompatibel mundur, tidak mencemari `meaningEn`/`meaningKo` |
+| D-015 | Format ujian default TOPIK = Kertas (`PBT`); audio listening = TTS dari transkrip; simulasi buku berlabel Latihan/Estimasi | Approved | Disetujui pemilik (19 Des 2026) |
+| D-016 | Dua tema aktif: Light & Dark (`ThemeMode.system` default, dapat dipilih di Pengaturan) dengan palet WCAG ≥ 4,5:1 | Approved | Disetujui pemilik (19 Des 2026) |
+| D-017 | Visibilitas buku referensi: `public` dengan kredit sumber tertulis di `docs/BOOK_CREDITS.md` | Approved | Disetujui pemilik (19 Des 2026) |
+| D-018 | Bahasa desain "blok yang menyambung" & gerak "klik" + paket `animations: 3.0.0` | Approved | Disetujui pemilik (19 Des 2026) |
 
 ## Hasil Checkpoint
 

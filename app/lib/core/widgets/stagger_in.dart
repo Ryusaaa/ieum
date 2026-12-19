@@ -68,19 +68,19 @@ class _StaggerInState extends State<StaggerIn>
       return widget.child;
     }
     final animation = _progress ?? _controller;
-    return AnimatedBuilder(
-      animation: animation,
-      builder: (context, child) {
-        final t = animation.value;
-        return Opacity(
-          opacity: t.clamp(0.0, 1.0),
-          child: Transform.translate(
+    return FadeTransition(
+      opacity: animation,
+      child: AnimatedBuilder(
+        animation: animation,
+        builder: (context, child) {
+          final t = animation.value;
+          return Transform.translate(
             offset: Offset(0, widget.offsetY * (1 - t)),
             child: child,
-          ),
-        );
-      },
-      child: widget.child,
+          );
+        },
+        child: widget.child,
+      ),
     );
   }
 }

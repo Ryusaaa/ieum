@@ -235,7 +235,9 @@ void main() {
   testWidgets(
       'Dashboard mounts 3D voxel showcase, switches presets, and opens Room',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const ProviderScope(child: IeumApp()));
+    await tester.pumpWidget(
+      const ProviderScope(child: IeumApp(reduceMotion: true)),
+    );
     await tester.ensureVisible(find.text('Lanjut Mode Offline'));
     await tester.tap(find.text('Lanjut Mode Offline'));
     await tester.pumpAndSettle();
