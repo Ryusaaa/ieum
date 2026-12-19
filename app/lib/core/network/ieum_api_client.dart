@@ -175,6 +175,7 @@ abstract interface class IeumApiClient {
     required String languageCode,
     List<Map<String, String>> history = const [],
     TutorSandboxDto? sandbox,
+    String? mode,
   });
 
   Future<List<FriendDto>> listFriends(String accessToken);
@@ -326,6 +327,7 @@ class HttpIeumApiClient implements IeumApiClient {
     required String languageCode,
     List<Map<String, String>> history = const [],
     TutorSandboxDto? sandbox,
+    String? mode,
   }) async* {
     final endpoint = (sandbox?.useSandboxMock ?? false)
         ? '$baseUrl/v1/tutor/sandbox/preview'
@@ -339,6 +341,7 @@ class HttpIeumApiClient implements IeumApiClient {
         'language': languageCode,
         if (history.isNotEmpty) 'history': history,
         if (sandbox != null) 'sandbox': sandbox.toJson(),
+        if (mode != null) 'mode': mode,
       });
     final response =
         await _client.send(request).timeout(const Duration(seconds: 15));

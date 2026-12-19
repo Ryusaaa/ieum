@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/feedback/voice_service.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
+import 'package:ieum_app/core/widgets/practice_feedback_popup.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
 import 'package:ieum_app/domain/topik_session.dart';
@@ -36,10 +37,12 @@ class _TopikFullscreenSessionViewState
     extends ConsumerState<TopikFullscreenSessionView>
     with WidgetsBindingObserver {
   bool _showSummaryOnly = false;
+  late final VoiceOverService _voiceOver;
 
   @override
   void initState() {
     super.initState();
+    _voiceOver = ref.read(voiceOverProvider);
     WidgetsBinding.instance.addObserver(this);
     widget.setSystemUiMode(SystemUiMode.immersiveSticky);
   }
@@ -47,8 +50,49 @@ class _TopikFullscreenSessionViewState
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _voiceOver.stop();
     widget.setSystemUiMode(SystemUiMode.edgeToEdge);
     super.dispose();
+  }
+
+  Future<void> _handleOptionTap(
+    TopikSessionState topikState,
+    TopikSessionController topikCtrl,
+    TopikQuestion current,
+    int optionIndex,
+  ) async {
+    topikCtrl.selectAnswer(current.id, optionIndex);
+    if (!topikState.config.effectiveInstantFeedback) {
+      IeumFeedback.play(FeedbackType.tap);
+      return;
+    }
+    final isCorrect =
+        current.hasAnswerKey && optionIndex == current.correctIndex;
+    IeumFeedback.play(isCorrect ? FeedbackType.correct : FeedbackType.wrong);
+    final answerText = current.hasAnswerKey
+        ? 'Jawaban benar: ${current.options[current.correctIndex]}'
+        : 'Soal tanpa kunci jawaban';
+    final detail = current.explanationFor(widget.preferredLanguage).trim();
+    final explanation =
+        detail.isNotEmpty ? '$answerText\n\n$detail' : answerText;
+    await showPracticeFeedbackPopup(
+      context: context,
+      isCorrect: isCorrect,
+      title: isCorrect ? 'Jawaban Benar' : 'Kurang Tepat',
+      explanation: explanation,
+      continueLabel: topikState.currentIndex < topikState.questions.length - 1
+          ? 'Lanjut'
+          : 'Selesai',
+    );
+    if (!mounted) {
+      return;
+    }
+    if (topikState.currentIndex < topikState.questions.length - 1) {
+      topikCtrl.nextQuestion();
+    } else {
+      topikCtrl.submit();
+      setState(() => _showSummaryOnly = true);
+    }
   }
 
   @override
@@ -398,10 +442,12 @@ class _TopikFullscreenSessionViewState
                             current.hasAnswerKey && i == current.correctIndex,
                         onTap: topikState.submitted
                             ? null
-                            : () {
-                                IeumFeedback.play(FeedbackType.tap);
-                                topikCtrl.selectAnswer(current.id, i);
-                              },
+                            : () => _handleOptionTap(
+                                  topikState,
+                                  topikCtrl,
+                                  current,
+                                  i,
+                                ),
                       ),
                     ],
                     if (showFeedback &&

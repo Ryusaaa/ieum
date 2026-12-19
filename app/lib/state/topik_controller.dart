@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ieum_app/domain/topik_scoring_engine.dart';
@@ -26,6 +27,7 @@ class TopikSessionConfig {
     required this.timerEnabled,
   });
 
+  static const String allDownloadedBooksSlug = 'all_downloaded_books';
   static const String builtInBookSlug = 'built_in_sample';
   static const int defaultPracticeQuestionCount = 10;
 
@@ -128,7 +130,7 @@ class TopikSessionConfig {
       tier: tier,
       mode: mode,
       selectedSection: section,
-      bookSlug: json['book_slug'] as String? ?? builtInBookSlug,
+      bookSlug: json['book_slug'] as String? ?? allDownloadedBooksSlug,
       questionCount: (json['question_count'] as num?)?.toInt() ??
           defaultPracticeQuestionCount,
       instantFeedback: json['instant_feedback'] as bool? ?? true,
@@ -258,7 +260,7 @@ class TopikSessionController extends Notifier<TopikSessionState> {
       tier: defaultTier,
       mode: TopikPracticeMode.practice,
       selectedSection: null,
-      bookSlug: TopikSessionConfig.builtInBookSlug,
+      bookSlug: TopikSessionConfig.allDownloadedBooksSlug,
       questionCount: TopikSessionConfig.defaultPracticeQuestionCount,
       instantFeedback: true,
       timerEnabled: true,
@@ -506,7 +508,35 @@ class TopikSessionController extends Notifier<TopikSessionState> {
   ) async {
     final target = config.tier == TopikExamTier.topik2 ? 4 : 1;
     final limit = config.isSimulation ? null : config.questionCount;
-    if (config.bookSlug != TopikSessionConfig.builtInBookSlug) {
+    final random = Random();
+
+    if (config.bookSlug == TopikSessionConfig.allDownloadedBooksSlug) {
+      final downloaded = ref
+          .read(contentControllerProvider)
+          .downloaded
+          .values
+          .where((meta) => meta.isComplete)
+          .toList(growable: false);
+      final combined = <TopikQuestion>[];
+      final contentCtrl = ref.read(contentControllerProvider.notifier);
+      for (final meta in downloaded) {
+        final items = await contentCtrl.loadOfflineItems(meta.book.slug);
+        final adapted = TopikContentAdapter.adaptBookItems(
+          bookSlug: meta.book.slug,
+          items: items,
+          sectionFilter: config.selectedSection,
+          random: random,
+        );
+        combined.addAll(adapted.questions);
+      }
+      if (combined.isNotEmpty) {
+        combined.shuffle(random);
+        if (limit != null && limit > 0 && combined.length > limit) {
+          return combined.sublist(0, limit);
+        }
+        return combined;
+      }
+    } else if (config.bookSlug != TopikSessionConfig.builtInBookSlug) {
       final items = await ref
           .read(contentControllerProvider.notifier)
           .loadOfflineItems(config.bookSlug);
@@ -515,6 +545,7 @@ class TopikSessionController extends Notifier<TopikSessionState> {
         items: items,
         sectionFilter: config.selectedSection,
         maxQuestions: limit,
+        random: random,
       );
       if (adapted.questions.isNotEmpty) {
         return adapted.questions;
@@ -524,12 +555,12 @@ class TopikSessionController extends Notifier<TopikSessionState> {
     var fallback = TopikCatalog.questionsForTarget(
       target,
       sectionFilter: config.selectedSection,
-    );
+    ).toList();
     if (config.tier == TopikExamTier.topik1) {
-      fallback = fallback
-          .where((q) => q.section != TopikSection.writing)
-          .toList(growable: false);
+      fallback =
+          fallback.where((q) => q.section != TopikSection.writing).toList();
     }
+    fallback.shuffle(random);
     if (limit != null && limit > 0 && fallback.length > limit) {
       return fallback.sublist(0, limit);
     }

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ieum_app/domain/sm2_scheduler.dart';
+import 'package:ieum_app/features/content/content_models.dart';
 import 'package:ieum_app/models/profile_models.dart';
 
 class VocabCard {
@@ -14,6 +15,8 @@ class VocabCard {
     this.exampleKo = '',
     this.exampleId = '',
     this.exampleEn = '',
+    this.sourceBookSlug,
+    this.sourceBookTitle = '',
   });
 
   final String id;
@@ -26,6 +29,8 @@ class VocabCard {
   final String exampleKo;
   final String exampleId;
   final String exampleEn;
+  final String? sourceBookSlug;
+  final String sourceBookTitle;
 
   String meaningFor(PreferredLanguage language) {
     return switch (language) {
@@ -55,6 +60,8 @@ class VocabCard {
       exampleKo: exampleKo,
       exampleId: exampleId,
       exampleEn: exampleEn,
+      sourceBookSlug: sourceBookSlug,
+      sourceBookTitle: sourceBookTitle,
     );
   }
 }
@@ -77,10 +84,12 @@ class SrsDeckState {
   const SrsDeckState({
     required this.cards,
     required this.pendingEvents,
+    this.activeSourceLabel = 'Bawaan Ieum',
   });
 
   final List<VocabCard> cards;
   final List<PendingReviewEvent> pendingEvents;
+  final String activeSourceLabel;
 
   List<VocabCard> dueCards(DateTime now) {
     return cards.where((c) => !c.state.dueAt.isAfter(now)).toList();
@@ -407,6 +416,75 @@ class SrsController extends Notifier<SrsDeckState> {
     state = SrsDeckState(
       cards: updatedCards,
       pendingEvents: [...state.pendingEvents, event],
+      activeSourceLabel: state.activeSourceLabel,
+    );
+  }
+
+  void syncDownloadedBookVocab(
+    List<({String bookSlug, String bookTitle, List<ContentItem> items})> books,
+  ) {
+    final existingStates = <String, SrsCardState>{
+      for (final card in state.cards) card.id: card.state,
+    };
+    final initialDue = DateTime.utc(2026, 1, 1);
+    final initialState = SrsCardState(
+      easeFactor: Sm2Scheduler.defaultEaseFactor,
+      intervalDays: 0,
+      repetitions: 0,
+      dueAt: initialDue,
+    );
+
+    final bookCards = <VocabCard>[];
+    final titles = <String>[];
+    for (final book in books) {
+      var countForBook = 0;
+      for (final item in book.items) {
+        if (item.type != 'kartu_kosakata') {
+          continue;
+        }
+        final korean = item.koreanText.trim();
+        final meaning = item.secondaryText.trim();
+        if (korean.isEmpty || meaning.isEmpty) {
+          continue;
+        }
+        final cardId = '${book.bookSlug}:${item.id}';
+        final example = (item.payload['example'] as String? ?? '').trim();
+        final romanization =
+            (item.payload['romanization'] as String? ?? '').trim();
+        bookCards.add(
+          VocabCard(
+            id: cardId,
+            hangul: korean,
+            romanization: romanization,
+            meaningId: meaning,
+            meaningEn: meaning,
+            meaningKo: meaning,
+            state: existingStates[cardId] ?? initialState,
+            exampleKo: example,
+            exampleId: meaning,
+            exampleEn: meaning,
+            sourceBookSlug: book.bookSlug,
+            sourceBookTitle: book.bookTitle,
+          ),
+        );
+        countForBook++;
+      }
+      if (countForBook > 0) {
+        titles.add(book.bookTitle);
+      }
+    }
+
+    if (bookCards.isEmpty) {
+      return;
+    }
+
+    final label = titles.length == 1
+        ? titles.first
+        : '${titles.first} +${titles.length - 1} buku';
+    state = SrsDeckState(
+      cards: bookCards,
+      pendingEvents: state.pendingEvents,
+      activeSourceLabel: label,
     );
   }
 

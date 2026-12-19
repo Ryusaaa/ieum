@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,8 +11,11 @@ import 'package:ieum_app/core/widgets/block_progress.dart';
 import 'package:ieum_app/core/widgets/ieum_popup_dialog.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
+import 'package:ieum_app/features/content/book_content_organizer.dart';
+import 'package:ieum_app/features/content/book_translator_service.dart';
 import 'package:ieum_app/features/content/content_controller.dart';
 import 'package:ieum_app/features/content/content_models.dart';
+import 'package:ieum_app/models/profile_models.dart';
 import 'package:ieum_app/routing/app_router.dart';
 import 'package:ieum_app/state/session_controller.dart';
 
@@ -29,15 +34,39 @@ class ContentBookStudyScreen extends ConsumerStatefulWidget {
 
 class _ContentBookStudyScreenState
     extends ConsumerState<ContentBookStudyScreen> {
+  List<ContentItem> _allItems = const [];
   List<ContentItem> _items = const [];
+  List<BookLearningCategory> _availableCategories = const [
+    BookLearningCategory.all,
+  ];
+  BookLearningCategory _selectedCategory = BookLearningCategory.all;
   bool _loading = true;
   int _index = 0;
   bool _showMeaning = false;
+  late final VoiceOverService _voiceOver;
+  StreamSubscription<String>? _translationSub;
+  String _translatedText = '';
+  bool _translating = false;
+  String? _translateError;
 
   @override
   void initState() {
     super.initState();
+    _voiceOver = ref.read(voiceOverProvider);
     _loadItems();
+  }
+
+  @override
+  void dispose() {
+    _translationSub?.cancel();
+    _voiceOver.stop();
+    super.dispose();
+  }
+
+  void _stopAudioAndTranslation() {
+    _voiceOver.stop();
+    _translationSub?.cancel();
+    _translationSub = null;
   }
 
   Future<void> _loadItems() async {
@@ -47,11 +76,34 @@ class _ContentBookStudyScreenState
     if (!mounted) {
       return;
     }
+    final sorted = BookContentOrganizer.sortForLearning(loaded);
+    final categories = BookContentOrganizer.availableCategories(sorted);
+    final filtered =
+        BookContentOrganizer.filterByCategory(sorted, _selectedCategory);
     setState(() {
-      _items = loaded;
+      _allItems = sorted;
+      _availableCategories = categories;
+      _items = filtered;
       _loading = false;
       _index = 0;
       _showMeaning = false;
+      _translatedText = '';
+      _translating = false;
+      _translateError = null;
+    });
+  }
+
+  void _selectCategory(BookLearningCategory category) {
+    _stopAudioAndTranslation();
+    final filtered = BookContentOrganizer.filterByCategory(_allItems, category);
+    setState(() {
+      _selectedCategory = category;
+      _items = filtered;
+      _index = 0;
+      _showMeaning = false;
+      _translatedText = '';
+      _translating = false;
+      _translateError = null;
     });
   }
 
@@ -59,10 +111,64 @@ class _ContentBookStudyScreenState
     if (text.trim().isEmpty) {
       return;
     }
-    ref.read(voiceOverProvider).speakKorean(text, rate: rate);
+    _voiceOver.speakKorean(text, rate: rate);
+  }
+
+  void _translateItem(
+    ContentItem item,
+    String sourceText,
+    PreferredLanguage lang,
+  ) {
+    _translationSub?.cancel();
+    final translator = ref.read(bookTranslatorProvider);
+    final cacheKey = '${widget.slug}:${item.id}:${lang.code}';
+    final cached = translator.cached(cacheKey);
+    if (cached != null && cached.isNotEmpty) {
+      setState(() {
+        _translatedText = cached;
+        _translating = false;
+        _translateError = null;
+      });
+      return;
+    }
+    setState(() {
+      _translatedText = '';
+      _translating = true;
+      _translateError = null;
+    });
+    _translationSub = translator
+        .streamTranslation(
+      cacheKey: cacheKey,
+      sourceText: sourceText,
+      targetLanguage: lang,
+    )
+        .listen(
+      (partial) {
+        if (!mounted) {
+          return;
+        }
+        setState(() => _translatedText = partial);
+      },
+      onError: (Object err) {
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          _translating = false;
+          _translateError = err.toString();
+        });
+      },
+      onDone: () {
+        if (!mounted) {
+          return;
+        }
+        setState(() => _translating = false);
+      },
+    );
   }
 
   Future<void> _finishSession(String bookTitle, IeumL10n l10n) async {
+    _stopAudioAndTranslation();
     IeumFeedback.play(FeedbackType.complete);
     await showIeumPopupDialog<void>(
       context: context,
@@ -106,72 +212,125 @@ class _ContentBookStudyScreenState
     final textTheme = Theme.of(context).textTheme;
     final bookTitle = _resolveBookTitle(contentState);
 
-    return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(IeumSpace.m),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildHeader(context, tokens, l10n, textTheme, bookTitle),
-              const SizedBox(height: IeumSpace.m),
-              if (_loading)
-                const Expanded(
-                  child: Center(
-                    child: CircularProgressIndicator(),
-                  ),
-                )
-              else if (_items.isEmpty)
-                Expanded(
-                  child: Center(
-                    child: Text(
-                      l10n.contentStudyEmpty,
-                      style: textTheme.bodyMedium,
-                      textAlign: TextAlign.center,
+    return PopScope(
+      onPopInvokedWithResult: (_, __) {
+        _stopAudioAndTranslation();
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(IeumSpace.m),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildHeader(context, tokens, l10n, textTheme, bookTitle),
+                if (!_loading && _availableCategories.length > 2) ...[
+                  const SizedBox(height: IeumSpace.s),
+                  _buildCategoryFilterRow(tokens),
+                ],
+                const SizedBox(height: IeumSpace.m),
+                if (_loading)
+                  const Expanded(
+                    child: Center(
+                      child: CircularProgressIndicator(),
                     ),
-                  ),
-                )
-              else ...[
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      l10n.contentStudyItemCounter(_index + 1, _items.length),
-                      style: textTheme.bodySmall?.copyWith(
-                        fontWeight: FontWeight.w700,
+                  )
+                else if (_items.isEmpty)
+                  Expanded(
+                    child: Center(
+                      child: Text(
+                        l10n.contentStudyEmpty,
+                        style: textTheme.bodyMedium,
+                        textAlign: TextAlign.center,
                       ),
                     ),
-                    if (_items[_index].chapter.isNotEmpty)
+                  )
+                else ...[
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
                       Text(
-                        _items[_index].chapter,
-                        style: textTheme.bodySmall,
+                        l10n.contentStudyItemCounter(_index + 1, _items.length),
+                        style: textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                  ],
-                ),
-                const SizedBox(height: IeumSpace.xs),
-                BlockProgress(
-                  value: (_index + 1) / _items.length,
-                  totalBlocks: _items.length.clamp(1, 10),
-                  height: IeumSpace.s,
-                  fillColor: IeumColors.moss,
-                ),
-                const SizedBox(height: IeumSpace.m),
-                Expanded(
-                  child: SingleChildScrollView(
-                    child: _buildItemBody(
-                      tokens,
-                      l10n,
-                      textTheme,
-                      _items[_index],
+                      if (_items[_index].chapter.isNotEmpty)
+                        Text(
+                          _items[_index].chapter,
+                          style: textTheme.bodySmall,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: IeumSpace.xs),
+                  BlockProgress(
+                    value: (_index + 1) / _items.length,
+                    totalBlocks: _items.length.clamp(1, 10),
+                    height: IeumSpace.s,
+                    fillColor: IeumColors.moss,
+                  ),
+                  const SizedBox(height: IeumSpace.m),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: _buildItemBody(
+                        tokens,
+                        l10n,
+                        textTheme,
+                        _items[_index],
+                        profile.preferredLanguage,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: IeumSpace.m),
-                _buildFooterNav(l10n, bookTitle),
+                  const SizedBox(height: IeumSpace.m),
+                  _buildFooterNav(l10n, bookTitle),
+                ],
               ],
-            ],
+            ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildCategoryFilterRow(IeumThemeTokens tokens) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (var i = 0; i < _availableCategories.length; i++) ...[
+            if (i > 0) const SizedBox(width: IeumSpace.xs),
+            Builder(
+              builder: (_) {
+                final category = _availableCategories[i];
+                final active = category == _selectedCategory;
+                return PressableBlock(
+                  onTap: () => _selectCategory(category),
+                  feedbackType: FeedbackType.tab,
+                  backgroundColor:
+                      active ? tokens.secondaryAction : tokens.surfaceMuted,
+                  borderColor:
+                      active ? tokens.secondaryActionBorder : tokens.border,
+                  borderRadius: IeumRadius.pill,
+                  shadowDepth: IeumElevation.none,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: IeumSpace.m,
+                    vertical: IeumSpace.xsPlus,
+                  ),
+                  child: Text(
+                    category.label,
+                    style: TextStyle(
+                      fontSize: IeumTypography.captionSize,
+                      fontWeight: FontWeight.w700,
+                      color: active
+                          ? tokens.onSecondaryAction
+                          : tokens.textPrimary,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -197,6 +356,7 @@ class _ContentBookStudyScreenState
         children: [
           PressableBlock(
             onTap: () {
+              _stopAudioAndTranslation();
               if (context.canPop()) {
                 context.pop();
               } else {
@@ -249,13 +409,138 @@ class _ContentBookStudyScreenState
     IeumL10n l10n,
     TextTheme textTheme,
     ContentItem item,
+    PreferredLanguage lang,
   ) {
     return switch (item.type) {
-      'kartu_kosakata' => _buildVocabCard(tokens, l10n, textTheme, item),
-      'soal_tata_bahasa' => _buildGrammarCard(tokens, l10n, textTheme, item),
-      'teks_bacaan' => _buildReadingCard(tokens, l10n, textTheme, item),
-      _ => _buildVocabCard(tokens, l10n, textTheme, item),
+      'kartu_kosakata' => _buildVocabCard(tokens, l10n, textTheme, item, lang),
+      'soal_tata_bahasa' =>
+        _buildGrammarCard(tokens, l10n, textTheme, item, lang),
+      'teks_bacaan' => _buildReadingCard(tokens, l10n, textTheme, item, lang),
+      _ => _buildVocabCard(tokens, l10n, textTheme, item, lang),
     };
+  }
+
+  Widget _buildRealtimeTranslateSection({
+    required IeumThemeTokens tokens,
+    required TextTheme textTheme,
+    required ContentItem item,
+    required String sourceText,
+    required PreferredLanguage lang,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: IeumSpace.s),
+        VoxelButton(
+          label: _translating
+              ? 'Menerjemahkan...'
+              : 'Terjemahkan Real-time (${lang.code.toUpperCase()})',
+          variant: VoxelButtonVariant.secondary,
+          expand: true,
+          isLoading: _translating,
+          leading: Icon(
+            Icons.translate_rounded,
+            size: IeumSpace.m,
+            color: tokens.onSecondaryAction,
+          ),
+          onTap: _translating
+              ? null
+              : () => _translateItem(item, sourceText, lang),
+        ),
+        if (_translateError != null) ...[
+          const SizedBox(height: IeumSpace.s),
+          Text(
+            _translateError!,
+            style: textTheme.bodySmall?.copyWith(color: tokens.dangerText),
+          ),
+        ],
+        if (_translatedText.isNotEmpty) ...[
+          const SizedBox(height: IeumSpace.s),
+          Container(
+            padding: const EdgeInsets.all(IeumSpace.m),
+            decoration: BoxDecoration(
+              color: tokens.surfaceMuted,
+              borderRadius: BorderRadius.circular(IeumRadius.s),
+              border: Border.all(
+                color: tokens.border,
+                width: IeumElevation.subtle,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Terjemahan Real-time',
+                  style: textTheme.labelSmall?.copyWith(
+                    color: tokens.textSecondary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: IeumSpace.xs),
+                Text(
+                  _translatedText,
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: tokens.textPrimary,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildAudioControls({
+    required IeumThemeTokens tokens,
+    required IeumL10n l10n,
+    required String spokenText,
+    bool includeSlow = true,
+  }) {
+    return Row(
+      children: [
+        Expanded(
+          child: VoxelButton(
+            label: l10n.playVoiceOver,
+            variant: VoxelButtonVariant.surface,
+            expand: true,
+            padding: const EdgeInsets.symmetric(
+              horizontal: IeumSpace.s,
+              vertical: IeumSpace.sPlus,
+            ),
+            leading: Icon(
+              Icons.volume_up_rounded,
+              size: IeumSpace.m,
+              color: tokens.textPrimary,
+            ),
+            onTap: () => _speak(spokenText),
+          ),
+        ),
+        if (includeSlow) ...[
+          const SizedBox(width: IeumSpace.s),
+          VoxelButton(
+            label: l10n.slowRate,
+            variant: VoxelButtonVariant.surface,
+            padding: const EdgeInsets.symmetric(
+              horizontal: IeumSpace.m,
+              vertical: IeumSpace.sPlus,
+            ),
+            onTap: () => _speak(spokenText, rate: 0.75),
+          ),
+        ],
+        const SizedBox(width: IeumSpace.s),
+        VoxelButton(
+          label: 'Stop',
+          variant: VoxelButtonVariant.surface,
+          padding: const EdgeInsets.symmetric(
+            horizontal: IeumSpace.m,
+            vertical: IeumSpace.sPlus,
+          ),
+          onTap: _voiceOver.stop,
+        ),
+      ],
+    );
   }
 
   Widget _buildVocabCard(
@@ -263,9 +548,12 @@ class _ContentBookStudyScreenState
     IeumL10n l10n,
     TextTheme textTheme,
     ContentItem item,
+    PreferredLanguage lang,
   ) {
     final romanization = item.payload['romanization'] as String? ?? '';
     final example = item.payload['example'] as String? ?? '';
+    final sourceForTranslate =
+        example.isNotEmpty ? '${item.koreanText}\n$example' : item.koreanText;
 
     return PressableBlock(
       padding: const EdgeInsets.all(IeumSpace.l),
@@ -298,36 +586,17 @@ class _ContentBookStudyScreenState
             ),
           ],
           const SizedBox(height: IeumSpace.m),
-          Row(
-            children: [
-              Expanded(
-                child: VoxelButton(
-                  label: l10n.playVoiceOver,
-                  variant: VoxelButtonVariant.surface,
-                  expand: true,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: IeumSpace.s,
-                    vertical: IeumSpace.sPlus,
-                  ),
-                  leading: Icon(
-                    Icons.volume_up_rounded,
-                    size: IeumSpace.m,
-                    color: tokens.textPrimary,
-                  ),
-                  onTap: () => _speak(item.koreanText),
-                ),
-              ),
-              const SizedBox(width: IeumSpace.s),
-              VoxelButton(
-                label: l10n.slowRate,
-                variant: VoxelButtonVariant.surface,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: IeumSpace.m,
-                  vertical: IeumSpace.sPlus,
-                ),
-                onTap: () => _speak(item.koreanText, rate: 0.75),
-              ),
-            ],
+          _buildAudioControls(
+            tokens: tokens,
+            l10n: l10n,
+            spokenText: item.koreanText,
+          ),
+          _buildRealtimeTranslateSection(
+            tokens: tokens,
+            textTheme: textTheme,
+            item: item,
+            sourceText: sourceForTranslate,
+            lang: lang,
           ),
           const SizedBox(height: IeumSpace.m),
           VoxelButton(
@@ -381,8 +650,12 @@ class _ContentBookStudyScreenState
     IeumL10n l10n,
     TextTheme textTheme,
     ContentItem item,
+    PreferredLanguage lang,
   ) {
-    final example = item.payload['example'] as String? ?? '';
+    final structured = BookContentOrganizer.structureExplanation(item);
+    final spokenText = structured.examples.isNotEmpty
+        ? structured.examples.join(' ')
+        : structured.fullCleanText;
 
     return PressableBlock(
       padding: const EdgeInsets.all(IeumSpace.l),
@@ -398,27 +671,35 @@ class _ContentBookStudyScreenState
           ),
           const SizedBox(height: IeumSpace.s),
           Text(
-            item.koreanText,
+            structured.headline,
             style: textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.w700,
               color: tokens.textPrimary,
             ),
           ),
-          const SizedBox(height: IeumSpace.m),
-          Text(
-            l10n.explanationLabel,
-            style: textTheme.labelSmall?.copyWith(
-              color: tokens.textSecondary,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: IeumSpace.xs),
-          Text(
-            item.secondaryText,
-            style: textTheme.bodyMedium?.copyWith(color: tokens.textPrimary),
-          ),
-          if (example.isNotEmpty) ...[
+          if (structured.paragraphs.isNotEmpty) ...[
             const SizedBox(height: IeumSpace.m),
+            Text(
+              l10n.explanationLabel,
+              style: textTheme.labelSmall?.copyWith(
+                color: tokens.textSecondary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: IeumSpace.xs),
+            for (final para in structured.paragraphs) ...[
+              Text(
+                para,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: tokens.textPrimary,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: IeumSpace.xs),
+            ],
+          ],
+          if (structured.examples.isNotEmpty) ...[
+            const SizedBox(height: IeumSpace.s),
             Container(
               padding: const EdgeInsets.all(IeumSpace.m),
               decoration: BoxDecoration(
@@ -439,24 +720,30 @@ class _ContentBookStudyScreenState
                     ),
                   ),
                   const SizedBox(height: IeumSpace.xs),
-                  Text(example, style: textTheme.bodyMedium),
+                  for (final ex in structured.examples) ...[
+                    Text(
+                      '• $ex',
+                      style: textTheme.bodyMedium?.copyWith(height: 1.45),
+                    ),
+                    const SizedBox(height: IeumSpace.xs),
+                  ],
                 ],
               ),
             ),
           ],
           const SizedBox(height: IeumSpace.m),
-          VoxelButton(
-            label: l10n.playVoiceOver,
-            variant: VoxelButtonVariant.surface,
-            expand: true,
-            leading: Icon(
-              Icons.volume_up_rounded,
-              size: IeumSpace.m,
-              color: tokens.textPrimary,
-            ),
-            onTap: () => _speak(
-              example.isNotEmpty ? example : item.koreanText,
-            ),
+          _buildAudioControls(
+            tokens: tokens,
+            l10n: l10n,
+            spokenText: spokenText,
+            includeSlow: false,
+          ),
+          _buildRealtimeTranslateSection(
+            tokens: tokens,
+            textTheme: textTheme,
+            item: item,
+            sourceText: structured.fullCleanText,
+            lang: lang,
           ),
         ],
       ),
@@ -468,9 +755,12 @@ class _ContentBookStudyScreenState
     IeumL10n l10n,
     TextTheme textTheme,
     ContentItem item,
+    PreferredLanguage lang,
   ) {
-    final spokenText =
-        item.secondaryText.isNotEmpty ? item.secondaryText : item.koreanText;
+    final structured = BookContentOrganizer.structureExplanation(item);
+    final spokenText = structured.paragraphs.isNotEmpty
+        ? structured.paragraphs.join(' ')
+        : structured.fullCleanText;
 
     return PressableBlock(
       padding: const EdgeInsets.all(IeumSpace.l),
@@ -485,9 +775,9 @@ class _ContentBookStudyScreenState
             ),
           ),
           const SizedBox(height: IeumSpace.s),
-          if (item.koreanText.isNotEmpty) ...[
+          if (structured.headline.isNotEmpty) ...[
             Text(
-              item.koreanText,
+              structured.headline,
               style: textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w700,
                 color: tokens.textPrimary,
@@ -495,40 +785,28 @@ class _ContentBookStudyScreenState
             ),
             const SizedBox(height: IeumSpace.m),
           ],
-          Text(
-            item.secondaryText,
-            style: textTheme.bodyLarge?.copyWith(
-              color: tokens.textPrimary,
-              height: 1.6,
+          for (final para in structured.paragraphs) ...[
+            Text(
+              para,
+              style: textTheme.bodyLarge?.copyWith(
+                color: tokens.textPrimary,
+                height: 1.6,
+              ),
             ),
+            const SizedBox(height: IeumSpace.s),
+          ],
+          const SizedBox(height: IeumSpace.s),
+          _buildAudioControls(
+            tokens: tokens,
+            l10n: l10n,
+            spokenText: spokenText,
           ),
-          const SizedBox(height: IeumSpace.m),
-          Row(
-            children: [
-              Expanded(
-                child: VoxelButton(
-                  label: l10n.playVoiceOver,
-                  variant: VoxelButtonVariant.surface,
-                  expand: true,
-                  leading: Icon(
-                    Icons.volume_up_rounded,
-                    size: IeumSpace.m,
-                    color: tokens.textPrimary,
-                  ),
-                  onTap: () => _speak(spokenText),
-                ),
-              ),
-              const SizedBox(width: IeumSpace.s),
-              VoxelButton(
-                label: l10n.slowRate,
-                variant: VoxelButtonVariant.surface,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: IeumSpace.m,
-                  vertical: IeumSpace.m,
-                ),
-                onTap: () => _speak(spokenText, rate: 0.75),
-              ),
-            ],
+          _buildRealtimeTranslateSection(
+            tokens: tokens,
+            textTheme: textTheme,
+            item: item,
+            sourceText: structured.fullCleanText,
+            lang: lang,
           ),
         ],
       ),
@@ -547,10 +825,16 @@ class _ContentBookStudyScreenState
             expand: true,
             onTap: isFirst
                 ? null
-                : () => setState(() {
+                : () {
+                    _stopAudioAndTranslation();
+                    setState(() {
                       _index -= 1;
                       _showMeaning = false;
-                    }),
+                      _translatedText = '';
+                      _translating = false;
+                      _translateError = null;
+                    });
+                  },
           ),
         ),
         const SizedBox(width: IeumSpace.s),
@@ -561,10 +845,16 @@ class _ContentBookStudyScreenState
             expand: true,
             onTap: isLast
                 ? () => _finishSession(bookTitle, l10n)
-                : () => setState(() {
+                : () {
+                    _stopAudioAndTranslation();
+                    setState(() {
                       _index += 1;
                       _showMeaning = false;
-                    }),
+                      _translatedText = '';
+                      _translating = false;
+                      _translateError = null;
+                    });
+                  },
           ),
         ),
       ],

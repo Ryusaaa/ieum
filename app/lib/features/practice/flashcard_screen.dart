@@ -13,10 +13,13 @@ import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/core/widgets/animated_voxel_icon.dart';
 import 'package:ieum_app/core/widgets/block_progress.dart';
 import 'package:ieum_app/core/widgets/ieum_bottom_nav.dart';
+import 'package:ieum_app/core/widgets/practice_feedback_popup.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_avatar.dart';
+import 'package:ieum_app/features/content/content_controller.dart';
+import 'package:ieum_app/features/content/content_models.dart';
 import 'package:ieum_app/features/practice/pronunciation_scorer.dart';
 import 'package:ieum_app/features/quests/daily_quest_controller.dart';
 import 'package:ieum_app/features/rewards/celebration_dialog.dart';
@@ -46,18 +49,47 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
   PronunciationEvaluation? _pronunciation;
   IeumCharacterState _avatarState = IeumCharacterState.idle;
   late final AnimationController _shakeController;
+  late final VoiceOverService _voiceOver;
 
   @override
   void initState() {
     super.initState();
+    _voiceOver = ref.read(voiceOverProvider);
     _shakeController = AnimationController(
       vsync: this,
       duration: IeumMotion.wrongShake,
     );
+    Future<void>(_syncDownloadedBookVocab);
+  }
+
+  Future<void> _syncDownloadedBookVocab() async {
+    final contentState = ref.read(contentControllerProvider);
+    final complete = contentState.downloaded.values
+        .where((meta) => meta.isComplete)
+        .toList(growable: false);
+    if (complete.isEmpty) {
+      return;
+    }
+    final contentCtrl = ref.read(contentControllerProvider.notifier);
+    final books =
+        <({String bookSlug, String bookTitle, List<ContentItem> items})>[];
+    for (final meta in complete) {
+      final items = await contentCtrl.loadOfflineItems(meta.book.slug);
+      books.add((
+        bookSlug: meta.book.slug,
+        bookTitle: meta.book.title,
+        items: items,
+      ));
+    }
+    if (!mounted) {
+      return;
+    }
+    ref.read(srsProvider.notifier).syncDownloadedBookVocab(books);
   }
 
   @override
   void dispose() {
+    _voiceOver.stop();
     _shakeController.dispose();
     super.dispose();
   }
@@ -161,8 +193,13 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
     }
   }
 
-  void _selectQuizOption(int index, int correctIndex) {
-    if (_answerCorrect == true) {
+  Future<void> _selectQuizOption(
+    int index,
+    int correctIndex,
+    VocabCard card,
+    PreferredLanguage lang,
+  ) async {
+    if (_answerCorrect != null) {
       return;
     }
     final isCorrect = index == correctIndex;
@@ -181,6 +218,24 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
         _shakeController.forward(from: 0);
       }
     }
+
+    final meaning = card.meaningFor(lang);
+    final example = card.exampleKo.trim();
+    final explanation = example.isNotEmpty
+        ? '${card.hangul} = $meaning\n\n$example'
+        : '${card.hangul} = $meaning';
+    await showPracticeFeedbackPopup(
+      context: context,
+      isCorrect: isCorrect,
+      title: isCorrect ? 'Jawaban Benar' : 'Kurang Tepat',
+      explanation: explanation,
+      continueLabel: 'Lanjut',
+      expAwarded: isCorrect ? 10 : 0,
+    );
+    if (!mounted) {
+      return;
+    }
+    _gradeCard(card.id, isCorrect ? 4 : 1);
   }
 
   @override
@@ -212,7 +267,16 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
               ),
               const SizedBox(height: IeumSpace.s),
               _buildModeSwitcher(tokens, l10n),
-              const SizedBox(height: IeumSpace.m),
+              const SizedBox(height: IeumSpace.xs),
+              Text(
+                'Sumber: ${deck.activeSourceLabel}',
+                textAlign: TextAlign.center,
+                style: textTheme.labelSmall?.copyWith(
+                  color: tokens.textSecondary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: IeumSpace.s),
               Expanded(
                 child: due.isEmpty
                     ? _buildCompletedEmpty(deck, l10n, textTheme)
@@ -612,7 +676,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
             final isRight = selected && _answerCorrect == true;
             final isWrong = selected && _answerCorrect == false;
             return PressableBlock(
-              onTap: () => _selectQuizOption(idx, correctIndex),
+              onTap: () => _selectQuizOption(idx, correctIndex, card, language),
               backgroundColor: isRight
                   ? tokens.successFill.withValues(alpha: 0.32)
                   : isWrong

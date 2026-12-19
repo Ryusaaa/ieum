@@ -206,6 +206,18 @@ class _TopikSetupSheetState extends State<TopikSetupSheet> {
                 children: [
                   _buildChip(
                     tokens: tokens,
+                    label:
+                        'Semua Buku Terunduh (${widget.downloadedBooks.length})',
+                    selected: _draft.bookSlug ==
+                        TopikSessionConfig.allDownloadedBooksSlug,
+                    onTap: () => setState(
+                      () => _draft = _draft.copyWith(
+                        bookSlug: TopikSessionConfig.allDownloadedBooksSlug,
+                      ),
+                    ),
+                  ),
+                  _buildChip(
+                    tokens: tokens,
                     label: 'Bawaan Ieum',
                     selected:
                         _draft.bookSlug == TopikSessionConfig.builtInBookSlug,
