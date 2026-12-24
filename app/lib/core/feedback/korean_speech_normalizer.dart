@@ -73,7 +73,13 @@ class KoreanSpeechNormalizer {
     if (segments.isEmpty) {
       return cleaned;
     }
-    return segments.join(', ').replaceAll(RegExp(r'\s+'), ' ').trim();
+    final deduped = <String>[];
+    for (final segment in segments) {
+      if (deduped.isEmpty || deduped.last != segment) {
+        deduped.add(segment);
+      }
+    }
+    return deduped.join(', ').replaceAll(RegExp(r'\s+'), ' ').trim();
   }
 
   static String extractKoreanPreview(String raw) {

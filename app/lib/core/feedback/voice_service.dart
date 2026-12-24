@@ -35,8 +35,10 @@ class TtsVoiceOverService implements VoiceOverService {
   final FlutterTts _tts;
   final ValueNotifier<TtsDiagnostics> diagnostics =
       ValueNotifier<TtsDiagnostics>(const TtsDiagnostics());
+  final ValueNotifier<bool> isSpeaking = ValueNotifier<bool>(false);
   bool _configured = false;
   Future<void>? _configuring;
+  int _speakSeq = 0;
 
   Future<void> init() => _ensureConfigured();
 
@@ -56,6 +58,10 @@ class TtsVoiceOverService implements VoiceOverService {
       await _tts.setPitch(1.0);
       await _tts.setVolume(1.0);
       await _tts.awaitSpeakCompletion(false);
+      _tts.setStartHandler(() => isSpeaking.value = true);
+      _tts.setCompletionHandler(() => isSpeaking.value = false);
+      _tts.setCancelHandler(() => isSpeaking.value = false);
+      _tts.setErrorHandler((_) => isSpeaking.value = false);
       diagnostics.value = TtsDiagnostics(
         koreanAvailable: isKoreanAvailable,
         activeVoiceName: voiceName,
@@ -119,31 +125,50 @@ class TtsVoiceOverService implements VoiceOverService {
     if (spoken.isEmpty) {
       return;
     }
+    final seq = ++_speakSeq;
     final duckDuration = Duration(
       milliseconds: (spoken.length * 130 ~/ rate).clamp(700, 6000),
     );
-    unawaited(IeumFeedback.instance.duckFor(duckDuration));
     await _ensureConfigured();
+    if (seq != _speakSeq) {
+      return;
+    }
     try {
       await _tts.stop();
+      if (seq != _speakSeq) {
+        return;
+      }
       await _tts.setLanguage('ko-KR');
       await _tts
           .setSpeechRate((_baselineRate * rate).clamp(_minRate, _maxRate));
+      if (seq != _speakSeq) {
+        return;
+      }
       diagnostics.value = TtsDiagnostics(
         koreanAvailable: diagnostics.value.koreanAvailable,
         activeVoiceName: diagnostics.value.activeVoiceName,
         lastSpokenText: spoken,
       );
+      isSpeaking.value = true;
+      unawaited(IeumFeedback.instance.duckFor(duckDuration));
       await _tts.speak(spoken);
     } on MissingPluginException {
+      if (seq == _speakSeq) {
+        isSpeaking.value = false;
+      }
       return;
     } on PlatformException {
+      if (seq == _speakSeq) {
+        isSpeaking.value = false;
+      }
       return;
     }
   }
 
   @override
   Future<void> stop() async {
+    _speakSeq++;
+    isSpeaking.value = false;
     try {
       await _tts.stop();
     } on MissingPluginException {

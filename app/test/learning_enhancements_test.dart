@@ -17,12 +17,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  SharedPreferences.setMockInitialValues({});
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
 
-  test('SettingsController defaults reduceMotion off and toggles cleanly', () {
+  test('SettingsController defaults reduceMotion on and toggles cleanly', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
 
+    expect(container.read(settingsProvider).reduceMotion, isTrue);
+    container.read(settingsProvider.notifier).setReduceMotion(false);
     expect(container.read(settingsProvider).reduceMotion, isFalse);
     container.read(settingsProvider.notifier).setReduceMotion(true);
     expect(container.read(settingsProvider).reduceMotion, isTrue);

@@ -15,26 +15,53 @@ class SocialFriend {
     required this.displayName,
     required this.level,
     required this.streakDays,
+    this.status = 'accepted',
+    this.direction = 'friend',
   });
 
   final String username;
   final String displayName;
   final int level;
   final int streakDays;
+  final String status;
+  final String direction;
+
+  bool get isAccepted => status == 'accepted';
+  bool get isIncomingRequest => status == 'pending' && direction == 'incoming';
+  bool get isOutgoingRequest => status == 'pending' && direction != 'incoming';
+
+  SocialFriend copyWith({String? status, String? direction}) {
+    return SocialFriend(
+      username: username,
+      displayName: displayName,
+      level: level,
+      streakDays: streakDays,
+      status: status ?? this.status,
+      direction: direction ?? this.direction,
+    );
+  }
 
   Map<String, dynamic> toJson() => {
         'username': username,
         'display_name': displayName,
         'level': level,
         'streak_days': streakDays,
+        'status': status,
+        'direction': direction,
       };
 
-  factory SocialFriend.fromJson(Map<String, dynamic> json) => SocialFriend(
-        username: json['username'] as String? ?? '',
-        displayName: json['display_name'] as String? ?? '',
-        level: json['level'] as int? ?? 1,
-        streakDays: json['streak_days'] as int? ?? 0,
-      );
+  factory SocialFriend.fromJson(Map<String, dynamic> json) {
+    final status = json['status'] as String? ?? 'accepted';
+    final rawDirection = json['direction'] as String?;
+    return SocialFriend(
+      username: json['username'] as String? ?? '',
+      displayName: json['display_name'] as String? ?? '',
+      level: json['level'] as int? ?? 1,
+      streakDays: json['streak_days'] as int? ?? 0,
+      status: status,
+      direction: rawDirection ?? (status == 'accepted' ? 'friend' : 'outgoing'),
+    );
+  }
 }
 
 class SocialFeedPost {
@@ -103,6 +130,13 @@ class SocialState {
   final String? errorMessage;
   final bool isBusy;
   final bool isLiveConnected;
+
+  List<SocialFriend> get acceptedFriends =>
+      friends.where((f) => f.isAccepted).toList(growable: false);
+  List<SocialFriend> get incomingRequests =>
+      friends.where((f) => f.isIncomingRequest).toList(growable: false);
+  List<SocialFriend> get outgoingRequests =>
+      friends.where((f) => f.isOutgoingRequest).toList(growable: false);
 
   SocialState copyWith({
     List<SocialFriend>? friends,
@@ -279,6 +313,8 @@ class SocialController extends Notifier<SocialState> {
                 displayName: f.displayName,
                 level: f.level,
                 streakDays: f.streakDays,
+                status: f.status,
+                direction: f.direction,
               ),
             )
             .toList(),
@@ -290,6 +326,7 @@ class SocialController extends Notifier<SocialState> {
                 displayName: p.displayName,
                 body: p.body,
                 cheers: 0,
+                postType: p.postType,
               ),
             )
             .toList(),
@@ -330,6 +367,8 @@ class SocialController extends Notifier<SocialState> {
           displayName: dto.displayName,
           level: dto.level,
           streakDays: dto.streakDays,
+          status: dto.status,
+          direction: dto.direction,
         );
         final exists = state.friends.any(
           (f) => f.username.toLowerCase() == incoming.username.toLowerCase(),
@@ -356,10 +395,66 @@ class SocialController extends Notifier<SocialState> {
         displayName: display.isEmpty ? normalized : display,
         level: 2,
         streakDays: 3,
+        status: 'pending',
+        direction: 'outgoing',
       ),
       ...state.friends,
     ];
     state = state.copyWith(friends: updated, isBusy: false, clearError: true);
+    unawaited(_saveLocal());
+    return true;
+  }
+
+  Future<bool> respondFriendRequest({
+    required String username,
+    required bool accept,
+  }) async {
+    final normalized = username.trim().toLowerCase();
+    if (normalized.isEmpty) {
+      return false;
+    }
+    state = state.copyWith(isBusy: true, clearError: true);
+    final auth = ref.read(authProvider);
+    if (!auth.isOfflineMode && auth.accessToken.isNotEmpty) {
+      try {
+        final dto = await ref.read(ieumApiClientProvider).respondFriendRequest(
+              accessToken: auth.accessToken,
+              username: normalized,
+              accept: accept,
+            );
+        final next = accept
+            ? state.friends
+                .map(
+                  (f) => f.username.toLowerCase() == normalized
+                      ? f.copyWith(status: dto.status, direction: dto.direction)
+                      : f,
+                )
+                .toList()
+            : state.friends
+                .where((f) => f.username.toLowerCase() != normalized)
+                .toList();
+        state = state.copyWith(friends: next, isBusy: false);
+        unawaited(_saveLocal());
+        unawaited(syncFromBackend());
+        return true;
+      } catch (err) {
+        state = state.copyWith(isBusy: false, errorMessage: err.toString());
+        return false;
+      }
+    }
+
+    final next = accept
+        ? state.friends
+            .map(
+              (f) => f.username.toLowerCase() == normalized
+                  ? f.copyWith(status: 'accepted', direction: 'friend')
+                  : f,
+            )
+            .toList()
+        : state.friends
+            .where((f) => f.username.toLowerCase() != normalized)
+            .toList();
+    state = state.copyWith(friends: next, isBusy: false, clearError: true);
     unawaited(_saveLocal());
     return true;
   }

@@ -27,6 +27,29 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   final TextEditingController _nameController = TextEditingController();
   bool _isRegister = false;
   bool _obscurePassword = true;
+  bool _didAutoNavigate = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && ref.read(authProvider).isSignedIn) {
+        _redirectToHomeIfSignedIn();
+      }
+    });
+  }
+
+  void _redirectToHomeIfSignedIn() {
+    if (_didAutoNavigate || !mounted) {
+      return;
+    }
+    final router = GoRouter.maybeOf(context);
+    if (router == null) {
+      return;
+    }
+    _didAutoNavigate = true;
+    router.go(IeumRoutes.home);
+  }
 
   @override
   void dispose() {
@@ -52,6 +75,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       return;
     }
     if (ok) {
+      _didAutoNavigate = true;
       IeumFeedback.play(FeedbackType.correct);
       context.go(IeumRoutes.home);
     } else {
@@ -61,6 +85,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<AuthSessionState>(authProvider, (prev, next) {
+      if ((prev == null || !prev.isSignedIn) && next.isSignedIn) {
+        _redirectToHomeIfSignedIn();
+      }
+    });
     final tokens = context.ieumTokens;
     final profile = ref.watch(profileProvider);
     final auth = ref.watch(authProvider);
@@ -153,6 +182,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 variant: VoxelButtonVariant.surface,
                 expand: true,
                 onTap: () {
+                  _didAutoNavigate = true;
                   ref.read(authProvider.notifier).enterOfflineDemo();
                   context.go(IeumRoutes.home);
                 },

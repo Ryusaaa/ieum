@@ -30,15 +30,16 @@ class IeumApp extends ConsumerStatefulWidget {
 
 class _IeumAppState extends ConsumerState<IeumApp> with WidgetsBindingObserver {
   late final GoRouter _router;
+  late final VoiceOverService _voiceOver;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _router = buildAppRouter();
-    final voice = ref.read(voiceOverProvider);
-    if (voice is TtsVoiceOverService) {
-      unawaited(voice.init());
+    _voiceOver = ref.read(voiceOverProvider);
+    if (_voiceOver is TtsVoiceOverService) {
+      unawaited(_voiceOver.init());
     }
   }
 
@@ -47,6 +48,7 @@ class _IeumAppState extends ConsumerState<IeumApp> with WidgetsBindingObserver {
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive) {
       IeumFeedback.instance.duckFor(Duration.zero);
+      unawaited(_voiceOver.stop());
     }
   }
 

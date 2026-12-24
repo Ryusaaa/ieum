@@ -83,6 +83,16 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
               child: ListView(
                 padding: const EdgeInsets.all(IeumSpace.m),
                 children: [
+                  if (social.incomingRequests.isNotEmpty) ...[
+                    _buildIncomingRequestsSection(
+                      tokens,
+                      social.incomingRequests,
+                      social.isBusy,
+                      l10n,
+                      textTheme,
+                    ),
+                    const SizedBox(height: IeumSpace.m),
+                  ],
                   _buildFriendSection(tokens, social, l10n, textTheme),
                   const SizedBox(height: IeumSpace.m),
                   _buildComposerCard(tokens, l10n, textTheme),
@@ -224,6 +234,145 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
     );
   }
 
+  Widget _buildIncomingRequestsSection(
+    IeumThemeTokens tokens,
+    List<SocialFriend> requests,
+    bool isBusy,
+    IeumL10n l10n,
+    TextTheme textTheme,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child:
+                  Text(l10n.friendRequestsTitle, style: textTheme.titleSmall),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: IeumSpace.s,
+                vertical: IeumSpace.xxs,
+              ),
+              decoration: BoxDecoration(
+                color: tokens.primaryAction,
+                borderRadius: BorderRadius.circular(IeumRadius.pill),
+              ),
+              child: Text(
+                '${requests.length}',
+                style: TextStyle(
+                  fontSize: IeumTypography.microSize,
+                  fontWeight: FontWeight.w700,
+                  color: tokens.onPrimaryAction,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: IeumSpace.s),
+        for (final req in requests) ...[
+          PressableBlock(
+            padding: const EdgeInsets.all(IeumSpace.sPlus),
+            child: Row(
+              children: [
+                Image.asset(
+                  AssetCatalog.resolve('characters.avatar_preset_01'),
+                  width: 36,
+                  height: 36,
+                ),
+                const SizedBox(width: IeumSpace.sPlus),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${req.displayName} (@${req.username})',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: tokens.textPrimary,
+                        ),
+                      ),
+                      Text(
+                        l10n.incomingRequestSubtitle,
+                        style: textTheme.labelSmall,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: IeumSpace.xs),
+                PressableBlock(
+                  onTap: isBusy
+                      ? null
+                      : () async {
+                          final ok = await ref
+                              .read(socialProvider.notifier)
+                              .respondFriendRequest(
+                                username: req.username,
+                                accept: true,
+                              );
+                          if (ok) {
+                            IeumFeedback.play(FeedbackType.correct);
+                          }
+                        },
+                  backgroundColor: tokens.successFill,
+                  borderColor: tokens.successBorder,
+                  borderRadius: IeumRadius.s,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: IeumSpace.sPlus,
+                    vertical: IeumSpace.xsPlus,
+                  ),
+                  child: Text(
+                    l10n.acceptFriendCta,
+                    style: TextStyle(
+                      fontSize: IeumTypography.captionSize,
+                      fontWeight: FontWeight.w700,
+                      color: tokens.onSuccessFill,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: IeumSpace.xs),
+                PressableBlock(
+                  onTap: isBusy
+                      ? null
+                      : () async {
+                          final ok = await ref
+                              .read(socialProvider.notifier)
+                              .respondFriendRequest(
+                                username: req.username,
+                                accept: false,
+                              );
+                          if (ok) {
+                            IeumFeedback.play(FeedbackType.tap);
+                          }
+                        },
+                  backgroundColor: tokens.surfaceMuted,
+                  borderColor: tokens.border,
+                  borderRadius: IeumRadius.s,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: IeumSpace.sPlus,
+                    vertical: IeumSpace.xsPlus,
+                  ),
+                  child: Text(
+                    l10n.declineFriendCta,
+                    style: TextStyle(
+                      fontSize: IeumTypography.captionSize,
+                      fontWeight: FontWeight.w700,
+                      color: tokens.dangerText,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: IeumSpace.xs),
+        ],
+      ],
+    );
+  }
+
   Widget _buildFriendSection(
     IeumThemeTokens tokens,
     SocialState social,
@@ -234,6 +383,10 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
       'characters.avatar_preset_01',
       'characters.avatar_preset_02',
       'characters.avatar_preset_03',
+    ];
+    final visibleFriends = [
+      ...social.acceptedFriends,
+      ...social.outgoingRequests,
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -254,7 +407,7 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
                 border: Border.all(color: tokens.badgeAccentBorder),
               ),
               child: Text(
-                '${social.friends.length} ${l10n.friendListTitle}',
+                '${social.acceptedFriends.length} ${l10n.friendListTitle}',
                 style: TextStyle(
                   fontSize: IeumTypography.microSize,
                   fontWeight: FontWeight.w700,
@@ -342,7 +495,7 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
           ),
         ],
         const SizedBox(height: IeumSpace.sPlus),
-        if (social.friends.isEmpty)
+        if (visibleFriends.isEmpty)
           PressableBlock(
             padding: const EdgeInsets.all(IeumSpace.m),
             child: Text(
@@ -353,13 +506,13 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
           )
         else
           SizedBox(
-            height: 118,
+            height: 126,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              itemCount: social.friends.length,
+              itemCount: visibleFriends.length,
               separatorBuilder: (_, __) => const SizedBox(width: IeumSpace.s),
               itemBuilder: (_, idx) {
-                final friend = social.friends[idx];
+                final friend = visibleFriends[idx];
                 final avatarId = avatarIds[idx % avatarIds.length];
                 return Container(
                   width: 118,
@@ -409,11 +562,15 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
                       ),
                       const SizedBox(height: IeumSpace.xxs),
                       Text(
-                        'Lv.${friend.level} • ${l10n.daysLabel(friend.streakDays)}',
+                        friend.isOutgoingRequest
+                            ? l10n.pendingRequestLabel
+                            : 'Lv.${friend.level} • ${l10n.daysLabel(friend.streakDays)}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: textTheme.labelSmall?.copyWith(
-                          color: tokens.primaryAction,
+                          color: friend.isOutgoingRequest
+                              ? tokens.textSecondary
+                              : tokens.primaryAction,
                           fontWeight: FontWeight.w700,
                         ),
                       ),

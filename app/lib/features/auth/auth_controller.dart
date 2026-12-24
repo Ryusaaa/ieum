@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ieum_app/core/network/ieum_api_client.dart';
+import 'package:ieum_app/models/profile_models.dart';
 import 'package:ieum_app/state/session_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthSessionState {
   const AuthSessionState({
@@ -50,16 +53,126 @@ class AuthSessionState {
 }
 
 class AuthController extends Notifier<AuthSessionState> {
+  static const String _signedInKey = 'ieum.auth.signed_in';
+  static const String _offlineModeKey = 'ieum.auth.offline_mode';
+  static const String _emailKey = 'ieum.auth.email';
+  static const String _accessTokenKey = 'ieum.auth.access_token';
+  static const String _refreshTokenKey = 'ieum.auth.refresh_token';
+  static const String _profileJsonKey = 'ieum.auth.profile_json';
+
+  static const AuthSessionState _signedOutState = AuthSessionState(
+    isSignedIn: false,
+    isOfflineMode: true,
+    email: '',
+    accessToken: '',
+    refreshToken: '',
+    isLoading: false,
+  );
+
+  bool _disposed = false;
+
   @override
   AuthSessionState build() {
-    return const AuthSessionState(
-      isSignedIn: false,
-      isOfflineMode: true,
-      email: '',
-      accessToken: '',
-      refreshToken: '',
-      isLoading: false,
-    );
+    _disposed = false;
+    ref.onDispose(() => _disposed = true);
+    unawaited(Future<void>(_restoreSession));
+    return _signedOutState;
+  }
+
+  Future<void> _restoreSession() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (_disposed ||
+          state.isSignedIn ||
+          prefs.getBool(_signedInKey) != true) {
+        return;
+      }
+      final rawProfile = prefs.getString(_profileJsonKey);
+      if (rawProfile != null && rawProfile.isNotEmpty) {
+        try {
+          final decoded = jsonDecode(rawProfile) as Map<String, dynamic>;
+          ref.read(profileProvider.notifier).applyProfile(
+                UserProfile.fromJson(decoded),
+              );
+        } catch (_) {}
+      }
+      final restored = AuthSessionState(
+        isSignedIn: true,
+        isOfflineMode: prefs.getBool(_offlineModeKey) ?? false,
+        email: prefs.getString(_emailKey) ?? '',
+        accessToken: prefs.getString(_accessTokenKey) ?? '',
+        refreshToken: prefs.getString(_refreshTokenKey) ?? '',
+        isLoading: false,
+      );
+      if (_disposed) {
+        return;
+      }
+      state = restored;
+      if (!restored.isOfflineMode && restored.refreshToken.isNotEmpty) {
+        unawaited(_refreshOnlineSession(restored.refreshToken));
+      }
+    } catch (_) {
+      return;
+    }
+  }
+
+  Future<void> _refreshOnlineSession(String refreshToken) async {
+    final api = ref.read(ieumApiClientProvider);
+    try {
+      final tokens = await api.refreshTokens(refreshToken);
+      if (_disposed || !state.isSignedIn) {
+        return;
+      }
+      state = state.copyWith(
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+      );
+      await _persistSession(state, ref.read(profileProvider));
+      final freshProfile = await api.getProfile(tokens.accessToken);
+      if (_disposed || !state.isSignedIn) {
+        return;
+      }
+      ref.read(profileProvider.notifier).applyProfile(freshProfile);
+      await _persistSession(state, freshProfile);
+    } on ApiException catch (e) {
+      if (e.statusCode == 401 && !_disposed) {
+        state = _signedOutState;
+        await _clearPersistedSession();
+      }
+    } catch (_) {
+      return;
+    }
+  }
+
+  Future<void> _persistSession(
+    AuthSessionState session,
+    UserProfile profile,
+  ) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_signedInKey, true);
+      await prefs.setBool(_offlineModeKey, session.isOfflineMode);
+      await prefs.setString(_emailKey, session.email);
+      await prefs.setString(_accessTokenKey, session.accessToken);
+      await prefs.setString(_refreshTokenKey, session.refreshToken);
+      await prefs.setString(_profileJsonKey, jsonEncode(profile.toJson()));
+    } catch (_) {
+      return;
+    }
+  }
+
+  Future<void> _clearPersistedSession() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_signedInKey);
+      await prefs.remove(_offlineModeKey);
+      await prefs.remove(_emailKey);
+      await prefs.remove(_accessTokenKey);
+      await prefs.remove(_refreshTokenKey);
+      await prefs.remove(_profileJsonKey);
+    } catch (_) {
+      return;
+    }
   }
 
   Future<bool> login({
@@ -86,18 +199,18 @@ class AuthController extends Notifier<AuthSessionState> {
         isLoading: false,
         usedOfflineFallback: false,
       );
+      await _persistSession(state, res.profile);
       return true;
     } on ApiException catch (e) {
       state = state.copyWith(isLoading: false, errorMessage: e.message);
       return false;
     } catch (_) {
       final name = trimmed.split('@').first;
-      ref.read(profileProvider.notifier).applyProfile(
-            ref.read(profileProvider).copyWith(
-                  username: name.toLowerCase(),
-                  displayName: name,
-                ),
+      final fallbackProfile = ref.read(profileProvider).copyWith(
+            username: name.toLowerCase(),
+            displayName: name,
           );
+      ref.read(profileProvider.notifier).applyProfile(fallbackProfile);
       state = state.copyWith(
         isSignedIn: true,
         isOfflineMode: true,
@@ -105,6 +218,7 @@ class AuthController extends Notifier<AuthSessionState> {
         isLoading: false,
         usedOfflineFallback: true,
       );
+      await _persistSession(state, fallbackProfile);
       return true;
     }
   }
@@ -144,18 +258,18 @@ class AuthController extends Notifier<AuthSessionState> {
         isLoading: false,
         usedOfflineFallback: false,
       );
+      await _persistSession(state, res.profile);
       return true;
     } on ApiException catch (e) {
       state = state.copyWith(isLoading: false, errorMessage: e.message);
       return false;
     } catch (_) {
       final handle = trimmed.split('@').first.toLowerCase();
-      ref.read(profileProvider.notifier).applyProfile(
-            ref.read(profileProvider).copyWith(
-                  username: handle,
-                  displayName: name,
-                ),
+      final fallbackProfile = ref.read(profileProvider).copyWith(
+            username: handle,
+            displayName: name,
           );
+      ref.read(profileProvider.notifier).applyProfile(fallbackProfile);
       state = state.copyWith(
         isSignedIn: true,
         isOfflineMode: true,
@@ -163,6 +277,7 @@ class AuthController extends Notifier<AuthSessionState> {
         isLoading: false,
         usedOfflineFallback: true,
       );
+      await _persistSession(state, fallbackProfile);
       return true;
     }
   }
@@ -178,9 +293,12 @@ class AuthController extends Notifier<AuthSessionState> {
 
   Future<void> logout() async {
     final refresh = state.refreshToken;
-    state = build();
+    state = _signedOutState;
+    unawaited(_clearPersistedSession());
     if (refresh.isNotEmpty) {
-      unawaited(ref.read(ieumApiClientProvider).logout(refresh));
+      unawaited(
+        ref.read(ieumApiClientProvider).logout(refresh).catchError((_) {}),
+      );
     }
   }
 }

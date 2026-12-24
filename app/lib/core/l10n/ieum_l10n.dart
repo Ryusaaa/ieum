@@ -795,4 +795,17 @@ class IeumL10n {
         'No posts yet. Share your study progress today!',
         '아직 피드가 없어요. 오늘의 학습 기록을 공유해 보세요!',
       );
+  String get friendRequestsTitle => _pick(
+        'Permintaan Pertemanan',
+        'Friend Requests',
+        '친구 요청',
+      );
+  String get acceptFriendCta => _pick('Terima', 'Accept', '수락');
+  String get declineFriendCta => _pick('Tolak', 'Decline', '거절');
+  String get pendingRequestLabel => _pick('Menunggu', 'Pending', '대기 중');
+  String get incomingRequestSubtitle => _pick(
+        'ingin berteman denganmu',
+        'wants to be friends',
+        '친구 요청을 보냈어요',
+      );
 }

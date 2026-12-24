@@ -35,12 +35,22 @@ class TutorChatScreen extends ConsumerStatefulWidget {
 class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
   final TextEditingController _inputController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  late final VoiceOverService _voiceOver;
+  late final SpeechCaptureService _speechCapture;
   Timer? _sleepTimer;
   String? _checkingTarget;
+  bool _isSubmitting = false;
+  bool _isVoiceActive = false;
+  int _lastAutoSpokenIndex = -1;
 
   @override
   void initState() {
     super.initState();
+    _voiceOver = ref.read(voiceOverProvider);
+    _speechCapture = ref.read(speechCaptureProvider);
+    if (_voiceOver is TtsVoiceOverService) {
+      _voiceOver.isSpeaking.addListener(_onTtsSpeakingChanged);
+    }
     Future<void>(() {
       if (mounted) {
         _resetSleepTimer();
@@ -48,9 +58,47 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
     });
   }
 
+  void _onTtsSpeakingChanged() {
+    if (!mounted || _voiceOver is! TtsVoiceOverService) {
+      return;
+    }
+    final speaking = _voiceOver.isSpeaking.value;
+    if (_isVoiceActive != speaking) {
+      setState(() => _isVoiceActive = speaking);
+    }
+    if (!speaking) {
+      ref.read(tutorProvider.notifier).setTalkingAmplitude(0);
+    }
+  }
+
+  void _silenceAudio() {
+    unawaited(_voiceOver.stop());
+    unawaited(_speechCapture.stopListening());
+  }
+
+  Future<void> _stopVoiceOver() async {
+    if (mounted && _isVoiceActive) {
+      setState(() => _isVoiceActive = false);
+    }
+    await _voiceOver.stop();
+    if (mounted) {
+      ref.read(tutorProvider.notifier).setTalkingAmplitude(0);
+    }
+  }
+
+  @override
+  void deactivate() {
+    _silenceAudio();
+    super.deactivate();
+  }
+
   @override
   void dispose() {
     _sleepTimer?.cancel();
+    if (_voiceOver is TtsVoiceOverService) {
+      _voiceOver.isSpeaking.removeListener(_onTtsSpeakingChanged);
+    }
+    _silenceAudio();
     _inputController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -77,22 +125,41 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
 
   Future<void> _submit([String? overrideText]) async {
     _resetSleepTimer();
-    final text = overrideText ?? _inputController.text;
+    final text = (overrideText ?? _inputController.text).trim();
+    if (text.isEmpty || _isSubmitting || ref.read(tutorProvider).isStreaming) {
+      return;
+    }
+    _isSubmitting = true;
+    unawaited(_stopVoiceOver());
     if (overrideText == null) {
       _inputController.clear();
     }
     _scrollToBottom();
-    await ref.read(tutorProvider.notifier).sendMessage(text);
-    ref.read(dailyQuestProvider.notifier).increment(DailyQuestKind.tutorChat);
-    if (!mounted) {
-      return;
-    }
-    _scrollToBottom();
-    final state = ref.read(tutorProvider);
-    if (ref.read(settingsProvider).voiceOverEnabled &&
-        state.messages.isNotEmpty &&
-        !state.messages.last.isUser) {
-      _speakMessage(state.messages.last.text);
+    final previousCount = ref.read(tutorProvider).messages.length;
+    try {
+      await ref.read(tutorProvider.notifier).sendMessage(text);
+      ref.read(dailyQuestProvider.notifier).increment(DailyQuestKind.tutorChat);
+      if (!mounted) {
+        return;
+      }
+      _scrollToBottom();
+      final state = ref.read(tutorProvider);
+      final lastIndex = state.messages.length - 1;
+      if (ref.read(settingsProvider).voiceOverEnabled &&
+          state.messages.length > previousCount &&
+          lastIndex >= 0 &&
+          !state.messages[lastIndex].isUser &&
+          lastIndex != _lastAutoSpokenIndex) {
+        final preview = KoreanSpeechNormalizer.extractKoreanPreview(
+          state.messages[lastIndex].text,
+        );
+        if (preview.isNotEmpty) {
+          _lastAutoSpokenIndex = lastIndex;
+          unawaited(_speakMessage(preview));
+        }
+      }
+    } finally {
+      _isSubmitting = false;
     }
   }
 
@@ -122,6 +189,10 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
     }
 
     _checkingTarget = pronunciationTarget;
+    await _stopVoiceOver();
+    if (!mounted) {
+      return;
+    }
     IeumFeedback.play(FeedbackType.micOn);
     notifier.setListening(true, amplitude: 0.5);
     final started = await ref.read(speechCaptureProvider).startListening(
@@ -150,10 +221,16 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
   }
 
   Future<void> _speakMessage(String text, {double rate = 1.0}) async {
+    await _voiceOver.stop();
+    if (!mounted) {
+      return;
+    }
     final notifier = ref.read(tutorProvider.notifier);
+    setState(() => _isVoiceActive = true);
     notifier.setTalkingAmplitude(0.8);
-    await ref.read(voiceOverProvider).speakKorean(text, rate: rate);
-    if (mounted) {
+    await _voiceOver.speakKorean(text, rate: rate);
+    if (mounted && _voiceOver is! TtsVoiceOverService) {
+      setState(() => _isVoiceActive = false);
       notifier.setTalkingAmplitude(0);
     }
   }
@@ -315,6 +392,8 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                   variant: VoxelButtonVariant.surface,
                   expand: true,
                   onTap: () {
+                    unawaited(_stopVoiceOver());
+                    _lastAutoSpokenIndex = -1;
                     ref.read(tutorProvider.notifier).clearConversation();
                     Navigator.of(ctx).pop();
                   },
@@ -342,86 +421,93 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
       _scrollToBottom();
     }
 
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeaderBar(tokens, tutorState, l10n, textTheme),
-            if (!koreanTtsReady)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  IeumSpace.m,
-                  IeumSpace.s,
-                  IeumSpace.m,
-                  0,
+    return PopScope(
+      onPopInvokedWithResult: (_, __) => _silenceAudio(),
+      child: Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              _buildHeaderBar(tokens, tutorState, l10n, textTheme),
+              if (!koreanTtsReady)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    IeumSpace.m,
+                    IeumSpace.s,
+                    IeumSpace.m,
+                    0,
+                  ),
+                  child: _buildWarningBanner(
+                    tokens,
+                    l10n.ttsCheckMissing,
+                    textTheme,
+                  ),
                 ),
-                child: _buildWarningBanner(
-                  tokens,
-                  l10n.ttsCheckMissing,
-                  textTheme,
+              if (!tutorState.isLiveMode || tutorState.statusNotice != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    IeumSpace.m,
+                    IeumSpace.s,
+                    IeumSpace.m,
+                    0,
+                  ),
+                  child: _buildModeBanner(tokens, tutorState, l10n, textTheme),
                 ),
-              ),
-            if (!tutorState.isLiveMode || tutorState.statusNotice != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  IeumSpace.m,
-                  IeumSpace.s,
-                  IeumSpace.m,
-                  0,
-                ),
-                child: _buildModeBanner(tokens, tutorState, l10n, textTheme),
-              ),
-            Expanded(
-              child: tutorState.messages.isEmpty
-                  ? _buildEmptyHero(tokens, tutorState, l10n, textTheme)
-                  : ListView.builder(
-                      controller: _scrollController,
-                      padding: const EdgeInsets.fromLTRB(
-                        IeumSpace.m,
-                        IeumSpace.s,
-                        IeumSpace.m,
-                        IeumSpace.xs,
+              Expanded(
+                child: tutorState.messages.isEmpty
+                    ? _buildEmptyHero(tokens, tutorState, l10n, textTheme)
+                    : ListView.builder(
+                        controller: _scrollController,
+                        padding: const EdgeInsets.fromLTRB(
+                          IeumSpace.m,
+                          IeumSpace.s,
+                          IeumSpace.m,
+                          IeumSpace.xs,
+                        ),
+                        itemCount: tutorState.messages.length,
+                        itemBuilder: (_, idx) {
+                          final isLast = idx == tutorState.messages.length - 1;
+                          return _buildBubble(
+                            tokens,
+                            tutorState.messages[idx],
+                            isStreamingTail: isLast && tutorState.isStreaming,
+                            l10n: l10n,
+                            textTheme: textTheme,
+                          );
+                        },
                       ),
-                      itemCount: tutorState.messages.length,
-                      itemBuilder: (_, idx) {
-                        final isLast = idx == tutorState.messages.length - 1;
-                        return _buildBubble(
-                          tokens,
-                          tutorState.messages[idx],
-                          isStreamingTail: isLast && tutorState.isStreaming,
-                          l10n: l10n,
-                          textTheme: textTheme,
-                        );
-                      },
+              ),
+              if (!tutorState.isStreaming)
+                _buildQuickReplies(tokens, l10n, textTheme),
+              if (tutorState.canRetry)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: IeumSpace.s),
+                  child: PressableBlock(
+                    onTap: () => ref.read(tutorProvider.notifier).retryLast(),
+                    backgroundColor: tokens.primaryAction,
+                    borderColor: tokens.primaryActionBorder,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: IeumSpace.m,
+                      vertical: IeumSpace.s,
                     ),
-            ),
-            if (!tutorState.isStreaming)
-              _buildQuickReplies(tokens, l10n, textTheme),
-            if (tutorState.canRetry)
-              Padding(
-                padding: const EdgeInsets.only(bottom: IeumSpace.s),
-                child: PressableBlock(
-                  onTap: () => ref.read(tutorProvider.notifier).retryLast(),
-                  backgroundColor: tokens.primaryAction,
-                  borderColor: tokens.primaryActionBorder,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: IeumSpace.m,
-                    vertical: IeumSpace.s,
-                  ),
-                  child: Text(
-                    l10n.nextButton,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: tokens.onPrimaryAction,
+                    child: Text(
+                      l10n.nextButton,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: tokens.onPrimaryAction,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            _buildComposer(tokens, tutorState, l10n),
-          ],
+              _buildComposer(tokens, tutorState, l10n),
+            ],
+          ),
+        ),
+        bottomNavigationBar: IeumBottomNav(
+          currentIndex: 3,
+          l10n: l10n,
+          onBeforeNavigate: _silenceAudio,
         ),
       ),
-      bottomNavigationBar: IeumBottomNav(currentIndex: 3, l10n: l10n),
     );
   }
 
@@ -461,6 +547,7 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
         children: [
           PressableBlock(
             onTap: () {
+              _silenceAudio();
               IeumFeedback.play(FeedbackType.tap);
               context.go(IeumRoutes.home);
             },
@@ -893,6 +980,25 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                     ),
                   ),
                 ),
+                if (_isVoiceActive)
+                  PressableBlock(
+                    onTap: _stopVoiceOver,
+                    backgroundColor: tokens.dangerFill,
+                    borderColor: tokens.dangerBorder,
+                    borderRadius: IeumRadius.pill,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: IeumSpace.sPlus,
+                      vertical: IeumSpace.xsPlus,
+                    ),
+                    child: Text(
+                      l10n.stopVoice,
+                      style: TextStyle(
+                        fontSize: IeumTypography.captionSize,
+                        fontWeight: FontWeight.w700,
+                        color: tokens.onDangerFill,
+                      ),
+                    ),
+                  ),
                 if (koreanTarget.isNotEmpty)
                   PressableBlock(
                     onTap: () => _toggleMic(pronunciationTarget: koreanTarget),

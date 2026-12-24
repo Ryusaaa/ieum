@@ -402,7 +402,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                     textTheme: textTheme,
                     label: l10n.friendListTitle,
                     child: Text(
-                      '${social.friends.length}',
+                      '${social.acceptedFriends.length}',
                       style: textTheme.titleSmall,
                     ),
                   ),
@@ -741,7 +741,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                       ),
                     ),
                     Text(
-                      '${social.friends.length} ${l10n.friendListTitle} • ${social.posts.length} Feeds',
+                      '${social.acceptedFriends.length} ${l10n.friendListTitle} • ${social.posts.length} Feeds',
                       style: textTheme.bodySmall,
                     ),
                   ],

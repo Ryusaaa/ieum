@@ -10,8 +10,13 @@ import 'package:ieum_app/features/auth/auth_screen.dart';
 import 'package:ieum_app/features/dashboard/dashboard_screen.dart';
 import 'package:ieum_app/features/practice/flashcard_screen.dart';
 import 'package:ieum_app/features/profile/profile_screen.dart';
+import 'package:ieum_app/features/settings/settings_controller.dart';
 import 'package:ieum_app/features/social/social_controller.dart';
+import 'package:ieum_app/features/social/social_feeds_screen.dart';
 import 'package:ieum_app/features/social/social_socket_client.dart';
+import 'package:ieum_app/main.dart';
+import 'package:ieum_app/models/profile_models.dart';
+import 'package:ieum_app/state/session_controller.dart';
 import 'package:ieum_app/state/srs_controller.dart';
 import 'package:ieum_app/theme/ieum_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -61,6 +66,74 @@ class _StubSocialApiClient extends HttpIeumApiClient {
 
   @override
   Future<List<FeedPostDto>> listFeeds(String accessToken) async => const [];
+}
+
+class _StubAuthApiClient extends HttpIeumApiClient {
+  _StubAuthApiClient() : super(baseUrl: 'http://127.0.0.1:8080');
+
+  @override
+  Future<AuthResultDto> login({
+    required String email,
+    required String password,
+  }) async {
+    return const AuthResultDto(
+      tokens: AuthTokensDto(
+        accessToken: 'access-1',
+        refreshToken: 'refresh-1',
+      ),
+      profile: UserProfile(
+        userId: 'user-1',
+        username: 'minji_kr',
+        displayName: 'Minji',
+        targetTopikLevel: 2,
+        preferredLanguage: PreferredLanguage.id,
+        avatarConfig: AvatarConfig(
+          base: 'default',
+          preset: 'preset_01',
+          palette: {'background': '#26346E', 'accent': '#F7D46E'},
+        ),
+        stats: ProfileStats(
+          level: 3,
+          exp: 240,
+          streakDays: 5,
+          longestStreakDays: 7,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Future<AuthTokensDto> refreshTokens(String refreshToken) async {
+    return const AuthTokensDto(
+      accessToken: 'access-2',
+      refreshToken: 'refresh-2',
+    );
+  }
+
+  @override
+  Future<UserProfile> getProfile(String accessToken) async {
+    return const UserProfile(
+      userId: 'user-1',
+      username: 'minji_kr',
+      displayName: 'Minji',
+      targetTopikLevel: 2,
+      preferredLanguage: PreferredLanguage.id,
+      avatarConfig: AvatarConfig(
+        base: 'default',
+        preset: 'preset_01',
+        palette: {'background': '#26346E', 'accent': '#F7D46E'},
+      ),
+      stats: ProfileStats(
+        level: 3,
+        exp: 240,
+        streakDays: 5,
+        longestStreakDays: 7,
+      ),
+    );
+  }
+
+  @override
+  Future<void> logout(String refreshToken) async {}
 }
 
 void main() {
@@ -233,5 +306,138 @@ void main() {
     await notifier.disconnectRealtime();
     expect(fakeSocket.disconnected, isTrue);
     expect(container.read(socialProvider).isLiveConnected, isFalse);
+  });
+
+  testWidgets('SocialFeedsScreen supports accept and decline friend requests',
+      (tester) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MotionScope(
+          reduceMotionOverride: true,
+          child: MaterialApp(
+            theme: IeumTheme.light(),
+            home: const SocialFeedsScreen(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final notifier = container.read(socialProvider.notifier);
+    notifier.state = notifier.state.copyWith(
+      friends: [
+        const SocialFriend(
+          username: 'jisu_req',
+          displayName: 'Jisu',
+          level: 3,
+          streakDays: 5,
+          status: 'pending',
+          direction: 'incoming',
+        ),
+        const SocialFriend(
+          username: 'tae_req',
+          displayName: 'Taehyung',
+          level: 2,
+          streakDays: 2,
+          status: 'pending',
+          direction: 'incoming',
+        ),
+      ],
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Permintaan Pertemanan'), findsOneWidget);
+    expect(find.text('Terima'), findsNWidgets(2));
+    expect(find.text('Tolak'), findsNWidgets(2));
+
+    await tester.tap(find.text('Terima').first);
+    await tester.pumpAndSettle();
+    expect(
+      container
+          .read(socialProvider)
+          .acceptedFriends
+          .any((f) => f.username == 'jisu_req'),
+      isTrue,
+    );
+
+    await tester.tap(find.text('Tolak').first);
+    await tester.pumpAndSettle();
+    expect(container.read(socialProvider).incomingRequests, isEmpty);
+  });
+
+  test('SettingsController defaults reduceMotion to true', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    expect(container.read(settingsProvider).reduceMotion, isTrue);
+  });
+
+  test(
+      'AuthController persists signed-in session across restarts and clears on logout',
+      () async {
+    final api = _StubAuthApiClient();
+    final firstContainer = ProviderContainer(
+      overrides: [ieumApiClientProvider.overrideWithValue(api)],
+    );
+    addTearDown(firstContainer.dispose);
+
+    final ok = await firstContainer.read(authProvider.notifier).login(
+          email: 'minji@ieum.test',
+          password: 'password123',
+        );
+    expect(ok, isTrue);
+    expect(firstContainer.read(authProvider).isSignedIn, isTrue);
+
+    final restoredContainer = ProviderContainer(
+      overrides: [ieumApiClientProvider.overrideWithValue(api)],
+    );
+    addTearDown(restoredContainer.dispose);
+    restoredContainer.read(authProvider);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    final restoredAuth = restoredContainer.read(authProvider);
+    expect(restoredAuth.isSignedIn, isTrue);
+    expect(restoredAuth.email, 'minji@ieum.test');
+    expect(restoredAuth.accessToken, 'access-2');
+    expect(restoredContainer.read(profileProvider).displayName, 'Minji');
+
+    await restoredContainer.read(authProvider.notifier).logout();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(restoredContainer.read(authProvider).isSignedIn, isFalse);
+
+    final afterLogoutContainer = ProviderContainer(
+      overrides: [ieumApiClientProvider.overrideWithValue(api)],
+    );
+    addTearDown(afterLogoutContainer.dispose);
+    afterLogoutContainer.read(authProvider);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(afterLogoutContainer.read(authProvider).isSignedIn, isFalse);
+  });
+
+  testWidgets('IeumApp skips AuthScreen when persisted login session exists',
+      (tester) async {
+    final api = _StubAuthApiClient();
+    final seed = ProviderContainer(
+      overrides: [ieumApiClientProvider.overrideWithValue(api)],
+    );
+    await seed.read(authProvider.notifier).login(
+          email: 'minji@ieum.test',
+          password: 'password123',
+        );
+    seed.dispose();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [ieumApiClientProvider.overrideWithValue(api)],
+        child: const IeumApp(reduceMotion: true),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Roadmap Belajar'), findsOneWidget);
+    expect(find.text('MASUK & MULAI BELAJAR'), findsNothing);
   });
 }

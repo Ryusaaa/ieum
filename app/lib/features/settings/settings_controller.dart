@@ -46,6 +46,7 @@ class SettingsController extends Notifier<AppSettingsState> {
   static const String _themeModeKey = 'ieum.settings.theme_mode';
 
   bool _disposed = false;
+  Future<void> _writeQueue = Future<void>.value();
 
   @override
   AppSettingsState build() {
@@ -56,7 +57,7 @@ class SettingsController extends Notifier<AppSettingsState> {
       sfxEnabled: true,
       hapticsEnabled: true,
       voiceOverEnabled: true,
-      reduceMotion: false,
+      reduceMotion: true,
       themeMode: ThemeMode.system,
     );
   }
@@ -137,15 +138,8 @@ class SettingsController extends Notifier<AppSettingsState> {
     unawaited(_saveString(_themeModeKey, raw));
   }
 
-  Future<void> _saveString(String key, String value) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(key, value);
-    } on MissingPluginException {
-      return;
-    } on PlatformException {
-      return;
-    }
+  Future<void> _saveString(String key, String value) {
+    return _enqueueWrite((prefs) => prefs.setString(key, value));
   }
 
   void _syncFeedbackService(AppSettingsState current) {
@@ -153,15 +147,24 @@ class SettingsController extends Notifier<AppSettingsState> {
     IeumFeedback.instance.setHapticsEnabled(current.hapticsEnabled);
   }
 
-  Future<void> _saveBool(String key, bool value) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(key, value);
-    } on MissingPluginException {
-      return;
-    } on PlatformException {
-      return;
-    }
+  Future<void> _saveBool(String key, bool value) {
+    return _enqueueWrite((prefs) => prefs.setBool(key, value));
+  }
+
+  Future<void> _enqueueWrite(
+    Future<void> Function(SharedPreferences prefs) action,
+  ) {
+    _writeQueue = _writeQueue.then((_) async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await action(prefs);
+      } on MissingPluginException {
+        return;
+      } on PlatformException {
+        return;
+      }
+    });
+    return _writeQueue;
   }
 }
 

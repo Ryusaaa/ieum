@@ -181,6 +181,15 @@ class ProfileStats {
       longestStreakDays: json['longest_streak_days'] as int? ?? 0,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'level': level,
+      'exp': exp,
+      'streak_days': streakDays,
+      'longest_streak_days': longestStreakDays,
+    };
+  }
 }
 
 class UserProfile {
@@ -245,5 +254,17 @@ class UserProfile {
           AvatarConfig.fromJson(json['avatar_config'] as Map<String, dynamic>),
       stats: ProfileStats.fromJson(json['stats'] as Map<String, dynamic>),
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'user_id': userId,
+      'username': username,
+      'display_name': displayName,
+      'target_topik_level': targetTopikLevel,
+      'preferred_language': preferredLanguage.code,
+      'avatar_config': avatarConfig.toJson(),
+      'stats': stats.toJson(),
+    };
   }
 }

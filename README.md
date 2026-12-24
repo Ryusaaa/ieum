@@ -10,7 +10,7 @@
 
 | Komponen | Lokasi | Versi / Branch | Status |
 |---|---|---|---|
-| Aplikasi Flutter | `app/` | `main` (`v0.3.0+6`) | Aktif — Tema Light/Dark WCAG `≥4,5:1`, 2D Voxel Icons & 3D `flutter_scene` |
+| Aplikasi Flutter | `app/` | `main` (`v0.3.1+7`) | Aktif — Tema Light/Dark WCAG `≥4,5:1`, 2D Voxel Icons & 3D `flutter_scene` |
 | Backend Go API | `backend/` | [`ieum-backend`](https://github.com/Ryusaaa/ieum-backend) | Repo terpisah — Go 1.22+, PostgreSQL / pgx, Goose `00001`–`00008`, WebSocket |
 | Sistem Aset 2D, 3D & Audio | `assets/`, `source_assets/` | `main` | Brand B2, Avatar 5-layer, 10 Ikon R3, 12 Sprite Sheet `.webp`, 20 Model `.glb`, 20 SFX |
 | Dokumentasi Teknis & Desain | `docs/` | `main` | Panduan brand, voxel, `flutter_scene`, kebijakan konten, kredit buku, deploy live |

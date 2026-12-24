@@ -79,6 +79,7 @@ class FriendDto {
     required this.level,
     required this.streakDays,
     required this.status,
+    this.direction = 'friend',
   });
 
   final String userId;
@@ -87,15 +88,19 @@ class FriendDto {
   final int level;
   final int streakDays;
   final String status;
+  final String direction;
 
   factory FriendDto.fromJson(Map<String, dynamic> json) {
+    final status = json['status'] as String? ?? 'accepted';
+    final rawDirection = json['direction'] as String?;
     return FriendDto(
       userId: json['user_id'] as String? ?? '',
       username: json['username'] as String? ?? '',
       displayName: json['display_name'] as String? ?? '',
       level: json['level'] as int? ?? 1,
       streakDays: json['streak_days'] as int? ?? 0,
-      status: json['status'] as String? ?? 'accepted',
+      status: status,
+      direction: rawDirection ?? (status == 'accepted' ? 'friend' : 'outgoing'),
     );
   }
 }
@@ -159,7 +164,11 @@ abstract interface class IeumApiClient {
     required String preferredLanguage,
   });
 
+  Future<AuthTokensDto> refreshTokens(String refreshToken);
+
   Future<void> logout(String refreshToken);
+
+  Future<UserProfile> getProfile(String accessToken);
 
   Future<UserProfile> updateProfile({
     required String accessToken,
@@ -185,6 +194,12 @@ abstract interface class IeumApiClient {
   Future<FriendDto> addFriend({
     required String accessToken,
     required String username,
+  });
+
+  Future<FriendDto> respondFriendRequest({
+    required String accessToken,
+    required String username,
+    required bool accept,
   });
 
   Future<List<FeedPostDto>> listFeeds(String accessToken);
@@ -253,6 +268,25 @@ class HttpIeumApiClient implements IeumApiClient {
   }
 
   @override
+  Future<AuthTokensDto> refreshTokens(String refreshToken) async {
+    final res = await _client
+        .post(
+          Uri.parse('$baseUrl/v1/auth/refresh'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'refresh_token': refreshToken}),
+        )
+        .timeout(const Duration(seconds: 8));
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw ApiException(
+        res.statusCode,
+        body['error'] as String? ?? 'Session refresh failed',
+      );
+    }
+    return AuthTokensDto.fromJson(body);
+  }
+
+  @override
   Future<void> logout(String refreshToken) async {
     if (refreshToken.isEmpty) {
       return;
@@ -264,6 +298,22 @@ class HttpIeumApiClient implements IeumApiClient {
           body: jsonEncode({'refresh_token': refreshToken}),
         )
         .timeout(const Duration(seconds: 5));
+  }
+
+  @override
+  Future<UserProfile> getProfile(String accessToken) async {
+    final res = await _client.get(
+      Uri.parse('$baseUrl/v1/profile'),
+      headers: {'Authorization': 'Bearer $accessToken'},
+    ).timeout(const Duration(seconds: 8));
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw ApiException(
+        res.statusCode,
+        body['error'] as String? ?? 'Failed to load profile',
+      );
+    }
+    return UserProfile.fromJson(body);
   }
 
   @override
@@ -416,6 +466,35 @@ class HttpIeumApiClient implements IeumApiClient {
       throw ApiException(
         res.statusCode,
         body['error'] as String? ?? 'Failed to add friend',
+      );
+    }
+    return FriendDto.fromJson(body);
+  }
+
+  @override
+  Future<FriendDto> respondFriendRequest({
+    required String accessToken,
+    required String username,
+    required bool accept,
+  }) async {
+    final res = await _client
+        .post(
+          Uri.parse('$baseUrl/v1/social/friends/respond'),
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $accessToken',
+          },
+          body: jsonEncode({
+            'username': username,
+            'action': accept ? 'accept' : 'decline',
+          }),
+        )
+        .timeout(const Duration(seconds: 8));
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw ApiException(
+        res.statusCode,
+        body['error'] as String? ?? 'Failed to respond to friend request',
       );
     }
     return FriendDto.fromJson(body);

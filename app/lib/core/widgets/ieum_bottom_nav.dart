@@ -11,10 +11,12 @@ class IeumBottomNav extends StatefulWidget {
     super.key,
     required this.currentIndex,
     required this.l10n,
+    this.onBeforeNavigate,
   });
 
   final int currentIndex;
   final IeumL10n l10n;
+  final VoidCallback? onBeforeNavigate;
 
   @override
   State<IeumBottomNav> createState() => _IeumBottomNavState();
@@ -211,6 +213,7 @@ class _IeumBottomNavState extends State<IeumBottomNav>
                                 if (active) {
                                   return;
                                 }
+                                widget.onBeforeNavigate?.call();
                                 IeumFeedback.play(FeedbackType.tab);
                                 context.go(_routes[idx]);
                               },
