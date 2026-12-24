@@ -218,7 +218,7 @@ class HttpIeumApiClient implements IeumApiClient {
   })  : baseUrl = baseUrl ??
             const String.fromEnvironment(
               'IEUM_API_URL',
-              defaultValue: 'https://ieumbackend-mwaq7d1f.back4.app',
+              defaultValue: 'https://ieumbackend-oegngn42.back4.app',
             ),
         _client = httpClient ?? http.Client();
 

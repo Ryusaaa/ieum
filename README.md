@@ -10,7 +10,7 @@
 
 | Komponen | Lokasi | Versi / Branch | Status |
 |---|---|---|---|
-| Aplikasi Flutter | `app/` | `main` (`v0.3.1+7`) | Aktif — Tema Light/Dark WCAG `≥4,5:1`, 2D Voxel Icons & 3D `flutter_scene` |
+| Aplikasi Flutter | `app/` | `main` (`v0.3.2+8`) | Aktif — Tema Light/Dark WCAG `≥4,5:1`, 2D Voxel Icons & 3D `flutter_scene` |
 | Backend Go API | `backend/` | [`ieum-backend`](https://github.com/Ryusaaa/ieum-backend) | Repo terpisah — Go 1.22+, PostgreSQL / pgx, Goose `00001`–`00008`, WebSocket |
 | Sistem Aset 2D, 3D & Audio | `assets/`, `source_assets/` | `main` | Brand B2, Avatar 5-layer, 10 Ikon R3, 12 Sprite Sheet `.webp`, 20 Model `.glb`, 20 SFX |
 | Dokumentasi Teknis & Desain | `docs/` | `main` | Panduan brand, voxel, `flutter_scene`, kebijakan konten, kredit buku, deploy live |
@@ -19,7 +19,7 @@
 
 ## Cara Mencoba (Reviewer / Demo)
 
-- **Unduh APK Rilis Langsung:** [GitHub Releases (APK Android Terbaru)](https://github.com/Ryusaaa/ieum/releases/latest) — sudah terhubung ke backend live ([Status Health](https://ieumbackend-mwaq7d1f.back4.app/v1/health)).
+- **Unduh APK Rilis Langsung:** [GitHub Releases (APK Android Terbaru)](https://github.com/Ryusaaa/ieum/releases/latest) — sudah terhubung ke backend live ([Status Health](https://ieumbackend-oegngn42.back4.app/v1/health)).
 - **Langsung Coba Tanpa Login:** Buka aplikasi lalu ketuk **Lanjut Mode Offline** pada layar masuk — seluruh fitur belajar inti (Hangul Studio, Flashcard & Kuis SRS, Tata Bahasa, Simulasi TOPIK, AI Tutor lokal, Avatar Builder, Ruang Voxel 3D, Profil, dan Pengaturan Light/Dark) langsung berjalan di perangkat.
 - **Mode Online & Real-Time:** Daftar/masuk akun pada APK rilis untuk mencoba **AI Tutor Live (SSE)**, **Teman & Feeds Real-Time (`/v1/social/ws`)**, sinkronisasi SRS, dan **Pustaka Buku**. Panduan deploy mandiri tersedia di [docs/DEPLOY_BACKEND_LIVE.md](docs/DEPLOY_BACKEND_LIVE.md).
 

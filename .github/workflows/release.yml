@@ -33,7 +33,7 @@ jobs:
       - working-directory: app
         run: flutter test
       - working-directory: app
-        run: flutter build apk --release --dart-define=IEUM_API_URL=https://ieumbackend-mwaq7d1f.back4.app
+        run: flutter build apk --release --dart-define=IEUM_API_URL=https://ieumbackend-oegngn42.back4.app
       - name: Rename release APK
         run: cp app/build/app/outputs/flutter-apk/app-release.apk "ieum-${GITHUB_REF_NAME}-android-release.apk"
       - uses: softprops/action-gh-release@v2
