@@ -4,7 +4,14 @@ import 'package:ieum_app/theme/ieum_tokens.dart';
 class IeumTheme {
   IeumTheme._();
 
-  static ThemeData light() {
+  static final ThemeData _light = _createLight();
+  static final ThemeData _dark = _createDark();
+
+  static ThemeData light() => _light;
+
+  static ThemeData dark() => _dark;
+
+  static ThemeData _createLight() {
     final tokens = IeumThemeTokens.light();
     const scheme = ColorScheme.light(
       surface: IeumColors.surface,
@@ -29,7 +36,7 @@ class IeumTheme {
     );
   }
 
-  static ThemeData dark() {
+  static ThemeData _createDark() {
     final tokens = IeumThemeTokens.dark();
     const scheme = ColorScheme.dark(
       surface: IeumColors.nightSurface,

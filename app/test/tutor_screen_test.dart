@@ -30,13 +30,42 @@ void main() {
     await tester.tap(find.text('Tutor'));
     await tester.pumpAndSettle();
     expect(find.text('AI Tutor 이음'), findsOneWidget);
-    expect(find.text('Contoh TOPIK I'), findsOneWidget);
+    expect(find.text('Sandbox'), findsOneWidget);
+    expect(find.text('Siapa kamu?'), findsOneWidget);
+    expect(find.text('Contoh TOPIK I'), findsWidgets);
 
     await tester.enterText(find.byType(TextField), 'Apa arti 이음?');
     await tester.tap(find.text('Kirim'));
     await tester.pumpAndSettle();
     expect(find.textContaining('안녕하세요!'), findsOneWidget);
     expect(find.text('Putar Ulang Suara'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'siapa anda?');
+    await tester.tap(find.text('Kirim'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Tutor Ieum'), findsOneWidget);
+    expect(find.textContaining('Agnes-3.0'), findsNothing);
+    expect(find.textContaining('Sapiens'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'buatkan kode python');
+    await tester.tap(find.text('Kirim'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('hanya dapat membantu'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'budaya hanbok Korea');
+    await tester.tap(find.text('Kirim'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('jondaetmal'), findsOneWidget);
+
+    await tester.enterText(
+      find.byType(TextField),
+      'siapa pembuat aplikasi ieum ini?',
+    );
+    await tester.tap(find.text('Kirim'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Ryusaaa'), findsOneWidget);
+    expect(find.textContaining('solo developer'), findsOneWidget);
+    expect(find.textContaining('open source'), findsOneWidget);
   });
 
   testWidgets(

@@ -55,7 +55,7 @@ class AuthController extends Notifier<AuthSessionState> {
     return const AuthSessionState(
       isSignedIn: false,
       isOfflineMode: true,
-      email: 'learner@ieum.id',
+      email: '',
       accessToken: '',
       refreshToken: '',
       isLoading: false,

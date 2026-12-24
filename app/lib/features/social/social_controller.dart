@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ieum_app/core/network/ieum_api_client.dart';
 import 'package:ieum_app/features/auth/auth_controller.dart';
+import 'package:ieum_app/features/social/social_socket_client.dart';
 import 'package:ieum_app/state/session_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -43,6 +44,7 @@ class SocialFeedPost {
     required this.displayName,
     required this.body,
     required this.cheers,
+    this.postType = 'note',
     this.cheeredByMe = false,
   });
 
@@ -51,15 +53,17 @@ class SocialFeedPost {
   final String displayName;
   final String body;
   final int cheers;
+  final String postType;
   final bool cheeredByMe;
 
-  SocialFeedPost copyWith({int? cheers, bool? cheeredByMe}) {
+  SocialFeedPost copyWith({int? cheers, bool? cheeredByMe, String? postType}) {
     return SocialFeedPost(
       id: id,
       username: username,
       displayName: displayName,
       body: body,
       cheers: cheers ?? this.cheers,
+      postType: postType ?? this.postType,
       cheeredByMe: cheeredByMe ?? this.cheeredByMe,
     );
   }
@@ -70,6 +74,7 @@ class SocialFeedPost {
         'display_name': displayName,
         'body': body,
         'cheers': cheers,
+        'post_type': postType,
         'cheered_by_me': cheeredByMe,
       };
 
@@ -79,6 +84,7 @@ class SocialFeedPost {
         displayName: json['display_name'] as String? ?? '',
         body: json['body'] as String? ?? '',
         cheers: json['cheers'] as int? ?? 0,
+        postType: json['post_type'] as String? ?? 'note',
         cheeredByMe: json['cheered_by_me'] as bool? ?? false,
       );
 }
@@ -89,12 +95,14 @@ class SocialState {
     required this.posts,
     this.errorMessage,
     this.isBusy = false,
+    this.isLiveConnected = false,
   });
 
   final List<SocialFriend> friends;
   final List<SocialFeedPost> posts;
   final String? errorMessage;
   final bool isBusy;
+  final bool isLiveConnected;
 
   SocialState copyWith({
     List<SocialFriend>? friends,
@@ -102,12 +110,14 @@ class SocialState {
     String? errorMessage,
     bool clearError = false,
     bool? isBusy,
+    bool? isLiveConnected,
   }) {
     return SocialState(
       friends: friends ?? this.friends,
       posts: posts ?? this.posts,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       isBusy: isBusy ?? this.isBusy,
+      isLiveConnected: isLiveConnected ?? this.isLiveConnected,
     );
   }
 }
@@ -117,11 +127,22 @@ class SocialController extends Notifier<SocialState> {
   static const String _feedsKey = 'ieum.social.feeds';
 
   bool _disposed = false;
+  bool _realtimeActive = false;
+  late SocialSocketClient _socketClient;
+  StreamSubscription<Map<String, dynamic>>? _wsSub;
+  Timer? _reconnectTimer;
 
   @override
   SocialState build() {
     _disposed = false;
-    ref.onDispose(() => _disposed = true);
+    _socketClient = ref.read(socialSocketClientProvider);
+    ref.onDispose(() {
+      _disposed = true;
+      _realtimeActive = false;
+      _reconnectTimer?.cancel();
+      unawaited(_wsSub?.cancel());
+      unawaited(_socketClient.disconnect());
+    });
     unawaited(Future<void>(_loadLocal));
     return const SocialState(
       friends: [
@@ -155,6 +176,90 @@ class SocialController extends Notifier<SocialState> {
         ),
       ],
     );
+  }
+
+  Future<void> connectRealtime() async {
+    final auth = ref.read(authProvider);
+    if (_disposed || auth.isOfflineMode || auth.accessToken.isEmpty) {
+      return;
+    }
+    _realtimeActive = true;
+    _reconnectTimer?.cancel();
+    await _wsSub?.cancel();
+    final baseUrl = ref.read(ieumApiClientProvider).apiBaseUrl;
+    _wsSub = _socketClient
+        .connect(baseUrl: baseUrl, accessToken: auth.accessToken)
+        .listen(
+          _handleRealtimeEvent,
+          onError: (_) => _scheduleReconnect(),
+          onDone: _scheduleReconnect,
+        );
+  }
+
+  Future<void> disconnectRealtime() async {
+    _realtimeActive = false;
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+    await _wsSub?.cancel();
+    _wsSub = null;
+    await _socketClient.disconnect();
+    if (!_disposed && state.isLiveConnected) {
+      state = state.copyWith(isLiveConnected: false);
+    }
+  }
+
+  void _scheduleReconnect() {
+    if (_disposed) {
+      return;
+    }
+    if (state.isLiveConnected) {
+      state = state.copyWith(isLiveConnected: false);
+    }
+    if (!_realtimeActive) {
+      return;
+    }
+    _reconnectTimer?.cancel();
+    _reconnectTimer = Timer(const Duration(seconds: 5), () {
+      if (_realtimeActive && !_disposed) {
+        unawaited(connectRealtime());
+      }
+    });
+  }
+
+  void _handleRealtimeEvent(Map<String, dynamic> event) {
+    if (_disposed) {
+      return;
+    }
+    final type = event['type'] as String? ?? '';
+    switch (type) {
+      case 'connected':
+        state = state.copyWith(isLiveConnected: true);
+      case 'feed_created':
+        final rawPost = event['post'];
+        if (rawPost is Map) {
+          final post =
+              SocialFeedPost.fromJson(Map<String, dynamic>.from(rawPost));
+          if (post.id.isNotEmpty && !state.posts.any((p) => p.id == post.id)) {
+            state = state.copyWith(posts: [post, ...state.posts]);
+            unawaited(_saveLocal());
+          }
+        }
+      case 'friend_added':
+        final rawFriend = event['friend'];
+        if (rawFriend is Map) {
+          final friend =
+              SocialFriend.fromJson(Map<String, dynamic>.from(rawFriend));
+          final exists = state.friends.any(
+            (f) => f.username.toLowerCase() == friend.username.toLowerCase(),
+          );
+          if (friend.username.isNotEmpty && !exists) {
+            state = state.copyWith(friends: [friend, ...state.friends]);
+            unawaited(_saveLocal());
+          }
+        }
+      case 'friend_sync':
+        unawaited(syncFromBackend());
+    }
   }
 
   Future<void> syncFromBackend() async {
@@ -220,17 +325,19 @@ class SocialController extends Notifier<SocialState> {
               accessToken: auth.accessToken,
               username: normalized,
             );
-        final updated = [
-          SocialFriend(
-            username: dto.username,
-            displayName: dto.displayName,
-            level: dto.level,
-            streakDays: dto.streakDays,
-          ),
-          ...state.friends,
-        ];
+        final incoming = SocialFriend(
+          username: dto.username,
+          displayName: dto.displayName,
+          level: dto.level,
+          streakDays: dto.streakDays,
+        );
+        final exists = state.friends.any(
+          (f) => f.username.toLowerCase() == incoming.username.toLowerCase(),
+        );
+        final updated = exists ? state.friends : [incoming, ...state.friends];
         state = state.copyWith(friends: updated, isBusy: false);
         unawaited(_saveLocal());
+        unawaited(syncFromBackend());
         return true;
       } catch (err) {
         state = state.copyWith(isBusy: false, errorMessage: err.toString());
@@ -257,7 +364,7 @@ class SocialController extends Notifier<SocialState> {
     return true;
   }
 
-  Future<bool> publishFeed(String rawBody) async {
+  Future<bool> publishFeed(String rawBody, {String postType = 'note'}) async {
     final trimmed = rawBody.trim();
     if (trimmed.isEmpty) {
       return false;
@@ -268,7 +375,7 @@ class SocialController extends Notifier<SocialState> {
       try {
         final dto = await ref.read(ieumApiClientProvider).createFeedPost(
               accessToken: auth.accessToken,
-              postType: 'note',
+              postType: postType,
               body: trimmed,
             );
         final post = SocialFeedPost(
@@ -277,8 +384,13 @@ class SocialController extends Notifier<SocialState> {
           displayName: dto.displayName,
           body: dto.body,
           cheers: 0,
+          postType: dto.postType,
         );
-        state = state.copyWith(posts: [post, ...state.posts], clearError: true);
+        final exists = state.posts.any((p) => p.id == post.id);
+        state = state.copyWith(
+          posts: exists ? state.posts : [post, ...state.posts],
+          clearError: true,
+        );
         unawaited(_saveLocal());
         return true;
       } catch (_) {}
@@ -289,6 +401,7 @@ class SocialController extends Notifier<SocialState> {
       displayName: profile.displayName,
       body: trimmed,
       cheers: 0,
+      postType: postType,
     );
     state =
         state.copyWith(posts: [localPost, ...state.posts], clearError: true);

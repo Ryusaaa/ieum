@@ -405,12 +405,35 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             shadowColor: IeumColors.inkDeep,
             borderRadius: IeumRadius.s,
             shadowDepth: IeumElevation.subtle,
-            padding: const EdgeInsets.all(IeumSpace.s),
+            padding: const EdgeInsets.symmetric(
+              horizontal: IeumSpace.s,
+              vertical: IeumSpace.xsPlus,
+            ),
             semanticLabel: l10n.settingsTitle,
-            child: Image.asset(
-              AssetCatalog.resolve('ui.icon.settings'),
-              width: 28,
-              height: 28,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Image.asset(
+                  AssetCatalog.resolve('ui.icon.settings'),
+                  width: 22,
+                  height: 22,
+                  cacheWidth: 64,
+                  cacheHeight: 64,
+                ),
+                const SizedBox(height: IeumSpace.xxs),
+                ExcludeSemantics(
+                  child: Text(
+                    l10n.settingsShortLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: IeumTypography.microSize,
+                      fontWeight: FontWeight.w700,
+                      color: tokens.onBannerPrimary,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],

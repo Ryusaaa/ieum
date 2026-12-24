@@ -710,4 +710,89 @@ class IeumL10n {
   String get contentHideMeaning =>
       _pick('Sembunyikan Arti', 'Hide Meaning', '뜻 숨기기');
   String get contentRefreshTooltip => _pick('Muat Ulang', 'Refresh', '새로고침');
+  String get settingsShortLabel => _pick('Pengaturan', 'Settings', '설정');
+  String get emailHint =>
+      _pick('nama@email.com', 'name@email.com', 'name@email.com');
+  String get passwordHint =>
+      _pick('Masukkan kata sandi', 'Enter password', '비밀번호 입력');
+  String get showPasswordLabel =>
+      _pick('Tampilkan kata sandi', 'Show password', '비밀번호 보기');
+  String get hidePasswordLabel =>
+      _pick('Sembunyikan kata sandi', 'Hide password', '비밀번호 숨기기');
+  String get socialLiveStatus =>
+      _pick('Live WebSocket', 'Live WebSocket', '실시간 연결됨');
+  String get socialOfflineStatus => _pick('Mode Lokal', 'Local Mode', '로컬 모드');
+  String get tutorSandboxShortLabel => _pick('Sandbox', 'Sandbox', '샌드박스');
+  String get tutorWelcomeTitle => _pick(
+        'Halo! Saya Tutor 이음',
+        'Hi! I am Tutor 이음',
+        '안녕하세요! 튜터 이음입니다',
+      );
+  String get tutorWelcomeSubtitle => _pick(
+        'Tanya Bahasa Korea, TOPIK, budaya Korea, atau fitur aplikasi Ieum.',
+        'Ask about Korean, TOPIK, Korean culture, or Ieum app features.',
+        '한국어, TOPIK, 한국 문화, 이음 앱 기능을 물어보세요.',
+      );
+  String get tutorScopeTitle => _pick(
+        'Batasan Topik Tutor',
+        'Tutor Topic Boundaries',
+        '튜터 대화 범위',
+      );
+  String get tutorScopeBody => _pick(
+        'Fokus pada Bahasa Korea & TOPIK, budaya Korea, persona Tutor 이음, serta panduan aplikasi Ieum.',
+        'Focused on Korean & TOPIK, Korean culture, Tutor 이음 persona, and Ieum app help.',
+        '한국어·TOPIK, 한국 문화, 튜터 이음 소개, 이음 앱 안내에 집중합니다.',
+      );
+  String get tutorResetChat => _pick('Mulai Chat Baru', 'New Chat', '새 대화 시작');
+  List<String> get tutorStarterPrompts => switch (lang) {
+        PreferredLanguage.id => const [
+            'Siapa kamu?',
+            'Apa saja fitur Ieum?',
+            'Budaya sopan santun Korea',
+            'Contoh kalimat TOPIK I',
+          ],
+        PreferredLanguage.en => const [
+            'Who are you?',
+            'What are Ieum features?',
+            'Korean etiquette & culture',
+            'TOPIK I example sentence',
+          ],
+        PreferredLanguage.ko => const [
+            '당신은 누구세요?',
+            '이음 앱 기능 알려줘',
+            '한국 예절과 문화',
+            'TOPIK I 예문 알려줘',
+          ],
+      };
+
+  String tutorSkillLabel(String code) => switch (code) {
+        'general' => _pick('Umum', 'General', '일반'),
+        'reading' => _pick('Membaca', 'Reading', '읽기'),
+        'listening' => _pick('Mendengar', 'Listening', '듣기'),
+        'writing' => _pick('Menulis', 'Writing', '쓰기'),
+        'speaking' => _pick('Berbicara', 'Speaking', '말하기'),
+        'grammar' => _pick('Tata Bahasa', 'Grammar', '문법'),
+        _ => code,
+      };
+
+  String tutorStyleLabel(String code) => switch (code) {
+        'gentle' => _pick('Ramah', 'Gentle', '친절함'),
+        'structured' => _pick('Terstruktur', 'Structured', '체계적'),
+        'exam_coach' => _pick('Pelatih Ujian', 'Exam Coach', '시험 코치'),
+        _ => code,
+      };
+
+  String get feedTypeNote => _pick('Catatan', 'Note', '메모');
+  String get feedTypeStreak => _pick('Streak', 'Streak', '연속');
+  String get feedTypeMilestone => _pick('Target', 'Milestone', '목표');
+  String get socialEmptyFriends => _pick(
+        'Belum ada teman. Tambahkan lewat @username di atas.',
+        'No friends yet. Add one by @username above.',
+        '아직 친구가 없어요. 위에서 @아이디로 추가해 보세요.',
+      );
+  String get socialEmptyFeeds => _pick(
+        'Belum ada kiriman. Bagikan progres belajarmu hari ini!',
+        'No posts yet. Share your study progress today!',
+        '아직 피드가 없어요. 오늘의 학습 기록을 공유해 보세요!',
+      );
 }

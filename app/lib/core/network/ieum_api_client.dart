@@ -144,6 +144,8 @@ class ApiException implements Exception {
 }
 
 abstract interface class IeumApiClient {
+  String get apiBaseUrl;
+
   Future<AuthResultDto> login({
     required String email,
     required String password,
@@ -207,6 +209,9 @@ class HttpIeumApiClient implements IeumApiClient {
 
   final String baseUrl;
   final http.Client _client;
+
+  @override
+  String get apiBaseUrl => baseUrl;
 
   @override
   Future<AuthResultDto> login({

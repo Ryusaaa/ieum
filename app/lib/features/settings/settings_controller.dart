@@ -125,8 +125,10 @@ class SettingsController extends Notifier<AppSettingsState> {
   }
 
   void setThemeMode(ThemeMode mode) {
+    if (state.themeMode == mode) {
+      return;
+    }
     state = state.copyWith(themeMode: mode);
-    IeumFeedback.play(FeedbackType.tab);
     final raw = switch (mode) {
       ThemeMode.light => 'light',
       ThemeMode.dark => 'dark',

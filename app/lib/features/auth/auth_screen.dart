@@ -22,12 +22,11 @@ class AuthScreen extends ConsumerStatefulWidget {
 }
 
 class _AuthScreenState extends ConsumerState<AuthScreen> {
-  final TextEditingController _emailController =
-      TextEditingController(text: 'learner@ieum.id');
-  final TextEditingController _passwordController =
-      TextEditingController(text: 'password123');
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _nameController = TextEditingController();
   bool _isRegister = false;
+  bool _obscurePassword = true;
 
   @override
   void dispose() {
@@ -95,6 +94,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 tokens: tokens,
                 controller: _emailController,
                 label: l10n.emailLabel,
+                hintText: l10n.emailHint,
                 obscure: false,
                 keyboardType: TextInputType.emailAddress,
               ),
@@ -103,7 +103,21 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 tokens: tokens,
                 controller: _passwordController,
                 label: l10n.passwordLabel,
-                obscure: true,
+                hintText: l10n.passwordHint,
+                obscure: _obscurePassword,
+                suffixIcon: IconButton(
+                  onPressed: () =>
+                      setState(() => _obscurePassword = !_obscurePassword),
+                  tooltip: _obscurePassword
+                      ? l10n.showPasswordLabel
+                      : l10n.hidePasswordLabel,
+                  icon: Icon(
+                    _obscurePassword
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                    color: tokens.textSecondary,
+                  ),
+                ),
               ),
               if (auth.errorMessage != null) ...[
                 const SizedBox(height: IeumSpace.s),
@@ -163,41 +177,82 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     TextTheme textTheme,
   ) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: IeumSpace.m,
-        vertical: IeumSpace.l,
-      ),
+      padding: const EdgeInsets.all(IeumSpace.m),
       decoration: BoxDecoration(
-        color: tokens.bannerBackground,
+        color: tokens.surface,
         borderRadius: BorderRadius.circular(IeumRadius.l),
         border: Border.all(
-          color: tokens.bannerBorder,
+          color: tokens.border,
           width: tokens.cardBorderWidth,
         ),
+        boxShadow: IeumShadows.blockLip(
+          color: tokens.border,
+          depth: IeumElevation.raised,
+        ),
       ),
-      child: Column(
+      child: Row(
         children: [
-          Text(
-            l10n.wordmark,
-            style: textTheme.headlineMedium?.copyWith(
-              fontSize: IeumTypography.displayHeroSize,
-              color: tokens.onBannerPrimary,
+          Container(
+            padding: const EdgeInsets.all(IeumSpace.s),
+            decoration: BoxDecoration(
+              color: tokens.bannerBackground,
+              borderRadius: BorderRadius.circular(IeumRadius.m),
+              border: Border.all(
+                color: tokens.bannerBorder,
+                width: tokens.cardBorderWidth,
+              ),
+            ),
+            child: VoxelAvatar(
+              config: profile.avatarConfig,
+              size: 84,
+              state: IeumCharacterState.wave,
+              semanticLabel: l10n.appName,
             ),
           ),
-          const SizedBox(height: IeumSpace.s),
-          VoxelAvatar(
-            config: profile.avatarConfig,
-            size: 112,
-            state: IeumCharacterState.wave,
-            semanticLabel: l10n.appName,
-          ),
-          const SizedBox(height: IeumSpace.s),
-          Text(
-            l10n.authSubtitle,
-            style: textTheme.bodyMedium?.copyWith(
-              color: tokens.onBannerAccent,
+          const SizedBox(width: IeumSpace.m),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: IeumSpace.s,
+                      height: IeumSpace.s,
+                      decoration: BoxDecoration(
+                        color: tokens.primaryAction,
+                        borderRadius: BorderRadius.circular(IeumRadius.xs),
+                      ),
+                    ),
+                    const SizedBox(width: IeumSpace.xs),
+                    Container(
+                      width: IeumSpace.s,
+                      height: IeumSpace.s,
+                      decoration: BoxDecoration(
+                        color: tokens.badgeAccent,
+                        borderRadius: BorderRadius.circular(IeumRadius.xs),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: IeumSpace.xs),
+                Text(
+                  l10n.wordmark,
+                  style: textTheme.headlineMedium?.copyWith(
+                    fontSize: IeumTypography.displayHeroSize,
+                    color: tokens.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: IeumSpace.xxs),
+                Text(
+                  l10n.authSubtitle,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: tokens.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
             ),
-            textAlign: TextAlign.center,
           ),
         ],
       ),
@@ -262,6 +317,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     required TextEditingController controller,
     required String label,
     required bool obscure,
+    String? hintText,
+    Widget? suffixIcon,
     TextInputType? keyboardType,
   }) {
     return Column(
@@ -281,6 +338,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           obscureText: obscure,
           keyboardType: keyboardType,
           decoration: InputDecoration(
+            hintText: hintText,
+            hintStyle: TextStyle(color: tokens.textSecondary),
+            suffixIcon: suffixIcon,
             filled: true,
             fillColor: tokens.surface,
             contentPadding: const EdgeInsets.symmetric(

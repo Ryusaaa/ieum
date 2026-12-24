@@ -11,7 +11,6 @@ import 'package:ieum_app/core/motion/ieum_motion.dart';
 import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/core/widgets/animated_voxel_icon.dart';
-import 'package:ieum_app/core/widgets/block_progress.dart';
 import 'package:ieum_app/core/widgets/ieum_bottom_nav.dart';
 import 'package:ieum_app/core/widgets/ieum_connecting_progress.dart';
 import 'package:ieum_app/core/widgets/ieum_dialog.dart';
@@ -777,58 +776,6 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
             );
           }),
         ),
-        if (_answerCorrect != null) ...[
-          const SizedBox(height: IeumSpace.m),
-          Container(
-            padding: const EdgeInsets.all(IeumSpace.m),
-            decoration: BoxDecoration(
-              color: tokens.surface,
-              borderRadius: BorderRadius.circular(IeumRadius.m),
-              border: Border.all(
-                color:
-                    _answerCorrect! ? tokens.successBorder : tokens.dangerFill,
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      _answerCorrect!
-                          ? Icons.check_circle_outline_rounded
-                          : Icons.cancel_outlined,
-                      size: 20,
-                      color: _answerCorrect!
-                          ? tokens.successText
-                          : tokens.dangerText,
-                    ),
-                    const SizedBox(width: IeumSpace.s),
-                    Expanded(
-                      child: Text(
-                        _answerCorrect! ? l10n.correctBanner : l10n.wrongBanner,
-                        style: textTheme.titleMedium?.copyWith(
-                          color: _answerCorrect!
-                              ? tokens.successText
-                              : tokens.dangerText,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                if (_answerCorrect!) ...[
-                  const SizedBox(height: IeumSpace.s),
-                  VoxelButton(
-                    label: l10n.nextButton,
-                    variant: VoxelButtonVariant.success,
-                    expand: true,
-                    onTap: () => _gradeCard(card.id, 4),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
       ],
     );
   }
