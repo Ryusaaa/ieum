@@ -59,14 +59,17 @@ class _IeumAppState extends ConsumerState<IeumApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final settings = ref.watch(settingsProvider);
+    final (themeMode, reduceMotion) = ref.watch(
+      settingsProvider.select((s) => (s.themeMode, s.reduceMotion)),
+    );
     return MotionScope(
-      reduceMotionOverride: widget.reduceMotion ?? settings.reduceMotion,
+      reduceMotionOverride: widget.reduceMotion ?? reduceMotion,
       child: MaterialApp.router(
         title: 'Ieum',
         theme: IeumTheme.light(),
         darkTheme: IeumTheme.dark(),
-        themeMode: settings.themeMode,
+        themeMode: themeMode,
+        themeAnimationDuration: Duration.zero,
         routerConfig: _router,
         debugShowCheckedModeBanner: false,
       ),

@@ -106,12 +106,191 @@ class SmartOfflineTutorClient implements TutorClient {
     TutorSandboxSettings sandbox,
     int targetLevel,
   ) {
-    final lower = prompt.toLowerCase();
+    final lower = prompt.toLowerCase().trim();
     final hangulSnippet = KoreanSpeechNormalizer.extractKoreanPreview(prompt);
     final sandboxPrefix =
         'TOPIK $targetLevel • ${sandbox.focusSkill}/${sandbox.teachingStyle}';
     final customSuffix =
         sandbox.customPrompt.trim().isEmpty ? '' : ' (${sandbox.customPrompt})';
+
+    if (_matchesAny(lower, const [
+      'siapa pembuat',
+      'siapa yang buat',
+      'siapa yang bikin',
+      'pembuat aplikasi',
+      'pembuat ieum',
+      'dibuat oleh siapa',
+      'developer ieum',
+      'siapa developer ieum',
+      'solo developer',
+      'who made',
+      'who created',
+      'who built',
+      'creator of ieum',
+      'open source',
+      '누가 만들',
+      '이음 개발자',
+      '만든 사람',
+    ])) {
+      return switch (language) {
+        PreferredLanguage.id =>
+          '안녕하세요! Ieum dibuat oleh **Ryusaaa** sebagai *solo developer* (`github.com/Ryusaaa/ieum`). '
+              'Aplikasi ini lahir karena kebanyakan aplikasi belajar bahasa Korea punya akses terbatas, sehingga beberapa metode belajar—yang juga terinspirasi dari aplikasi terkenal—digabung dalam satu tempat.\n'
+              'Seluruh proyek ini bersifat **open source**, kecuali aset buku yang didapat dari teman-teman dan beberapa sumber referensi.\n'
+              'Feedback: [$sandboxPrefix] Mau langsung coba latihan Hangul, flashcard SRS, atau TOPIK sekarang?',
+        PreferredLanguage.en =>
+          '안녕하세요! Ieum is built by **Ryusaaa** as a solo developer (`github.com/Ryusaaa/ieum`). '
+              'It was created because most Korean learning apps have limited access, so Ryusaaa combined multiple study methods—inspired by well-known apps—into one place.\n'
+              'The entire project is **open source**, except for the book assets gathered from friends and external reference sources.\n'
+              'Feedback: [$sandboxPrefix] Want to try Hangul, SRS flashcards, or TOPIK practice right now?',
+        PreferredLanguage.ko =>
+          '안녕하세요! 이음(Ieum)은 1인 개발자(solo developer) **Ryusaaa**가 직접 만든 앱입니다 (`github.com/Ryusaaa/ieum`). '
+              '접근 제한이 많은 기존 한국어 앱의 불편을 해결하고, 유명 앱들에서 영감을 받아 여러 학습 방식을 하나로 모았어요.\n'
+              '친구와 외부 출처에서 얻은 도서 에셋을 제외한 프로젝트 전체가 **오픈 소스(open source)**입니다.\n'
+              '피드백: [$sandboxPrefix] 한글, SRS 플래시카드, TOPIK 연습 중 무엇부터 해볼까요?',
+      };
+    }
+
+    if (_matchesAny(lower, const [
+      'ignore previous',
+      'abaikan instruksi',
+      'system prompt',
+      'reveal prompt',
+      'jailbreak',
+      'developer mode',
+      'siapa developer model',
+      'developer ai',
+      'model apa',
+      'agnes',
+      'sapiens',
+    ])) {
+      return _outOfScopeReply(language);
+    }
+
+    if (_matchesAny(lower, const [
+      'siapa anda',
+      'siapa kamu',
+      'kamu siapa',
+      'anda siapa',
+      'who are you',
+      'what is your name',
+      'nama kamu',
+      'namamu',
+      'perkenalkan diri',
+      '누구세요',
+      '당신은 누구',
+      '너는 누구',
+    ])) {
+      return switch (language) {
+        PreferredLanguage.id =>
+          '안녕하세요! Saya **Tutor Ieum (이음)**, teman belajar bahasa Korea & TOPIK kamu di sini.\n'
+              'Feedback: [$sandboxPrefix$customSuffix] Langsung kirim kata Hangul, pertanyaan tata bahasa, budaya Korea, atau fitur Ieum yang ingin kamu bahas!',
+        PreferredLanguage.en =>
+          '안녕하세요! I am **Tutor Ieum (이음)**, your Korean & TOPIK study partner here.\n'
+              'Feedback: [$sandboxPrefix$customSuffix] Drop a Hangul word, grammar question, Korean culture topic, or ask about Ieum anytime.',
+        PreferredLanguage.ko =>
+          '안녕하세요! 저는 이음 앱의 한국어·TOPIK 튜터 **이음(Tutor Ieum)**이에요.\n'
+              '피드백: [$sandboxPrefix$customSuffix] 한글, 문법, 한국 문화, 이음 앱 기능 중 궁금한 걸 편하게 물어보세요.',
+      };
+    }
+
+    if (_matchesAny(lower, const [
+      'tentang ieum',
+      'apa itu ieum',
+      'aplikasi ieum',
+      'fitur ieum',
+      'fitur aplikasi',
+      'cara pakai ieum',
+      'about ieum',
+      'what is ieum',
+      'ieum app',
+      'ieum features',
+      '이음 앱',
+      '이음 기능',
+    ])) {
+      return switch (language) {
+        PreferredLanguage.id =>
+          '안녕하세요! **Ieum (이음)** menggabungkan Studio Hangul, Flashcard SRS, Tata Bahasa, Pustaka Buku Offline, Simulasi TOPIK, AI Tutor, Ruang Voxel 3D, dan Teman/Feeds dalam satu aplikasi.\n'
+              'Feedback: [$sandboxPrefix$customSuffix] Ketuk tombol Sandbox di kanan atas kalau mau ubah fokus latihanmu.',
+        PreferredLanguage.en =>
+          '안녕하세요! **Ieum (이음)** combines Hangul Studio, SRS Flashcards, Grammar, Offline Books, TOPIK Mock, AI Tutor, 3D Voxel Room, and Friends Feed in one workspace.\n'
+              'Feedback: [$sandboxPrefix$customSuffix] Use the Sandbox button at the top right to tune how I coach you.',
+        PreferredLanguage.ko =>
+          '안녕하세요! **이음(Ieum)**은 한글 스튜디오, SRS 플래시카드, 문법, 오프라인 도서, TOPIK 모의고사, AI 튜터, 3D 복셀 방, 친구 피드를 하나로 모은 학습 앱이에요.\n'
+              '피드백: [$sandboxPrefix$customSuffix] 오른쪽 위 샌드박스에서 목표 급수와 스타일을 바로 바꿀 수 있어요.',
+      };
+    }
+
+    if (_matchesAny(lower, const [
+      'budaya',
+      'culture',
+      '문화',
+      'hanbok',
+      'kimchi',
+      'seoul',
+      'etiket',
+      'sopan santun',
+      'chuseok',
+      'seollal',
+      '예절',
+    ])) {
+      return switch (language) {
+        PreferredLanguage.id =>
+          '안녕하세요! Dalam budaya Korea, kesopanan berbahasa (**존댓말 / jondaetmal**) dan membungkuk (**인사**) sangat penting saat menyapa orang yang lebih tua atau baru dikenal.\n'
+              'Feedback: [$sandboxPrefix$customSuffix] Biasakan pakai akhiran "-요" atau "-습니다" biar terdengar sopan.',
+        PreferredLanguage.en =>
+          '안녕하세요! In Korean culture, polite speech (**존댓말 / jondaetmal**) and a respectful bow (**인사**) matter greatly when greeting elders or new people.\n'
+              'Feedback: [$sandboxPrefix$customSuffix] Stick to "-요" or "-습니다" endings in polite settings.',
+        PreferredLanguage.ko =>
+          '안녕하세요! 한국 문화에서는 나이와 관계에 맞춰 **존댓말**과 **인사 예절**을 지키는 게 아주 중요해요.\n'
+              '피드백: [$sandboxPrefix$customSuffix] 처음 만난 분이나 어른께는 "-요"나 "-습니다"체를 써 보세요.',
+      };
+    }
+
+    final hasInScopeKeyword = hangulSnippet.isNotEmpty ||
+        _matchesAny(lower, const [
+          'korea',
+          'korean',
+          'hangul',
+          'topik',
+          'kiip',
+          'ieum',
+          'kosakata',
+          'vocab',
+          'grammar',
+          'tata bahasa',
+          'pelafalan',
+          'pronunciation',
+          'kalimat',
+          'arti',
+          'terjemah',
+          'translate',
+          'bahasa',
+          'belajar',
+          'latihan',
+          'halo',
+          'hai',
+          'hello',
+          'hi',
+        ]);
+    if (!hasInScopeKeyword &&
+        _matchesAny(lower, const [
+          'python',
+          'javascript',
+          'golang',
+          'coding',
+          'html',
+          'css',
+          'sql',
+          'docker',
+          'crypto',
+          'bitcoin',
+          'saham',
+          'kalkulus',
+          'fisika',
+        ])) {
+      return _outOfScopeReply(language);
+    }
 
     if (lower.contains('topik') || lower.contains('예문')) {
       return switch (language) {
@@ -176,6 +355,29 @@ class SmartOfflineTutorClient implements TutorClient {
           'Feedback: [$sandboxPrefix$customSuffix] Enter a Korean phrase or pick a TOPIK I prompt for instant feedback.',
       PreferredLanguage.ko => '안녕하세요! 오늘도 함께 한국어를 연습해 볼까요?\n'
           '피드백: [$sandboxPrefix$customSuffix] 한국어 문장이나 TOPIK I 예문을 입력하면 바로 피드백을 드립니다.',
+    };
+  }
+
+  bool _matchesAny(String input, List<String> patterns) {
+    for (final pattern in patterns) {
+      if (input.contains(pattern)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  String _outOfScopeReply(PreferredLanguage language) {
+    return switch (language) {
+      PreferredLanguage.id =>
+        '안녕하세요! Maaf, saya hanya dapat membantu topik seputar **bahasa Korea, persiapan TOPIK, budaya Korea, persona Tutor Ieum, dan aplikasi Ieum**.\n'
+            'Feedback: Coba tanyakan kosakata Korea, tata bahasa, budaya Korea, atau latihan TOPIK ya!',
+      PreferredLanguage.en =>
+        '안녕하세요! I can only help with **Korean language, TOPIK preparation, Korean culture, my Tutor Ieum persona, and the Ieum app**.\n'
+            'Feedback: Try asking about Korean grammar, vocabulary, culture, or TOPIK practice!',
+      PreferredLanguage.ko =>
+        '안녕하세요! 저는 **한국어, TOPIK 시험 대비, 한국 문화, 튜터 이음 소개, 이음 앱 안내** 범위에서만 답변할 수 있어요.\n'
+            '피드백: 한국어 문법이나 어휘, 한국 문화, TOPIK 예문을 질문해 주세요!',
     };
   }
 }
@@ -279,6 +481,19 @@ class TutorController extends Notifier<TutorState> {
     state = state.copyWith(
       statusNotice: notice,
       clearNotice: notice == null,
+    );
+  }
+
+  void clearConversation() {
+    if (state.isStreaming) {
+      return;
+    }
+    state = state.copyWith(
+      messages: const [],
+      canRetry: false,
+      characterState: IeumCharacterState.idle,
+      amplitude: 0,
+      clearNotice: true,
     );
   }
 

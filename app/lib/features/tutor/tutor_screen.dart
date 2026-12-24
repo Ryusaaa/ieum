@@ -11,6 +11,8 @@ import 'package:ieum_app/core/l10n/ieum_l10n.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/core/widgets/animated_voxel_icon.dart';
 import 'package:ieum_app/core/widgets/ieum_bottom_nav.dart';
+import 'package:ieum_app/core/widgets/ieum_connecting_progress.dart';
+import 'package:ieum_app/core/widgets/ieum_formatted_text.dart';
 import 'package:ieum_app/core/widgets/ieum_sheet.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/stagger_in.dart';
@@ -183,6 +185,28 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
               children: [
                 Text(l10n.tutorSandboxTitle, style: textTheme.titleMedium),
                 const SizedBox(height: IeumSpace.s),
+                Container(
+                  padding: const EdgeInsets.all(IeumSpace.sPlus),
+                  decoration: BoxDecoration(
+                    color: tokens.surfaceMuted,
+                    borderRadius: BorderRadius.circular(IeumRadius.m),
+                    border: Border.all(color: tokens.border),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.tutorScopeTitle,
+                        style: textTheme.labelMedium?.copyWith(
+                          color: tokens.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: IeumSpace.xxs),
+                      Text(l10n.tutorScopeBody, style: textTheme.bodySmall),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: IeumSpace.m),
                 Text(l10n.tutorSandboxFocusLabel, style: textTheme.bodySmall),
                 const SizedBox(height: IeumSpace.xs),
                 Wrap(
@@ -202,7 +226,7 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                         vertical: IeumSpace.xs,
                       ),
                       child: Text(
-                        s,
+                        l10n.tutorSkillLabel(s),
                         style: TextStyle(
                           fontSize: IeumTypography.captionSize,
                           fontWeight: FontWeight.w700,
@@ -219,6 +243,7 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                 const SizedBox(height: IeumSpace.xs),
                 Wrap(
                   spacing: IeumSpace.xs,
+                  runSpacing: IeumSpace.xs,
                   children: styles.map((st) {
                     final active = style == st;
                     return PressableBlock(
@@ -233,7 +258,7 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                         vertical: IeumSpace.xs,
                       ),
                       child: Text(
-                        st,
+                        l10n.tutorStyleLabel(st),
                         style: TextStyle(
                           fontSize: IeumTypography.captionSize,
                           fontWeight: FontWeight.w700,
@@ -284,6 +309,16 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                     }
                   },
                 ),
+                const SizedBox(height: IeumSpace.s),
+                VoxelButton(
+                  label: l10n.tutorResetChat,
+                  variant: VoxelButtonVariant.surface,
+                  expand: true,
+                  onTap: () {
+                    ref.read(tutorProvider.notifier).clearConversation();
+                    Navigator.of(ctx).pop();
+                  },
+                ),
               ],
             ),
           );
@@ -311,18 +346,15 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                IeumSpace.m,
-                IeumSpace.m,
-                IeumSpace.m,
-                IeumSpace.s,
-              ),
-              child: _buildHeaderCard(tokens, tutorState, l10n, textTheme),
-            ),
+            _buildHeaderBar(tokens, tutorState, l10n, textTheme),
             if (!koreanTtsReady)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: IeumSpace.m),
+                padding: const EdgeInsets.fromLTRB(
+                  IeumSpace.m,
+                  IeumSpace.s,
+                  IeumSpace.m,
+                  0,
+                ),
                 child: _buildWarningBanner(
                   tokens,
                   l10n.ttsCheckMissing,
@@ -331,17 +363,24 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
               ),
             if (!tutorState.isLiveMode || tutorState.statusNotice != null)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: IeumSpace.m),
+                padding: const EdgeInsets.fromLTRB(
+                  IeumSpace.m,
+                  IeumSpace.s,
+                  IeumSpace.m,
+                  0,
+                ),
                 child: _buildModeBanner(tokens, tutorState, l10n, textTheme),
               ),
             Expanded(
               child: tutorState.messages.isEmpty
-                  ? _buildEmptyHero(l10n, textTheme)
+                  ? _buildEmptyHero(tokens, tutorState, l10n, textTheme)
                   : ListView.builder(
                       controller: _scrollController,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: IeumSpace.m,
-                        vertical: IeumSpace.xs,
+                      padding: const EdgeInsets.fromLTRB(
+                        IeumSpace.m,
+                        IeumSpace.s,
+                        IeumSpace.m,
+                        IeumSpace.xs,
                       ),
                       itemCount: tutorState.messages.length,
                       itemBuilder: (_, idx) {
@@ -383,6 +422,148 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
         ),
       ),
       bottomNavigationBar: IeumBottomNav(currentIndex: 3, l10n: l10n),
+    );
+  }
+
+  Widget _buildHeaderBar(
+    IeumThemeTokens tokens,
+    TutorState tutorState,
+    IeumL10n l10n,
+    TextTheme textTheme,
+  ) {
+    final statusText = switch (tutorState.characterState) {
+      IeumCharacterState.listen => l10n.tutorListening,
+      IeumCharacterState.think || IeumCharacterState.talk => l10n.tutorTyping,
+      IeumCharacterState.sleep => l10n.tutorSleeping,
+      _ => tutorState.isLiveMode ? l10n.tutorModeLive : l10n.tutorModeOffline,
+    };
+    final dotColor = tutorState.characterState == IeumCharacterState.sleep
+        ? tokens.badgeAccent
+        : tutorState.isLiveMode
+            ? tokens.successFill
+            : tokens.border;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: IeumSpace.m,
+        vertical: IeumSpace.sPlus,
+      ),
+      decoration: BoxDecoration(
+        color: tokens.surface,
+        border: Border(
+          bottom: BorderSide(
+            color: tokens.border,
+            width: tokens.cardBorderWidth,
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          PressableBlock(
+            onTap: () {
+              IeumFeedback.play(FeedbackType.tap);
+              context.go(IeumRoutes.home);
+            },
+            backgroundColor: tokens.surfaceMuted,
+            borderColor: tokens.border,
+            borderRadius: IeumRadius.s,
+            padding: const EdgeInsets.all(IeumSpace.s),
+            child: Icon(Icons.arrow_back, color: tokens.textPrimary, size: 18),
+          ),
+          const SizedBox(width: IeumSpace.s),
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(IeumSpace.xxs),
+                decoration: BoxDecoration(
+                  color: tokens.surfaceMuted,
+                  borderRadius: BorderRadius.circular(IeumRadius.s),
+                  border: Border.all(color: tokens.border),
+                ),
+                child: VoxelTutor(
+                  size: 40,
+                  state: tutorState.characterState,
+                  amplitude: tutorState.amplitude,
+                  onTap: _resetSleepTimer,
+                ),
+              ),
+              Positioned(
+                right: -IeumSpace.xxs,
+                bottom: -IeumSpace.xxs,
+                child: Container(
+                  width: IeumSpace.sPlus,
+                  height: IeumSpace.sPlus,
+                  decoration: BoxDecoration(
+                    color: dotColor,
+                    borderRadius: BorderRadius.circular(IeumRadius.pill),
+                    border: Border.all(color: tokens.surface),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(width: IeumSpace.sPlus),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.tutorTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  statusText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.labelSmall?.copyWith(
+                    color: tokens.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: IeumSpace.s),
+          PressableBlock(
+            onTap: () => _openSandboxSheet(l10n, textTheme),
+            backgroundColor: tokens.surfaceMuted,
+            borderColor: tokens.border,
+            shadowColor: tokens.border,
+            borderRadius: IeumRadius.s,
+            shadowDepth: IeumElevation.subtle,
+            padding: const EdgeInsets.symmetric(
+              horizontal: IeumSpace.sPlus,
+              vertical: IeumSpace.xsPlus,
+            ),
+            semanticLabel: l10n.tutorSandboxTitle,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.tune_rounded,
+                  color: tokens.textPrimary,
+                  size: 18,
+                ),
+                const SizedBox(width: IeumSpace.xs),
+                ExcludeSemantics(
+                  child: Text(
+                    l10n.tutorSandboxShortLabel,
+                    style: TextStyle(
+                      fontSize: IeumTypography.captionSize,
+                      fontWeight: FontWeight.w700,
+                      color: tokens.textPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -442,99 +623,116 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
     );
   }
 
-  Widget _buildHeaderCard(
+  Widget _buildEmptyHero(
     IeumThemeTokens tokens,
     TutorState tutorState,
     IeumL10n l10n,
     TextTheme textTheme,
   ) {
-    final statusText = switch (tutorState.characterState) {
-      IeumCharacterState.listen => l10n.tutorListening,
-      IeumCharacterState.think || IeumCharacterState.talk => l10n.tutorTyping,
-      IeumCharacterState.sleep => l10n.tutorSleeping,
-      _ => tutorState.isLiveMode ? l10n.tutorModeLive : l10n.tutorModeOffline,
-    };
-
-    return Container(
+    final starters = l10n.tutorStarterPrompts;
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(IeumSpace.m),
-      decoration: BoxDecoration(
-        color: tokens.bannerBackground,
-        borderRadius: BorderRadius.circular(IeumRadius.l),
-        border: Border.all(
-          color: tokens.bannerBorder,
-          width: tokens.cardBorderWidth,
-        ),
-      ),
-      child: Row(
+      child: Column(
         children: [
-          IconButton(
-            onPressed: () {
-              IeumFeedback.play(FeedbackType.tap);
-              context.go(IeumRoutes.home);
-            },
-            icon: Icon(Icons.arrow_back, color: tokens.onBannerPrimary),
-          ),
-          VoxelTutor(
-            size: 64,
-            state: tutorState.characterState,
-            amplitude: tutorState.amplitude,
-            onTap: _resetSleepTimer,
-          ),
-          const SizedBox(width: IeumSpace.s),
-          Expanded(
+          const SizedBox(height: IeumSpace.s),
+          Container(
+            padding: const EdgeInsets.all(IeumSpace.m),
+            decoration: BoxDecoration(
+              color: tokens.surface,
+              borderRadius: BorderRadius.circular(IeumRadius.l),
+              border: Border.all(
+                color: tokens.border,
+                width: tokens.cardBorderWidth,
+              ),
+              boxShadow: IeumShadows.blockLip(
+                color: tokens.border,
+                depth: IeumElevation.raised,
+              ),
+            ),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  l10n.tutorTitle,
-                  style: textTheme.titleMedium?.copyWith(
-                    color: tokens.onBannerPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _dot(tokens.primaryAction),
+                    const SizedBox(width: IeumSpace.xs),
+                    _dot(tokens.badgeAccent),
+                    const SizedBox(width: IeumSpace.xs),
+                    _dot(tokens.successFill),
+                  ],
                 ),
+                const SizedBox(height: IeumSpace.s),
+                VoxelTutor(
+                  size: 88,
+                  state: tutorState.characterState,
+                  amplitude: tutorState.amplitude,
+                  onTap: _resetSleepTimer,
+                ),
+                const SizedBox(height: IeumSpace.s),
                 Text(
-                  statusText,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: tokens.onBannerAccent,
-                  ),
+                  l10n.tutorWelcomeTitle,
+                  textAlign: TextAlign.center,
+                  style: textTheme.titleMedium,
+                ),
+                const SizedBox(height: IeumSpace.xs),
+                Text(
+                  l10n.tutorWelcomeSubtitle,
+                  textAlign: TextAlign.center,
+                  style: textTheme.bodySmall,
                 ),
               ],
             ),
           ),
-          PressableBlock(
-            onTap: () => _openSandboxSheet(l10n, textTheme),
-            backgroundColor: IeumColors.inkMuted,
-            borderColor: IeumColors.inkSoft,
-            borderRadius: IeumRadius.s,
-            shadowDepth: IeumElevation.subtle,
-            padding: const EdgeInsets.all(IeumSpace.s),
-            semanticLabel: l10n.tutorSandboxTitle,
-            child: Icon(
-              Icons.tune_rounded,
-              color: tokens.onBannerAccent,
-              size: 22,
+          const SizedBox(height: IeumSpace.m),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: starters.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: IeumSpace.s,
+              crossAxisSpacing: IeumSpace.s,
+              childAspectRatio: 2.2,
             ),
+            itemBuilder: (_, idx) {
+              return StaggerIn(
+                index: idx,
+                child: PressableBlock(
+                  onTap: () => _submit(starters[idx]),
+                  backgroundColor: tokens.surface,
+                  borderColor: tokens.border,
+                  shadowColor: tokens.border,
+                  shadowDepth: IeumElevation.subtle,
+                  borderRadius: IeumRadius.m,
+                  padding: const EdgeInsets.all(IeumSpace.sPlus),
+                  child: Center(
+                    child: Text(
+                      starters[idx],
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: tokens.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
         ],
       ),
     );
   }
 
-  Widget _buildEmptyHero(IeumL10n l10n, TextTheme textTheme) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Image.asset(
-            AssetCatalog.resolve('world.learning_objects.tutor_chat_bubble'),
-            width: 96,
-            height: 96,
-          ),
-          const SizedBox(height: IeumSpace.s),
-          Text(l10n.tutorSubtitleActive, style: textTheme.bodyMedium),
-        ],
+  Widget _dot(Color color) {
+    return Container(
+      width: IeumSpace.s,
+      height: IeumSpace.s,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(IeumRadius.xs),
       ),
     );
   }
@@ -547,156 +745,221 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
     required TextTheme textTheme,
   }) {
     final isUser = msg.isUser;
+    final isWaitingFirstToken = isStreamingTail && msg.text.isEmpty;
     final displayText = isStreamingTail
         ? '${msg.text} ▍'
         : (msg.text.isEmpty ? '...' : msg.text);
     final koreanTarget =
         isUser ? '' : KoreanSpeechNormalizer.extractKoreanPreview(msg.text);
 
-    return Align(
-      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: IeumSpace.s),
-        padding: const EdgeInsets.all(IeumSpace.m),
-        constraints: const BoxConstraints(maxWidth: 320),
-        decoration: BoxDecoration(
-          color: isUser ? tokens.secondaryAction : tokens.surface,
-          borderRadius: BorderRadius.circular(IeumRadius.m),
-          border: Border.all(
-            color: isUser ? tokens.secondaryActionBorder : tokens.border,
-            width: tokens.cardBorderWidth,
-          ),
+    final maxBubbleWidth =
+        (MediaQuery.sizeOf(context).width * 0.80).clamp(260.0, 420.0);
+    final bubbleRadius = BorderRadius.only(
+      topLeft: Radius.circular(isUser ? IeumRadius.m : IeumRadius.xs),
+      topRight: Radius.circular(isUser ? IeumRadius.xs : IeumRadius.m),
+      bottomLeft: const Radius.circular(IeumRadius.m),
+      bottomRight: const Radius.circular(IeumRadius.m),
+    );
+
+    final bubble = Container(
+      padding: const EdgeInsets.all(IeumSpace.m),
+      constraints: BoxConstraints(maxWidth: maxBubbleWidth),
+      decoration: BoxDecoration(
+        color: isUser ? tokens.secondaryAction : tokens.surface,
+        borderRadius: bubbleRadius,
+        border: Border.all(
+          color: isUser ? tokens.secondaryActionBorder : tokens.border,
+          width: tokens.cardBorderWidth,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              displayText,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (!isUser) ...[
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  l10n.wordmark,
+                  style: textTheme.labelSmall?.copyWith(
+                    color: tokens.primaryAction,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(width: IeumSpace.xs),
+                Text(
+                  'Tutor',
+                  style: textTheme.labelSmall?.copyWith(
+                    color: tokens.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: IeumSpace.xs),
+          ],
+          if (isWaitingFirstToken) ...[
+            Text(l10n.tutorTyping, style: textTheme.bodySmall),
+            const SizedBox(height: IeumSpace.xs),
+            const IeumConnectingProgress(value: 0.6, blocks: 4),
+          ] else
+            IeumFormattedText(
+              text: displayText,
               style: textTheme.bodyMedium?.copyWith(
                 color: isUser ? tokens.onSecondaryAction : tokens.textPrimary,
               ),
             ),
-            if (!isUser && msg.feedbackNote != null) ...[
-              const SizedBox(height: IeumSpace.s),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(IeumSpace.s),
-                decoration: BoxDecoration(
-                  color: tokens.surfaceMuted,
-                  borderRadius: BorderRadius.circular(IeumRadius.s),
-                  border: Border.all(color: tokens.successBorder),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.tutorFeedbackLabel,
-                      style: textTheme.labelSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: tokens.successText,
-                      ),
-                    ),
-                    const SizedBox(height: IeumSpace.xxs),
-                    Text(
-                      msg.feedbackNote!,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: tokens.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
+          if (!isUser && msg.feedbackNote != null) ...[
+            const SizedBox(height: IeumSpace.s),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(IeumSpace.s),
+              decoration: BoxDecoration(
+                color: tokens.surfaceMuted,
+                borderRadius: BorderRadius.circular(IeumRadius.s),
+                border: Border.all(color: tokens.successBorder),
               ),
-            ],
-            if (!isUser && !isStreamingTail && msg.text.isNotEmpty) ...[
-              const SizedBox(height: IeumSpace.s),
-              Wrap(
-                spacing: IeumSpace.xs,
-                runSpacing: IeumSpace.xs,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Text(
+                    l10n.tutorFeedbackLabel,
+                    style: textTheme.labelSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: tokens.successText,
+                    ),
+                  ),
+                  const SizedBox(height: IeumSpace.xxs),
+                  IeumFormattedText(
+                    text: msg.feedbackNote!,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: tokens.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (!isUser && !isStreamingTail && msg.text.isNotEmpty) ...[
+            const SizedBox(height: IeumSpace.s),
+            Wrap(
+              spacing: IeumSpace.xs,
+              runSpacing: IeumSpace.xs,
+              children: [
+                PressableBlock(
+                  onTap: () => _speakMessage(msg.text),
+                  backgroundColor: tokens.secondaryAction,
+                  borderColor: tokens.secondaryActionBorder,
+                  borderRadius: IeumRadius.pill,
+                  shadowDepth: IeumElevation.subtle,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: IeumSpace.m,
+                    vertical: IeumSpace.xsPlus,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const AnimatedVoxelIcon(
+                        assetId: 'ui.icon.speaker',
+                        size: 18,
+                        playing: false,
+                      ),
+                      const SizedBox(width: IeumSpace.xs),
+                      Text(
+                        l10n.replayVoice,
+                        style: TextStyle(
+                          fontSize: IeumTypography.captionSize,
+                          fontWeight: FontWeight.w700,
+                          color: tokens.onSecondaryAction,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                PressableBlock(
+                  onTap: () => _speakMessage(msg.text, rate: 0.75),
+                  backgroundColor: tokens.surfaceMuted,
+                  borderColor: tokens.border,
+                  borderRadius: IeumRadius.pill,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: IeumSpace.sPlus,
+                    vertical: IeumSpace.xsPlus,
+                  ),
+                  child: Text(
+                    l10n.tutorSlowVoice,
+                    style: TextStyle(
+                      fontSize: IeumTypography.captionSize,
+                      fontWeight: FontWeight.w700,
+                      color: tokens.textPrimary,
+                    ),
+                  ),
+                ),
+                if (koreanTarget.isNotEmpty)
                   PressableBlock(
-                    onTap: () => _speakMessage(msg.text),
-                    backgroundColor: tokens.secondaryAction,
-                    borderColor: tokens.secondaryActionBorder,
+                    onTap: () => _toggleMic(pronunciationTarget: koreanTarget),
+                    backgroundColor: tokens.badgeAccent,
+                    borderColor: tokens.badgeAccentBorder,
                     borderRadius: IeumRadius.pill,
-                    shadowDepth: IeumElevation.subtle,
                     padding: const EdgeInsets.symmetric(
-                      horizontal: IeumSpace.m,
+                      horizontal: IeumSpace.sPlus,
                       vertical: IeumSpace.xsPlus,
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const AnimatedVoxelIcon(
-                          assetId: 'ui.icon.speaker',
-                          size: 18,
+                          assetId: 'ui.icon.mic',
+                          size: 16,
                           playing: false,
                         ),
                         const SizedBox(width: IeumSpace.xs),
                         Text(
-                          l10n.replayVoice,
+                          l10n.tutorCheckPronunciation,
                           style: TextStyle(
                             fontSize: IeumTypography.captionSize,
                             fontWeight: FontWeight.w700,
-                            color: tokens.onSecondaryAction,
+                            color: tokens.onBadgeAccent,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  PressableBlock(
-                    onTap: () => _speakMessage(msg.text, rate: 0.75),
-                    backgroundColor: tokens.surfaceMuted,
-                    borderColor: tokens.border,
-                    borderRadius: IeumRadius.pill,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: IeumSpace.sPlus,
-                      vertical: IeumSpace.xsPlus,
-                    ),
-                    child: Text(
-                      l10n.tutorSlowVoice,
-                      style: TextStyle(
-                        fontSize: IeumTypography.captionSize,
-                        fontWeight: FontWeight.w700,
-                        color: tokens.textPrimary,
-                      ),
-                    ),
-                  ),
-                  if (koreanTarget.isNotEmpty)
-                    PressableBlock(
-                      onTap: () =>
-                          _toggleMic(pronunciationTarget: koreanTarget),
-                      backgroundColor: tokens.badgeAccent,
-                      borderColor: tokens.badgeAccentBorder,
-                      borderRadius: IeumRadius.pill,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: IeumSpace.sPlus,
-                        vertical: IeumSpace.xsPlus,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const AnimatedVoxelIcon(
-                            assetId: 'ui.icon.mic',
-                            size: 16,
-                            playing: false,
-                          ),
-                          const SizedBox(width: IeumSpace.xs),
-                          Text(
-                            l10n.tutorCheckPronunciation,
-                            style: TextStyle(
-                              fontSize: IeumTypography.captionSize,
-                              fontWeight: FontWeight.w700,
-                              color: tokens.onBadgeAccent,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ],
+              ],
+            ),
           ],
-        ),
+        ],
+      ),
+    );
+
+    if (isUser) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: IeumSpace.s),
+        child: Align(alignment: Alignment.centerRight, child: bubble),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: IeumSpace.s),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(IeumSpace.xxs),
+            decoration: BoxDecoration(
+              color: tokens.surface,
+              borderRadius: BorderRadius.circular(IeumRadius.s),
+              border: Border.all(color: tokens.border),
+            ),
+            child: Image.asset(
+              AssetCatalog.resolve('world.learning_objects.tutor_chat_bubble'),
+              width: 24,
+              height: 24,
+              cacheWidth: 64,
+              cacheHeight: 64,
+            ),
+          ),
+          const SizedBox(width: IeumSpace.xsPlus),
+          Flexible(child: bubble),
+        ],
       ),
     );
   }
@@ -709,47 +972,39 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
     final chips = l10n.quickReplies;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: IeumSpace.m,
-        vertical: IeumSpace.s,
+      padding: const EdgeInsets.fromLTRB(
+        IeumSpace.m,
+        IeumSpace.xs,
+        IeumSpace.m,
+        IeumSpace.xs,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l10n.quickReplyLabel, style: textTheme.bodySmall),
-          const SizedBox(height: IeumSpace.xs),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: List.generate(chips.length, (idx) {
-                return Padding(
-                  padding: const EdgeInsets.only(right: IeumSpace.s),
-                  child: StaggerIn(
-                    index: idx,
-                    child: PressableBlock(
-                      onTap: () => _submit(chips[idx]),
-                      backgroundColor: tokens.surface,
-                      borderColor: tokens.border,
-                      borderRadius: IeumRadius.pill,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: IeumSpace.m,
-                        vertical: IeumSpace.s,
-                      ),
-                      child: Text(
-                        chips[idx],
-                        style: TextStyle(
-                          fontSize: IeumTypography.captionSize,
-                          fontWeight: FontWeight.w700,
-                          color: tokens.textPrimary,
-                        ),
-                      ),
-                    ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: List.generate(chips.length, (idx) {
+            return Padding(
+              padding: const EdgeInsets.only(right: IeumSpace.s),
+              child: PressableBlock(
+                onTap: () => _submit(chips[idx]),
+                backgroundColor: tokens.surface,
+                borderColor: tokens.border,
+                borderRadius: IeumRadius.pill,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: IeumSpace.m,
+                  vertical: IeumSpace.xsPlus,
+                ),
+                child: Text(
+                  chips[idx],
+                  style: TextStyle(
+                    fontSize: IeumTypography.captionSize,
+                    fontWeight: FontWeight.w700,
+                    color: tokens.textPrimary,
                   ),
-                );
-              }),
-            ),
-          ),
-        ],
+                ),
+              ),
+            );
+          }),
+        ),
       ),
     );
   }
@@ -759,28 +1014,42 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
     TutorState tutorState,
     IeumL10n l10n,
   ) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
+    return Container(
+      margin: const EdgeInsets.fromLTRB(
         IeumSpace.m,
-        0,
+        IeumSpace.xs,
         IeumSpace.m,
         IeumSpace.s,
       ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: IeumSpace.s,
+        vertical: IeumSpace.xs,
+      ),
+      decoration: BoxDecoration(
+        color: tokens.surface,
+        borderRadius: BorderRadius.circular(IeumRadius.l),
+        border: Border.all(
+          color: tokens.border,
+          width: tokens.cardBorderWidth,
+        ),
+      ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           PressableBlock(
             onTap: _toggleMic,
-            backgroundColor:
-                tutorState.isListening ? tokens.primaryAction : tokens.surface,
+            backgroundColor: tutorState.isListening
+                ? tokens.primaryAction
+                : tokens.surfaceMuted,
             borderColor: tutorState.isListening
                 ? tokens.primaryActionBorder
                 : tokens.border,
             borderRadius: IeumRadius.pill,
-            padding: const EdgeInsets.all(IeumSpace.sPlus),
+            padding: const EdgeInsets.all(IeumSpace.s),
             semanticLabel: l10n.voiceOverToggleTitle,
             child: AnimatedVoxelIcon(
               assetId: 'ui.icon.mic',
-              size: 24,
+              size: 22,
               playing: tutorState.isListening,
             ),
           ),
@@ -788,41 +1057,32 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
           Expanded(
             child: TextField(
               controller: _inputController,
+              minLines: 1,
+              maxLines: 4,
               onChanged: (_) => _resetSleepTimer(),
               onSubmitted: tutorState.isStreaming ? null : (_) => _submit(),
               decoration: InputDecoration(
                 hintText: l10n.tutorPlaceholder,
-                filled: true,
-                fillColor: tokens.surface,
+                hintStyle: TextStyle(color: tokens.textSecondary),
+                border: InputBorder.none,
                 contentPadding: const EdgeInsets.symmetric(
-                  horizontal: IeumSpace.m,
-                  vertical: IeumSpace.sPlus,
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(IeumRadius.pill),
-                  borderSide: BorderSide(color: tokens.border),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(IeumRadius.pill),
-                  borderSide: BorderSide(
-                    color: tokens.textPrimary,
-                    width: IeumSpace.xxs,
-                  ),
+                  horizontal: IeumSpace.xs,
+                  vertical: IeumSpace.s,
                 ),
               ),
             ),
           ),
-          const SizedBox(width: IeumSpace.s),
+          const SizedBox(width: IeumSpace.xs),
           PressableBlock(
             onTap: tutorState.isStreaming ? null : () => _submit(),
             backgroundColor: tokens.primaryAction,
             borderColor: tokens.primaryActionBorder,
             shadowColor: tokens.primaryActionBorder,
             shadowDepth: IeumElevation.subtle,
-            borderRadius: IeumRadius.pill,
+            borderRadius: IeumRadius.m,
             padding: const EdgeInsets.symmetric(
               horizontal: IeumSpace.m,
-              vertical: IeumSpace.mMinus,
+              vertical: IeumSpace.sPlus,
             ),
             child: Text(
               l10n.sendLabel,

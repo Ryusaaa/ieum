@@ -288,7 +288,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${l10n.emailLabel}: ${auth.email}',
+                      '${l10n.emailLabel}: ${auth.email.isEmpty ? '-' : auth.email}',
                       style: textTheme.bodyMedium,
                     ),
                     const SizedBox(height: IeumSpace.xs),

@@ -6,8 +6,8 @@ import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
-import 'package:ieum_app/core/widgets/voxel_button.dart';
 import 'package:ieum_app/features/social/social_controller.dart';
+import 'package:ieum_app/models/profile_models.dart';
 import 'package:ieum_app/routing/app_router.dart';
 import 'package:ieum_app/state/session_controller.dart';
 
@@ -21,19 +21,24 @@ class SocialFeedsScreen extends ConsumerStatefulWidget {
 class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
   final TextEditingController _friendController = TextEditingController();
   final TextEditingController _postController = TextEditingController();
+  late final SocialController _socialController;
+  String _selectedPostType = 'note';
 
   @override
   void initState() {
     super.initState();
+    _socialController = ref.read(socialProvider.notifier);
     Future<void>(() {
       if (mounted) {
-        ref.read(socialProvider.notifier).syncFromBackend();
+        _socialController.syncFromBackend();
+        _socialController.connectRealtime();
       }
     });
   }
 
   @override
   void dispose() {
+    _socialController.disconnectRealtime();
     _friendController.dispose();
     _postController.dispose();
     super.dispose();
@@ -54,7 +59,7 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
   Future<void> _publishPost() async {
     final ok = await ref
         .read(socialProvider.notifier)
-        .publishFeed(_postController.text);
+        .publishFeed(_postController.text, postType: _selectedPostType);
     if (ok && mounted) {
       IeumFeedback.play(FeedbackType.complete);
       _postController.clear();
@@ -70,215 +75,545 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.socialFeedsTitle),
-        leading: IconButton(
-          tooltip: 'Back',
-          onPressed: () {
-            IeumFeedback.play(FeedbackType.tap);
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go(IeumRoutes.profile);
-            }
-          },
-          icon: const Icon(Icons.arrow_back),
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildTopBar(tokens, profile, social, l10n, textTheme),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(IeumSpace.m),
+                children: [
+                  _buildFriendSection(tokens, social, l10n, textTheme),
+                  const SizedBox(height: IeumSpace.m),
+                  _buildComposerCard(tokens, l10n, textTheme),
+                  const SizedBox(height: IeumSpace.m),
+                  if (social.posts.isEmpty)
+                    PressableBlock(
+                      padding: const EdgeInsets.all(IeumSpace.m),
+                      child: Text(
+                        l10n.socialEmptyFeeds,
+                        textAlign: TextAlign.center,
+                        style: textTheme.bodySmall,
+                      ),
+                    )
+                  else
+                    for (final post in social.posts) ...[
+                      _buildFeedCard(tokens, post, l10n, textTheme),
+                      const SizedBox(height: IeumSpace.s),
+                    ],
+                ],
+              ),
+            ),
+          ],
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(IeumSpace.m),
+    );
+  }
+
+  Widget _buildTopBar(
+    IeumThemeTokens tokens,
+    UserProfile profile,
+    SocialState social,
+    IeumL10n l10n,
+    TextTheme textTheme,
+  ) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: IeumSpace.m,
+        vertical: IeumSpace.sPlus,
+      ),
+      decoration: BoxDecoration(
+        color: tokens.surface,
+        border: Border(
+          bottom: BorderSide(
+            color: tokens.border,
+            width: tokens.cardBorderWidth,
+          ),
+        ),
+      ),
+      child: Row(
         children: [
           PressableBlock(
-            backgroundColor: tokens.bannerBackground,
-            borderColor: tokens.bannerBorder,
-            padding: const EdgeInsets.all(IeumSpace.m),
-            child: Row(
+            onTap: () {
+              IeumFeedback.play(FeedbackType.tap);
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go(IeumRoutes.profile);
+              }
+            },
+            backgroundColor: tokens.surfaceMuted,
+            borderColor: tokens.border,
+            borderRadius: IeumRadius.s,
+            padding: const EdgeInsets.all(IeumSpace.s),
+            semanticLabel: 'Back',
+            child: Icon(Icons.arrow_back, color: tokens.textPrimary, size: 18),
+          ),
+          const SizedBox(width: IeumSpace.sPlus),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Image.asset(
-                  AssetCatalog.resolve('ui.icon.friends'),
-                  width: IeumSpace.xxl,
-                  height: IeumSpace.xxl,
+                Text(
+                  l10n.socialFeedsTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-                const SizedBox(width: IeumSpace.m),
-                Expanded(
+                Text(
+                  l10n.usernameTag(profile.effectiveUsername),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.labelSmall?.copyWith(
+                    color: tokens.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: IeumSpace.s),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: IeumSpace.sPlus,
+              vertical: IeumSpace.xs,
+            ),
+            decoration: BoxDecoration(
+              color: social.isLiveConnected
+                  ? tokens.successFill
+                  : tokens.surfaceMuted,
+              borderRadius: BorderRadius.circular(IeumRadius.pill),
+              border: Border.all(
+                color: social.isLiveConnected
+                    ? tokens.successBorder
+                    : tokens.border,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: IeumSpace.xsPlus,
+                  height: IeumSpace.xsPlus,
+                  decoration: BoxDecoration(
+                    color: social.isLiveConnected
+                        ? tokens.onSuccessFill
+                        : tokens.textSecondary,
+                    borderRadius: BorderRadius.circular(IeumRadius.pill),
+                  ),
+                ),
+                const SizedBox(width: IeumSpace.xs),
+                Text(
+                  social.isLiveConnected
+                      ? l10n.socialLiveStatus
+                      : l10n.socialOfflineStatus,
+                  style: TextStyle(
+                    fontSize: IeumTypography.microSize,
+                    fontWeight: FontWeight.w700,
+                    color: social.isLiveConnected
+                        ? tokens.onSuccessFill
+                        : tokens.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFriendSection(
+    IeumThemeTokens tokens,
+    SocialState social,
+    IeumL10n l10n,
+    TextTheme textTheme,
+  ) {
+    const avatarIds = [
+      'characters.avatar_preset_01',
+      'characters.avatar_preset_02',
+      'characters.avatar_preset_03',
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(l10n.addFriendTitle, style: textTheme.titleSmall),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: IeumSpace.s,
+                vertical: IeumSpace.xxs,
+              ),
+              decoration: BoxDecoration(
+                color: tokens.badgeAccent,
+                borderRadius: BorderRadius.circular(IeumRadius.pill),
+                border: Border.all(color: tokens.badgeAccentBorder),
+              ),
+              child: Text(
+                '${social.friends.length} ${l10n.friendListTitle}',
+                style: TextStyle(
+                  fontSize: IeumTypography.microSize,
+                  fontWeight: FontWeight.w700,
+                  color: tokens.onBadgeAccent,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: IeumSpace.s),
+        Container(
+          padding: const EdgeInsets.fromLTRB(
+            IeumSpace.sPlus,
+            IeumSpace.xs,
+            IeumSpace.xs,
+            IeumSpace.xs,
+          ),
+          decoration: BoxDecoration(
+            color: tokens.surface,
+            borderRadius: BorderRadius.circular(IeumRadius.m),
+            border: Border.all(
+              color: tokens.border,
+              width: tokens.cardBorderWidth,
+            ),
+            boxShadow: IeumShadows.blockLip(
+              color: tokens.border,
+              depth: IeumElevation.subtle,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                Icons.alternate_email_rounded,
+                size: 18,
+                color: tokens.textSecondary,
+              ),
+              const SizedBox(width: IeumSpace.xs),
+              Expanded(
+                child: TextField(
+                  controller: _friendController,
+                  onSubmitted: (_) => social.isBusy ? null : _addFriend(),
+                  decoration: InputDecoration(
+                    hintText: l10n.addFriendHint,
+                    hintStyle: TextStyle(color: tokens.textSecondary),
+                    border: InputBorder.none,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      vertical: IeumSpace.s,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: IeumSpace.xs),
+              PressableBlock(
+                onTap: social.isBusy ? null : _addFriend,
+                backgroundColor: tokens.primaryAction,
+                borderColor: tokens.primaryActionBorder,
+                shadowColor: tokens.primaryActionBorder,
+                shadowDepth: IeumElevation.subtle,
+                borderRadius: IeumRadius.s,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: IeumSpace.m,
+                  vertical: IeumSpace.s,
+                ),
+                child: Text(
+                  l10n.addFriendCta,
+                  style: TextStyle(
+                    fontSize: IeumTypography.captionSize,
+                    fontWeight: FontWeight.w700,
+                    color: tokens.onPrimaryAction,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (social.errorMessage != null) ...[
+          const SizedBox(height: IeumSpace.xs),
+          Text(
+            social.errorMessage!,
+            style: textTheme.bodySmall?.copyWith(
+              color: tokens.dangerText,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+        const SizedBox(height: IeumSpace.sPlus),
+        if (social.friends.isEmpty)
+          PressableBlock(
+            padding: const EdgeInsets.all(IeumSpace.m),
+            child: Text(
+              l10n.socialEmptyFriends,
+              textAlign: TextAlign.center,
+              style: textTheme.bodySmall,
+            ),
+          )
+        else
+          SizedBox(
+            height: 118,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: social.friends.length,
+              separatorBuilder: (_, __) => const SizedBox(width: IeumSpace.s),
+              itemBuilder: (_, idx) {
+                final friend = social.friends[idx];
+                final avatarId = avatarIds[idx % avatarIds.length];
+                return Container(
+                  width: 118,
+                  padding: const EdgeInsets.all(IeumSpace.s),
+                  decoration: BoxDecoration(
+                    color: tokens.surface,
+                    borderRadius: BorderRadius.circular(IeumRadius.m),
+                    border: Border.all(
+                      color: tokens.border,
+                      width: tokens.cardBorderWidth,
+                    ),
+                    boxShadow: IeumShadows.blockLip(
+                      color: tokens.border,
+                      depth: IeumElevation.subtle,
+                    ),
+                  ),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
+                      Container(
+                        padding: const EdgeInsets.all(IeumSpace.xxs),
+                        decoration: BoxDecoration(
+                          color: tokens.surfaceMuted,
+                          borderRadius: BorderRadius.circular(IeumRadius.s),
+                          border: Border.all(color: tokens.border),
+                        ),
+                        child: Image.asset(
+                          AssetCatalog.resolve(avatarId),
+                          width: 36,
+                          height: 36,
+                        ),
+                      ),
+                      const SizedBox(height: IeumSpace.xs),
                       Text(
-                        profile.displayName,
-                        style: textTheme.titleMedium?.copyWith(
-                          color: tokens.onBannerPrimary,
-                          fontWeight: FontWeight.w700,
+                        friend.displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.labelMedium?.copyWith(
+                          color: tokens.textPrimary,
                         ),
                       ),
                       Text(
-                        l10n.usernameTag(profile.effectiveUsername),
-                        style: textTheme.bodySmall?.copyWith(
-                          color: tokens.onBannerAccent,
+                        '@${friend.username}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.labelSmall,
+                      ),
+                      const SizedBox(height: IeumSpace.xxs),
+                      Text(
+                        'Lv.${friend.level} • ${l10n.daysLabel(friend.streakDays)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.labelSmall?.copyWith(
+                          color: tokens.primaryAction,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                     ],
                   ),
-                ),
-              ],
+                );
+              },
             ),
           ),
-          const SizedBox(height: IeumSpace.m),
-          PressableBlock(
-            padding: const EdgeInsets.all(IeumSpace.m),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(l10n.addFriendTitle, style: textTheme.titleSmall),
-                const SizedBox(height: IeumSpace.s),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _friendController,
-                        decoration: InputDecoration(
-                          hintText: l10n.addFriendHint,
-                          filled: true,
-                          fillColor: tokens.surfaceMuted,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: IeumSpace.m,
-                            vertical: IeumSpace.s,
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(IeumRadius.s),
-                            borderSide: BorderSide(color: tokens.border),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(IeumRadius.s),
-                            borderSide: BorderSide(
-                              color: tokens.textPrimary,
-                              width: IeumSpace.xxs,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: IeumSpace.s),
-                    VoxelButton(
-                      label: l10n.addFriendCta,
-                      variant: VoxelButtonVariant.primary,
-                      isLoading: social.isBusy,
-                      onTap: social.isBusy ? null : _addFriend,
-                    ),
-                  ],
+      ],
+    );
+  }
+
+  Widget _buildComposerCard(
+    IeumThemeTokens tokens,
+    IeumL10n l10n,
+    TextTheme textTheme,
+  ) {
+    final postTypes = [
+      ('note', l10n.feedTypeNote),
+      ('streak', l10n.feedTypeStreak),
+      ('milestone', l10n.feedTypeMilestone),
+    ];
+    return Container(
+      padding: const EdgeInsets.all(IeumSpace.m),
+      decoration: BoxDecoration(
+        color: tokens.surface,
+        borderRadius: BorderRadius.circular(IeumRadius.l),
+        border: Border.all(
+          color: tokens.border,
+          width: tokens.cardBorderWidth,
+        ),
+        boxShadow: IeumShadows.blockLip(
+          color: tokens.border,
+          depth: IeumElevation.raised,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              _dot(tokens.primaryAction),
+              const SizedBox(width: IeumSpace.xs),
+              _dot(tokens.badgeAccent),
+              const SizedBox(width: IeumSpace.xs),
+              _dot(tokens.successFill),
+              const SizedBox(width: IeumSpace.s),
+              Expanded(
+                child:
+                    Text(l10n.feedTimelineTitle, style: textTheme.titleSmall),
+              ),
+            ],
+          ),
+          const SizedBox(height: IeumSpace.s),
+          Wrap(
+            spacing: IeumSpace.xs,
+            children: postTypes.map((entry) {
+              final active = _selectedPostType == entry.$1;
+              return PressableBlock(
+                onTap: () => setState(() => _selectedPostType = entry.$1),
+                backgroundColor:
+                    active ? tokens.secondaryAction : tokens.surfaceMuted,
+                borderColor:
+                    active ? tokens.secondaryActionBorder : tokens.border,
+                borderRadius: IeumRadius.pill,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: IeumSpace.sPlus,
+                  vertical: IeumSpace.xs,
                 ),
-                if (social.errorMessage != null) ...[
-                  const SizedBox(height: IeumSpace.xs),
-                  Text(
-                    social.errorMessage!,
-                    style: textTheme.bodySmall?.copyWith(
-                      color: tokens.dangerText,
-                      fontWeight: FontWeight.w700,
-                    ),
+                child: Text(
+                  entry.$2,
+                  style: TextStyle(
+                    fontSize: IeumTypography.microSize,
+                    fontWeight: FontWeight.w700,
+                    color:
+                        active ? tokens.onSecondaryAction : tokens.textPrimary,
                   ),
-                ],
-                const SizedBox(height: IeumSpace.m),
-                Text(
-                  '${l10n.friendListTitle} (${social.friends.length})',
-                  style: textTheme.titleSmall,
                 ),
-                const SizedBox(height: IeumSpace.xs),
-                for (final friend in social.friends) ...[
-                  Container(
-                    margin: const EdgeInsets.only(bottom: IeumSpace.xs),
-                    padding: const EdgeInsets.all(IeumSpace.s),
-                    decoration: BoxDecoration(
-                      color: tokens.surfaceMuted,
-                      borderRadius: BorderRadius.circular(IeumRadius.s),
-                      border: Border.all(color: tokens.border),
-                    ),
-                    child: Row(
-                      children: [
-                        Image.asset(
-                          AssetCatalog.resolve('characters.avatar_preset_02'),
-                          width: 34,
-                          height: 34,
-                        ),
-                        const SizedBox(width: IeumSpace.s),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${friend.displayName} (@${friend.username})',
-                                style: textTheme.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              Text(
-                                'Lv.${friend.level} • ${l10n.daysLabel(friend.streakDays)}',
-                                style: textTheme.bodySmall,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ],
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: IeumSpace.s),
+          TextField(
+            controller: _postController,
+            minLines: 2,
+            maxLines: 4,
+            decoration: InputDecoration(
+              hintText: l10n.feedComposerHint,
+              hintStyle: TextStyle(color: tokens.textSecondary),
+              filled: true,
+              fillColor: tokens.surfaceMuted,
+              contentPadding: const EdgeInsets.all(IeumSpace.sPlus),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(IeumRadius.m),
+                borderSide: BorderSide(color: tokens.border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(IeumRadius.m),
+                borderSide: BorderSide(
+                  color: tokens.textPrimary,
+                  width: IeumSpace.xxs,
+                ),
+              ),
             ),
           ),
-          const SizedBox(height: IeumSpace.m),
-          PressableBlock(
-            padding: const EdgeInsets.all(IeumSpace.m),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(l10n.feedTimelineTitle, style: textTheme.titleSmall),
-                const SizedBox(height: IeumSpace.s),
-                TextField(
-                  controller: _postController,
-                  decoration: InputDecoration(
-                    hintText: l10n.feedComposerHint,
-                    filled: true,
-                    fillColor: tokens.surfaceMuted,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: IeumSpace.m,
-                      vertical: IeumSpace.s,
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(IeumRadius.s),
-                      borderSide: BorderSide(color: tokens.border),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(IeumRadius.s),
-                      borderSide: BorderSide(
-                        color: tokens.textPrimary,
-                        width: IeumSpace.xxs,
-                      ),
-                    ),
-                  ),
+          const SizedBox(height: IeumSpace.s),
+          Align(
+            alignment: Alignment.centerRight,
+            child: PressableBlock(
+              onTap: _publishPost,
+              backgroundColor: tokens.primaryAction,
+              borderColor: tokens.primaryActionBorder,
+              shadowColor: tokens.primaryActionBorder,
+              shadowDepth: IeumElevation.subtle,
+              borderRadius: IeumRadius.s,
+              padding: const EdgeInsets.symmetric(
+                horizontal: IeumSpace.m,
+                vertical: IeumSpace.sPlus,
+              ),
+              child: Text(
+                l10n.postFeedCta,
+                style: TextStyle(
+                  fontSize: IeumTypography.captionSize,
+                  fontWeight: FontWeight.w700,
+                  color: tokens.onPrimaryAction,
                 ),
-                const SizedBox(height: IeumSpace.s),
-                VoxelButton(
-                  label: l10n.postFeedCta,
-                  variant: VoxelButtonVariant.secondary,
-                  expand: true,
-                  onTap: _publishPost,
-                ),
-              ],
+              ),
             ),
           ),
-          const SizedBox(height: IeumSpace.m),
-          for (final post in social.posts) ...[
-            PressableBlock(
-              padding: const EdgeInsets.all(IeumSpace.m),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFeedCard(
+    IeumThemeTokens tokens,
+    SocialFeedPost post,
+    IeumL10n l10n,
+    TextTheme textTheme,
+  ) {
+    final railColor = switch (post.postType) {
+      'milestone' => tokens.primaryAction,
+      'streak' => tokens.badgeAccent,
+      _ => tokens.successFill,
+    };
+    final tagLabel = switch (post.postType) {
+      'milestone' => l10n.feedTypeMilestone,
+      'streak' => l10n.feedTypeStreak,
+      _ => l10n.feedTypeNote,
+    };
+
+    return PressableBlock(
+      padding: const EdgeInsets.all(IeumSpace.m),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              width: IeumSpace.xs,
+              decoration: BoxDecoration(
+                color: railColor,
+                borderRadius: BorderRadius.circular(IeumRadius.pill),
+              ),
+            ),
+            const SizedBox(width: IeumSpace.sPlus),
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    '${post.displayName} • @${post.username}',
-                    style: textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: tokens.textSecondary,
-                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${post.displayName} • @${post.username}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: tokens.textPrimary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: IeumSpace.xs),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: IeumSpace.s,
+                          vertical: IeumSpace.xxs,
+                        ),
+                        decoration: BoxDecoration(
+                          color: tokens.surfaceMuted,
+                          borderRadius: BorderRadius.circular(IeumRadius.pill),
+                          border: Border.all(color: tokens.border),
+                        ),
+                        child: Text(
+                          tagLabel,
+                          style: textTheme.labelSmall,
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: IeumSpace.xs),
                   Text(post.body, style: textTheme.bodyMedium),
@@ -297,23 +632,46 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
                       horizontal: IeumSpace.m,
                       vertical: IeumSpace.xs,
                     ),
-                    child: Text(
-                      '${l10n.cheerAction} (${post.cheers})',
-                      style: TextStyle(
-                        fontSize: IeumTypography.captionSize,
-                        fontWeight: FontWeight.w700,
-                        color: post.cheeredByMe
-                            ? tokens.onBadgeAccent
-                            : tokens.textPrimary,
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.local_fire_department_rounded,
+                          size: 16,
+                          color: post.cheeredByMe
+                              ? tokens.onBadgeAccent
+                              : tokens.primaryAction,
+                        ),
+                        const SizedBox(width: IeumSpace.xs),
+                        Text(
+                          '${l10n.cheerAction} (${post.cheers})',
+                          style: TextStyle(
+                            fontSize: IeumTypography.captionSize,
+                            fontWeight: FontWeight.w700,
+                            color: post.cheeredByMe
+                                ? tokens.onBadgeAccent
+                                : tokens.textPrimary,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: IeumSpace.s),
           ],
-        ],
+        ),
+      ),
+    );
+  }
+
+  Widget _dot(Color color) {
+    return Container(
+      width: IeumSpace.s,
+      height: IeumSpace.s,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(IeumRadius.xs),
       ),
     );
   }

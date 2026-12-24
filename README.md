@@ -1,6 +1,8 @@
 # Ieum (이음)
 
-**Ieum (`이음`)** adalah aplikasi pembelajaran bahasa Korea dan persiapan **TOPIK** dengan gaya visual **Voxel Living Diorama**, menggabungkan pendekatan belajar terstruktur (Hangul Studio, Tata Bahasa, SM-2 Flashcard SRS, Simulasi TOPIK) dengan **AI Tutor Real-Time** (Agnes AI via SSE + Sandbox Personalisasi) serta dukungan **Voice Over & Speech-to-Text (`ko-KR`)**.
+**Ieum (`이음`)** adalah aplikasi pembelajaran bahasa Korea dan persiapan **TOPIK** dengan gaya visual **Voxel Living Diorama**, menggabungkan pendekatan belajar terstruktur (Hangul Studio, Tata Bahasa, SM-2 Flashcard SRS, Pustaka Buku Offline, Simulasi TOPIK) dengan **AI Tutor Real-Time** (Agnes AI via SSE + Guardrails + Sandbox Personalisasi), **Sosial WebSocket**, serta dukungan **Voice Over & Speech-to-Text (`ko-KR`)**.
+
+![Ieum App Preview](assets/ui/mockups/ieum_app_screenshot_mockup.png)
 
 ---
 
@@ -8,10 +10,17 @@
 
 | Komponen | Lokasi | Versi / Branch | Status |
 |---|---|---|---|
-| Aplikasi Flutter | `app/` | `main` (`v0.2.0`) | Aktif — Release APK, 2D Animated Sprites & 3D `flutter_scene` |
-| Backend Go API | `backend/` | [`ieum-backend`](https://github.com/Ryusaaa/ieum-backend) | Repo terpisah — Go 1.22+, PostgreSQL / pgx, Goose `00001`–`00007` |
-| Sistem Aset 2D, 3D & Audio | `assets/`, `source_assets/` | `main` | Brand B2, Avatar 5-layer, 12 Sprite Sheet `.webp`, 18 Model 3D `.glb`, 20 SFX |
-| Dokumentasi Teknis & Desain | `docs/` | `main` | Panduan brand, voxel, `flutter_scene`, kebijakan konten, API |
+| Aplikasi Flutter | `app/` | `main` (`v0.2.3+5`) | Aktif — Tema Light/Dark WCAG `≥4,5:1`, 2D Voxel Icons & 3D `flutter_scene` |
+| Backend Go API | `backend/` | [`ieum-backend`](https://github.com/Ryusaaa/ieum-backend) | Repo terpisah — Go 1.22+, PostgreSQL / pgx, Goose `00001`–`00008`, WebSocket |
+| Sistem Aset 2D, 3D & Audio | `assets/`, `source_assets/` | `main` | Brand B2, Avatar 5-layer, 10 Ikon R3, 12 Sprite Sheet `.webp`, 20 Model `.glb`, 20 SFX |
+| Dokumentasi Teknis & Desain | `docs/` | `main` | Panduan brand, voxel, `flutter_scene`, kebijakan konten, kredit buku, deploy live |
+
+---
+
+## Cara Mencoba (Reviewer / Demo)
+
+- **Langsung Coba Tanpa Backend:** Buka aplikasi lalu ketuk **Lanjut Mode Offline** pada layar masuk — seluruh fitur belajar inti (Hangul Studio, Flashcard & Kuis SRS, Tata Bahasa, Simulasi TOPIK, AI Tutor lokal, Avatar Builder, Ruang Voxel 3D, Profil, dan Pengaturan Light/Dark) langsung berjalan di perangkat.
+- **Mode Online & Real-Time:** Hubungkan ke backend Go (`--dart-define=IEUM_API_URL=https://<domain-anda>`), lalu login/daftar untuk mengaktifkan **AI Tutor Live (SSE)**, **Teman & Feeds Real-Time (`/v1/social/ws`)**, sinkronisasi SRS, dan **Pustaka Buku**. Panduan deploy backend gratis tersedia di [docs/DEPLOY_BACKEND_LIVE.md](docs/DEPLOY_BACKEND_LIVE.md).
 
 ---
 
@@ -71,17 +80,21 @@ ieum/
    - Pemilihan **Target TOPIK (`1–6`)** dengan tombol **Terapkan Target & Reset Soal** serta animasi loading saat me-reset seluruh soal dan kartu latihan.
 
 6. **AI Tutor Real-Time (`이음`) & Sandbox Personalisasi**
-   - Streaming balasan real-time via Server-Sent Events (`/v1/tutor/stream`), auto-scroll live cursor, serta fallback `SmartOfflineTutorClient`.
+   - Tampilan chatbot dengan kartu sambutan 2×2, streaming SSE (`/v1/tutor/stream`), guardrails topik ketat (Bahasa Korea/TOPIK, budaya Korea, persona Tutor Ieum, info aplikasi & solo developer), *stream sanitizer* `<think>`, serta fallback `SmartOfflineTutorClient`.
    - Kartu umpan balik otomatis (`Umpan Balik Tutor`), pemutaran suara Korea `1.0×` / `0.75×`, serta evaluasi pelafalan per suku kata (`Cek Ucap`).
-   - **Sandbox Personalisasi AI Tutor:** Atur fokus keahlian, gaya mengajar (`gentle` / `structured` / `exam_coach`), instruksi khusus, dan `Backend Sandbox Preview` (`/v1/tutor/sandbox`).
+   - **Sandbox Personalisasi AI Tutor:** Atur fokus keahlian, gaya mengajar (`gentle` / `structured` / `exam_coach`), instruksi khusus, reset chat, dan `Backend Sandbox Preview` (`/v1/tutor/sandbox`).
 
-7. **Sosial: Feeds & Tambah Teman (`/social/feeds`)**
-   - Tambah teman berdasarkan `@username`, daftar teman dengan level & streak, tulis catatan progres ke timeline belajar, dan tombol semangati (`Cheer`).
+7. **Sosial Real-Time: Feeds & Tambah Teman (`/social/feeds`)**
+   - Tambah teman berdasarkan `@username`, *Friend Circle* horizontal, composer dengan tag (`Catatan / Streak / Target`), tombol semangati (`Cheer`), dan pembaruan real-time via WebSocket (`/v1/social/ws`).
 
-8. **Ruang Voxel 3D (`flutter_scene`) & Pengaturan (`/settings`)**
-   - Panggung interaktif 3D real-time menggunakan engine `flutter_scene` + **Flutter GPU** (`EnableFlutterGPU` pada Android) dengan **18 model `.glb`** (lantai 4×4, meja belajar, objek belajar, ikon 3D, `voxel_avatar_learner.glb` & `voxel_tutor_ieum.glb` multi-node beranimasi `idle`/`walk`/`cheer`/`talk`/`think`) serta gestur drag-orbit dan grid penempatan 4×4.
+8. **Pustaka Buku Offline (`/library`) & Tema Light/Dark (`/settings`)**
+   - Unduhan buku terstruktur NDJSON dengan pembaruan diferensial `since_version`, `ETag`, terjemahan AI real-time, serta pemisahan `meaning_id` / `meaning_en` (kredit sumber di [docs/BOOK_CREDITS.md](docs/BOOK_CREDITS.md)).
+   - Tema **Light & Dark** (WCAG `>= 4,5:1`) dengan perpindahan instan tanpa lag, serta kartu **Profil "Kartu Pelajar 이음"** yang khas.
+
+9. **Ruang Voxel 3D (`flutter_scene`) & Pengaturan (`/settings`)**
+   - Panggung interaktif 3D real-time menggunakan engine `flutter_scene` + **Flutter GPU** (`EnableFlutterGPU` pada Android) dengan **20 model `.glb`** (dibatasi khusus pada Avatar & Voxel Room sesuai keputusan `D-013`) serta **10 ikon menu 2D Voxel Art**.
    - **12 Sprite Sheet Animasi (`.webp`):** `SpriteSheetPlayer` dan `AnimatedVoxelIcon` menghidupkan Tutor Ieum, Avatar, ikon streak api, mikrofon suara, speaker TTS, piala progres, dan peti hadiah di Dashboard, Latihan, AI Tutor, dan Dialog Selebrasi.
-   - **Reduce Motion aktif otomatis** sesuai kebutuhan aksesibilitas; Settings mengelola audio tombol, Voice Over, haptic, bahasa (`ID/EN/KO`), target TOPIK, dan Reset Soal.
+   - **Reduce Motion aktif otomatis** sesuai kebutuhan aksesibilitas; Settings mengelola tema, audio tombol, Voice Over, haptic, bahasa (`ID/EN/KO`), target TOPIK, dan Reset Soal.
 
 ---
 
