@@ -7,7 +7,7 @@ import 'package:ieum_app/features/content/content_models.dart';
 
 const String defaultContentApiBaseUrl = String.fromEnvironment(
   'IEUM_API_URL',
-  defaultValue: 'https://ieumbackend-oegngn42.back4.app',
+  defaultValue: 'https://ieum-backend-production.up.railway.app',
 );
 const Duration contentRequestTimeout = Duration(seconds: 15);
 const int defaultContentPageLimit = 50;
