@@ -1,6 +1,6 @@
 # Kredit & Sumber Buku Referensi Ieum
 
-Sesuai keputusan pemilik (`19 Des 2026`), seluruh buku yang diimpor ke backend konten dilayani sebagai `public` untuk materi latihan dan belajar teks (tanpa gambar). File mentah `.md`/`.pdf` tidak pernah disimpan di repositori maupun APK.
+Sesuai pembaruan kebijakan konten (`29 Des 2026`), seluruh buku impor pribadi pengguna disimpan dengan visibilitas `private` dan hanya dapat diakses oleh akun pengunggahnya. Visibilitas `public` dibatasi untuk materi buatan sendiri (`own_work`) atau konten berlisensi terbuka (`open_license`). File mentah `.md`/`.pdf` serta gambar biner tidak pernah disimpan di repositori maupun APK.
 
 | Slug | Judul Buku | Jenis | Level | Catatan Kredit |
 |---|---|---|---|---|

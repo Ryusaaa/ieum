@@ -11,6 +11,19 @@ const String bookManifestFileName = 'manifest.json';
 const String bookItemsFileName = 'items.ndjson';
 const String bookIndexFileName = 'index.json';
 const String storageConfigFileName = 'storage_config.json';
+const String catalogCacheFileName = 'catalog_cache.json';
+
+class CachedCatalogSnapshot {
+  const CachedCatalogSnapshot({
+    required this.etag,
+    required this.books,
+  });
+
+  final String etag;
+  final List<ContentBook> books;
+
+  bool get isValid => books.isNotEmpty;
+}
 
 final RegExp _validSlugPattern = RegExp(r'^[a-z0-9_]+$');
 
@@ -20,6 +33,11 @@ abstract interface class ContentLocalStore {
   Future<void> saveBookMeta(DownloadedBookMeta meta);
   Future<void> appendItems(String slug, List<ContentItem> items);
   Future<void> replaceItems(String slug, List<ContentItem> items);
+  Future<void> mergeItemsByKey(
+    String slug,
+    List<ContentItem> upserts,
+    List<String> removedKeys,
+  );
   Future<List<ContentItem>> loadItems(String slug);
   Future<void> deleteBook(String slug);
   Future<int> getStorageLimitBytes();
@@ -27,6 +45,8 @@ abstract interface class ContentLocalStore {
   Future<ContentStorageUsage> computeStorageUsage();
   Future<String> getCatalogEtag();
   Future<void> saveCatalogEtag(String etag);
+  Future<CachedCatalogSnapshot> getCachedCatalog();
+  Future<void> saveCachedCatalog(String etag, List<ContentBook> books);
 }
 
 class FileContentLocalStore implements ContentLocalStore {
@@ -145,10 +165,33 @@ class FileContentLocalStore implements ContentLocalStore {
   Future<void> replaceItems(String slug, List<ContentItem> items) async {
     _validateSlug(slug);
     final dir = await _bookDir(slug, createIfMissing: true);
-    final deduped = <int, ContentItem>{
-      for (final item in items) item.position: item,
+    final deduped = <String, ContentItem>{
+      for (final item in items) item.effectiveKey: item,
     };
     final sorted = deduped.values.toList()
+      ..sort((a, b) => a.position.compareTo(b.position));
+    await _writeItemsAndIndexAtomic(dir, sorted);
+  }
+
+  @override
+  Future<void> mergeItemsByKey(
+    String slug,
+    List<ContentItem> upserts,
+    List<String> removedKeys,
+  ) async {
+    _validateSlug(slug);
+    final dir = await _bookDir(slug, createIfMissing: true);
+    final existing = await loadItems(slug);
+    final mergedByKey = <String, ContentItem>{
+      for (final item in existing) item.effectiveKey: item,
+    };
+    for (final key in removedKeys) {
+      mergedByKey.remove(key);
+    }
+    for (final item in upserts) {
+      mergedByKey[item.effectiveKey] = item;
+    }
+    final sorted = mergedByKey.values.toList()
       ..sort((a, b) => a.position.compareTo(b.position));
     await _writeItemsAndIndexAtomic(dir, sorted);
   }
@@ -248,6 +291,46 @@ class FileContentLocalStore implements ContentLocalStore {
     await _writeStorageConfig(config);
   }
 
+  @override
+  Future<CachedCatalogSnapshot> getCachedCatalog() async {
+    final root = await _resolveRootDir();
+    final cacheFile = _childFile(root, catalogCacheFileName);
+    if (!await cacheFile.exists()) {
+      return const CachedCatalogSnapshot(etag: '', books: []);
+    }
+    try {
+      final raw = await cacheFile.readAsString();
+      if (raw.trim().isEmpty) {
+        return const CachedCatalogSnapshot(etag: '', books: []);
+      }
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) {
+        return const CachedCatalogSnapshot(etag: '', books: []);
+      }
+      final etag = decoded['etag'] as String? ?? '';
+      final rawBooks = decoded['books'] as List<dynamic>? ?? const [];
+      final books = rawBooks
+          .whereType<Map>()
+          .map((e) => ContentBook.fromJson(Map<String, dynamic>.from(e)))
+          .toList(growable: false);
+      return CachedCatalogSnapshot(etag: etag, books: books);
+    } catch (_) {
+      return const CachedCatalogSnapshot(etag: '', books: []);
+    }
+  }
+
+  @override
+  Future<void> saveCachedCatalog(String etag, List<ContentBook> books) async {
+    final root = await _resolveRootDir();
+    final cacheFile = _childFile(root, catalogCacheFileName);
+    final payload = jsonEncode({
+      'etag': etag,
+      'books': books.map((book) => book.toJson()).toList(growable: false),
+    });
+    await _writeStringAtomic(cacheFile, payload);
+    await saveCatalogEtag(etag);
+  }
+
   void _validateSlug(String slug) {
     if (slug.isEmpty || !_validSlugPattern.hasMatch(slug)) {
       throw ArgumentError.value(slug, 'slug', 'Invalid content book slug');
@@ -283,6 +366,7 @@ class FileContentLocalStore implements ContentLocalStore {
         .map(
           (item) => {
             'id': item.id,
+            'item_key': item.effectiveKey,
             'position': item.position,
             'type': item.type,
             'chapter': item.chapter,

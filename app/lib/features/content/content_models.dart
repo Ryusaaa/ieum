@@ -30,6 +30,8 @@ class ContentBook {
     required this.itemCount,
     required this.payloadBytes,
     required this.updatedAt,
+    this.ownerId = '',
+    this.rightsBasis = 'personal_use',
   });
 
   final String id;
@@ -42,6 +44,8 @@ class ContentBook {
   final int itemCount;
   final int payloadBytes;
   final DateTime updatedAt;
+  final String ownerId;
+  final String rightsBasis;
 
   bool get isPrivate => visibility == 'private';
 
@@ -53,6 +57,8 @@ class ContentBook {
       'kind': kind,
       'level': level,
       'visibility': visibility,
+      'owner_id': ownerId,
+      'rights_basis': rightsBasis,
       'version': version,
       'item_count': itemCount,
       'payload_bytes': payloadBytes,
@@ -68,6 +74,8 @@ class ContentBook {
       kind: json['kind'] as String? ?? 'kosakata',
       level: json['level'] as String? ?? 'intermediate',
       visibility: json['visibility'] as String? ?? 'private',
+      ownerId: json['owner_id'] as String? ?? '',
+      rightsBasis: json['rights_basis'] as String? ?? 'personal_use',
       version: (json['version'] as num?)?.toInt() ?? 1,
       itemCount: (json['item_count'] as num?)?.toInt() ?? 0,
       payloadBytes: (json['payload_bytes'] as num?)?.toInt() ?? 0,
@@ -85,6 +93,7 @@ class ContentItem {
     required this.type,
     required this.payload,
     required this.version,
+    this.itemKey = '',
   });
 
   final String id;
@@ -93,6 +102,9 @@ class ContentItem {
   final String type;
   final Map<String, dynamic> payload;
   final int version;
+  final String itemKey;
+
+  String get effectiveKey => itemKey.isNotEmpty ? itemKey : id;
 
   String get koreanText =>
       payload['korean'] as String? ??
@@ -110,6 +122,7 @@ class ContentItem {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
+      'item_key': effectiveKey,
       'chapter': chapter,
       'position': position,
       'type': type,
@@ -125,8 +138,10 @@ class ContentItem {
         : rawPayload is Map
             ? Map<String, dynamic>.from(rawPayload)
             : <String, dynamic>{};
+    final id = json['id'] as String? ?? '';
     return ContentItem(
-      id: json['id'] as String? ?? '',
+      id: id,
+      itemKey: json['item_key'] as String? ?? id,
       chapter: json['chapter'] as String? ?? '',
       position: (json['position'] as num?)?.toInt() ?? 0,
       type: json['type'] as String? ?? 'kartu_kosakata',
@@ -143,6 +158,7 @@ class ContentItemsPage {
     required this.items,
     required this.nextAfter,
     required this.hasMore,
+    this.removed = const [],
     this.etag = '',
     this.notModified = false,
   });
@@ -152,6 +168,7 @@ class ContentItemsPage {
   final List<ContentItem> items;
   final int nextAfter;
   final bool hasMore;
+  final List<String> removed;
   final String etag;
   final bool notModified;
 
@@ -160,6 +177,7 @@ class ContentItemsPage {
     String etag = '',
   }) {
     final rawItems = json['items'] as List<dynamic>? ?? const [];
+    final rawRemoved = json['removed'] as List<dynamic>? ?? const [];
     return ContentItemsPage(
       bookSlug: json['book_slug'] as String? ?? '',
       bookVersion: (json['book_version'] as num?)?.toInt() ?? 1,
@@ -167,6 +185,7 @@ class ContentItemsPage {
           .whereType<Map>()
           .map((e) => ContentItem.fromJson(Map<String, dynamic>.from(e)))
           .toList(growable: false),
+      removed: rawRemoved.map((e) => e.toString()).toList(growable: false),
       nextAfter: (json['next_after'] as num?)?.toInt() ?? 0,
       hasMore: json['has_more'] as bool? ?? false,
       etag: etag,

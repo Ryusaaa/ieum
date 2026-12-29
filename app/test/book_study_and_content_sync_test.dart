@@ -47,6 +47,13 @@ class _StubContentLocalStore implements ContentLocalStore {
   Future<void> replaceItems(String slug, List<ContentItem> items) async {}
 
   @override
+  Future<void> mergeItemsByKey(
+    String slug,
+    List<ContentItem> upserts,
+    List<String> removedKeys,
+  ) async {}
+
+  @override
   Future<void> deleteBook(String slug) async {}
 
   @override
@@ -91,6 +98,13 @@ class _StubContentLocalStore implements ContentLocalStore {
 
   @override
   Future<void> saveCatalogEtag(String etag) async {}
+
+  @override
+  Future<CachedCatalogSnapshot> getCachedCatalog() async =>
+      const CachedCatalogSnapshot(etag: '', books: []);
+
+  @override
+  Future<void> saveCachedCatalog(String etag, List<ContentBook> books) async {}
 
   @override
   Future<void> setStorageLimitBytes(int bytes) async {}
