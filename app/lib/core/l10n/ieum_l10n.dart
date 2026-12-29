@@ -932,4 +932,20 @@ class IeumL10n {
         'Tap orb to retry or switch to Chat',
         '다시 시도하거나 채팅으로 전환하세요',
       );
+  String get continueWithGoogle => _pick(
+        'Lanjutkan dengan Google',
+        'Continue with Google',
+        'Google로 계속하기',
+      );
+  String get googleLinkTitle => _pick(
+        'Tautkan Akun Google',
+        'Link Google Account',
+        'Google 계정 연결',
+      );
+  String get googleLinkBody => _pick(
+        'Email ini sudah terdaftar dengan kata sandi. Masukkan kata sandi lama untuk menautkan.',
+        'This email already uses a password. Enter your password to link.',
+        '이미 비밀번호 계정이 있습니다. 기존 비밀번호를 입력해 연결하세요.',
+      );
+  String get googleLinkCta => _pick('Tautkan', 'Link Account', '연결하기');
 }

@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ieum_app/core/network/auth_refresh_interceptor.dart';
 import 'package:ieum_app/core/network/ieum_api_client.dart';
+import 'package:ieum_app/features/auth/google_auth_client.dart';
 import 'package:ieum_app/models/profile_models.dart';
 import 'package:ieum_app/state/session_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -18,6 +19,7 @@ class AuthSessionState {
     required this.isLoading,
     this.errorMessage,
     this.usedOfflineFallback = false,
+    this.pendingGoogleIdToken,
   });
 
   final bool isSignedIn;
@@ -28,6 +30,7 @@ class AuthSessionState {
   final bool isLoading;
   final String? errorMessage;
   final bool usedOfflineFallback;
+  final String? pendingGoogleIdToken;
 
   AuthSessionState copyWith({
     bool? isSignedIn,
@@ -38,7 +41,9 @@ class AuthSessionState {
     bool? isLoading,
     String? errorMessage,
     bool? usedOfflineFallback,
+    String? pendingGoogleIdToken,
     bool clearError = false,
+    bool clearPendingGoogleLink = false,
   }) {
     return AuthSessionState(
       isSignedIn: isSignedIn ?? this.isSignedIn,
@@ -49,6 +54,9 @@ class AuthSessionState {
       isLoading: isLoading ?? this.isLoading,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       usedOfflineFallback: usedOfflineFallback ?? this.usedOfflineFallback,
+      pendingGoogleIdToken: clearPendingGoogleLink
+          ? null
+          : (pendingGoogleIdToken ?? this.pendingGoogleIdToken),
     );
   }
 }
@@ -322,6 +330,108 @@ class AuthController extends Notifier<AuthSessionState> {
     }
   }
 
+  void clearPendingGoogleLink() {
+    state = state.copyWith(clearPendingGoogleLink: true, clearError: true);
+  }
+
+  Future<bool> loginWithGoogle() async {
+    state = state.copyWith(
+      isLoading: true,
+      clearError: true,
+      clearPendingGoogleLink: true,
+    );
+    try {
+      final identity =
+          await ref.read(googleIdentityAdapterProvider).authenticate();
+      if (identity.cancelled || identity.idToken.isEmpty) {
+        state = state.copyWith(isLoading: false);
+        return false;
+      }
+      final res = await ref
+          .read(googleAuthApiClientProvider)
+          .loginWithGoogle(identity.idToken);
+      return await _completeRemoteSignIn(res, fallbackEmail: identity.email);
+    } on GoogleLinkRequiredException {
+      state = state.copyWith(
+        isLoading: false,
+        pendingGoogleIdToken: 'pending-from-google',
+      );
+      return false;
+    } on ApiException catch (e) {
+      state = state.copyWith(isLoading: false, errorMessage: e.message);
+      return false;
+    } catch (_) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Tidak dapat terhubung untuk masuk dengan Google',
+      );
+      return false;
+    }
+  }
+
+  Future<bool> loginWithGoogleToken(String idToken, {String email = ''}) async {
+    state = state.copyWith(
+      isLoading: true,
+      clearError: true,
+      clearPendingGoogleLink: true,
+    );
+    try {
+      final res =
+          await ref.read(googleAuthApiClientProvider).loginWithGoogle(idToken);
+      return await _completeRemoteSignIn(res, fallbackEmail: email);
+    } on GoogleLinkRequiredException {
+      state = state.copyWith(
+        isLoading: false,
+        pendingGoogleIdToken: idToken,
+      );
+      return false;
+    } on ApiException catch (e) {
+      state = state.copyWith(isLoading: false, errorMessage: e.message);
+      return false;
+    }
+  }
+
+  Future<bool> linkGoogleWithPassword(String password) async {
+    final pendingToken = state.pendingGoogleIdToken;
+    if (pendingToken == null || pendingToken.isEmpty) {
+      return false;
+    }
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final res = await ref.read(googleAuthApiClientProvider).linkGoogleAccount(
+            idToken: pendingToken,
+            password: password,
+          );
+      return await _completeRemoteSignIn(res);
+    } on ApiException catch (e) {
+      state = state.copyWith(isLoading: false, errorMessage: e.message);
+      return false;
+    }
+  }
+
+  Future<bool> _completeRemoteSignIn(
+    AuthResultDto res, {
+    String fallbackEmail = '',
+  }) async {
+    ref.read(profileProvider.notifier).applyProfile(res.profile);
+    final email = fallbackEmail.trim().isNotEmpty
+        ? fallbackEmail.trim()
+        : res.profile.username;
+    state = state.copyWith(
+      isSignedIn: true,
+      isOfflineMode: false,
+      email: email,
+      accessToken: res.tokens.accessToken,
+      refreshToken: res.tokens.refreshToken,
+      isLoading: false,
+      usedOfflineFallback: false,
+      clearError: true,
+      clearPendingGoogleLink: true,
+    );
+    await _persistSession(state, res.profile);
+    return true;
+  }
+
   void enterOfflineDemo() {
     state = state.copyWith(
       isSignedIn: true,
@@ -335,6 +445,9 @@ class AuthController extends Notifier<AuthSessionState> {
     final refresh = state.refreshToken;
     state = _signedOutState;
     unawaited(_clearPersistedSession());
+    unawaited(
+      ref.read(googleIdentityAdapterProvider).signOut().catchError((_) {}),
+    );
     if (refresh.isNotEmpty) {
       unawaited(
         ref.read(ieumApiClientProvider).logout(refresh).catchError((_) {}),
