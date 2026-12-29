@@ -85,7 +85,7 @@ class _IeumAppState extends ConsumerState<IeumApp> with WidgetsBindingObserver {
     return MotionScope(
       reduceMotionOverride: widget.reduceMotion ?? reduceMotion,
       child: MaterialApp.router(
-        title: 'Ieum',
+        title: 'Ieum 이음',
         theme: lightTheme,
         darkTheme: IeumTheme.dark(),
         themeMode: themeMode,
