@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import 'package:ieum_app/core/network/ieum_api_client.dart';
 import 'package:ieum_app/models/profile_models.dart';
@@ -28,26 +29,61 @@ abstract interface class GoogleIdentityAdapter {
   Future<void> signOut();
 }
 
-class UnconfiguredGoogleIdentityAdapter implements GoogleIdentityAdapter {
-  const UnconfiguredGoogleIdentityAdapter({
+class NativeGoogleIdentityAdapter implements GoogleIdentityAdapter {
+  NativeGoogleIdentityAdapter({
     this.serverClientId = defaultGoogleServerClientId,
-  });
+    GoogleSignIn? googleSignIn,
+  }) : _googleSignIn = googleSignIn ?? GoogleSignIn.instance;
 
   final String serverClientId;
+  final GoogleSignIn _googleSignIn;
+  Future<void>? _initFuture;
+  bool _initialized = false;
 
   @override
   bool get isConfigured => serverClientId.trim().isNotEmpty;
+
+  Future<void> _ensureInitialized() async {
+    if (_initialized) {
+      return;
+    }
+    _initFuture ??= _googleSignIn
+        .initialize(serverClientId: serverClientId.trim())
+        .then((_) {
+      _initialized = true;
+    });
+    await _initFuture;
+  }
 
   @override
   Future<GoogleSignInResult> authenticate() async {
     if (!isConfigured) {
       throw const ApiException(503, 'google_sign_in_not_configured');
     }
-    return const GoogleSignInResult(cancelled: true);
+    try {
+      await _ensureInitialized();
+      final account = await _googleSignIn.authenticate();
+      final idToken = account.authentication.idToken ?? '';
+      return GoogleSignInResult(
+        idToken: idToken,
+        email: account.email,
+        cancelled: idToken.isEmpty,
+      );
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) {
+        return const GoogleSignInResult(cancelled: true);
+      }
+      throw ApiException(502, e.description ?? e.code.name);
+    }
   }
 
   @override
-  Future<void> signOut() async {}
+  Future<void> signOut() async {
+    if (!isConfigured || !_initialized) {
+      return;
+    }
+    await _googleSignIn.signOut();
+  }
 }
 
 class GoogleLinkRequiredException implements Exception {
@@ -129,7 +165,7 @@ class HttpGoogleAuthApiClient implements GoogleAuthApiClient {
 }
 
 final googleIdentityAdapterProvider = Provider<GoogleIdentityAdapter>(
-  (_) => const UnconfiguredGoogleIdentityAdapter(),
+  (_) => NativeGoogleIdentityAdapter(),
 );
 
 final googleAuthApiClientProvider = Provider<GoogleAuthApiClient>(

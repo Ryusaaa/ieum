@@ -340,6 +340,7 @@ class AuthController extends Notifier<AuthSessionState> {
       clearError: true,
       clearPendingGoogleLink: true,
     );
+    String? capturedIdToken;
     try {
       final identity =
           await ref.read(googleIdentityAdapterProvider).authenticate();
@@ -347,6 +348,7 @@ class AuthController extends Notifier<AuthSessionState> {
         state = state.copyWith(isLoading: false);
         return false;
       }
+      capturedIdToken = identity.idToken;
       final res = await ref
           .read(googleAuthApiClientProvider)
           .loginWithGoogle(identity.idToken);
@@ -354,7 +356,7 @@ class AuthController extends Notifier<AuthSessionState> {
     } on GoogleLinkRequiredException {
       state = state.copyWith(
         isLoading: false,
-        pendingGoogleIdToken: 'pending-from-google',
+        pendingGoogleIdToken: capturedIdToken,
       );
       return false;
     } on ApiException catch (e) {

@@ -227,6 +227,41 @@ void main() {
     expect(identity.signOutCalls, 1);
   });
 
+  test('loginWithGoogle captures real idToken on 409 link_required', () async {
+    final identity = _StubGoogleIdentity();
+    final container = ProviderContainer(
+      overrides: [
+        googleIdentityAdapterProvider.overrideWithValue(identity),
+        googleAuthApiClientProvider
+            .overrideWithValue(_StubGoogleApiClient(requireLink: true)),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final ok = await container.read(authProvider.notifier).loginWithGoogle();
+    expect(ok, isFalse);
+    expect(
+      container.read(authProvider).pendingGoogleIdToken,
+      'google-id-token',
+    );
+
+    final linked = await container
+        .read(authProvider.notifier)
+        .linkGoogleWithPassword('secret123');
+    expect(linked, isTrue);
+    expect(container.read(authProvider).isSignedIn, isTrue);
+  });
+
+  test('NativeGoogleIdentityAdapter guards unconfigured state', () async {
+    final adapter = NativeGoogleIdentityAdapter(serverClientId: '');
+    expect(adapter.isConfigured, isFalse);
+    expect(
+      () => adapter.authenticate(),
+      throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 503)),
+    );
+    await adapter.signOut();
+  });
+
   testWidgets('AuthScreen renders Continue with Google button', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
