@@ -497,6 +497,34 @@ class TutorController extends Notifier<TutorState> {
     );
   }
 
+  void appendExternalExchange({
+    required String userText,
+    required String assistantText,
+    String? feedbackNote,
+    bool isLive = false,
+  }) {
+    final trimmedUser = userText.trim();
+    final trimmedAssistant = assistantText.trim();
+    if (trimmedUser.isEmpty && trimmedAssistant.isEmpty) {
+      return;
+    }
+    final nextMessages = <TutorMessage>[
+      ...state.messages,
+      if (trimmedUser.isNotEmpty) TutorMessage(isUser: true, text: trimmedUser),
+      if (trimmedAssistant.isNotEmpty)
+        TutorMessage(
+          isUser: false,
+          text: trimmedAssistant,
+          feedbackNote: feedbackNote,
+          isLive: isLive,
+        ),
+    ];
+    state = state.copyWith(
+      messages: nextMessages,
+      isLiveMode: isLive,
+    );
+  }
+
   Future<void> saveSandbox(TutorSandboxSettings next) async {
     state = state.copyWith(sandbox: next, savingSandbox: true);
     final auth = ref.read(authProvider);

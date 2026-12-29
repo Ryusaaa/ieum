@@ -887,4 +887,49 @@ class IeumL10n {
         'cancelled' => _pick('Dibatalkan', 'Cancelled', '취소됨'),
         _ => status,
       };
+
+  String get tutorModeChatLabel => _pick('Chat', 'Chat', '채팅');
+  String get tutorModeVoiceLabel => _pick('Ngobrol', 'Talk', '대화');
+  String get tutorVoiceMicNotice => _pick(
+        'Suara diubah menjadi teks di perangkat lalu dikirim ke Tutor Ieum. Audio mentah tidak disimpan.',
+        'Speech is transcribed on-device and sent to Tutor Ieum. Raw audio is not stored.',
+        '음성은 기기에서 텍스트로 변환되어 튜터 이음에 전송되며 원본 오디오는 저장되지 않습니다.',
+      );
+  String get tutorVoicePauseCta => _pick('Jeda', 'Pause', '일시정지');
+  String get tutorVoiceResumeCta => _pick('Lanjutkan', 'Resume', '계속하기');
+  String get tutorVoiceTranscriptCta =>
+      _pick('Transkrip', 'Transcript', '대화 기록');
+  String get tutorVoiceOfflineFallback => _pick(
+        'Mode offline aktif — memakai latihan frasa lokal.',
+        'Offline mode active — using local phrase practice.',
+        '오프라인 모드 — 로컬 회화 연습으로 진행합니다.',
+      );
+  String get tutorOrbIdleLabel => _pick('Siap', 'Ready', '대기 중');
+  String get tutorOrbIdleHint =>
+      _pick('Ketuk orb untuk mulai bicara', 'Tap orb to speak', '오브를 눌러 말하세요');
+  String get tutorOrbListeningLabel =>
+      _pick('Mendengarkan', 'Listening', '듣는 중');
+  String get tutorOrbListeningHint => _pick(
+        'Ketuk orb saat selesai bicara',
+        'Tap orb when done speaking',
+        '말을 마치면 오브를 누르세요',
+      );
+  String get tutorOrbThinkingLabel => _pick('Berpikir', 'Thinking', '생각 중');
+  String get tutorOrbThinkingHint =>
+      _pick('Ketuk orb untuk membatalkan', 'Tap orb to cancel', '오브를 눌러 취소하세요');
+  String get tutorOrbSpeakingLabel => _pick('Berbicara', 'Speaking', '말하는 중');
+  String get tutorOrbSpeakingHint => _pick(
+        'Ketuk orb untuk memotong jawaban',
+        'Tap orb to interrupt',
+        '오브를 눌러 말을 멈추세요',
+      );
+  String get tutorOrbPausedLabel => _pick('Jeda', 'Paused', '일시정지');
+  String get tutorOrbPausedHint =>
+      _pick('Ketuk orb untuk lanjut', 'Tap orb to resume', '오브를 눌러 재개하세요');
+  String get tutorOrbOfflineLabel => _pick('Offline', 'Offline', '오프라인');
+  String get tutorOrbOfflineHint => _pick(
+        'Ketuk orb untuk coba lagi atau pindah ke Chat',
+        'Tap orb to retry or switch to Chat',
+        '다시 시도하거나 채팅으로 전환하세요',
+      );
 }

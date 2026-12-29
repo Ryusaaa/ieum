@@ -21,6 +21,10 @@ import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_tutor.dart';
 import 'package:ieum_app/features/quests/daily_quest_controller.dart';
 import 'package:ieum_app/features/settings/settings_controller.dart';
+import 'package:ieum_app/features/tutor/voice/signal_orb.dart';
+import 'package:ieum_app/features/tutor/voice/signal_orb_painter.dart';
+import 'package:ieum_app/features/tutor/voice/transcript_panel.dart';
+import 'package:ieum_app/features/tutor/voice/voice_session_controller.dart';
 import 'package:ieum_app/routing/app_router.dart';
 import 'package:ieum_app/state/session_controller.dart';
 import 'package:ieum_app/state/tutor_controller.dart';
@@ -37,10 +41,12 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
   final ScrollController _scrollController = ScrollController();
   late final VoiceOverService _voiceOver;
   late final SpeechCaptureService _speechCapture;
+  late final VoiceSessionController _voiceSession;
   Timer? _sleepTimer;
   String? _checkingTarget;
   bool _isSubmitting = false;
   bool _isVoiceActive = false;
+  bool _isVoiceConversationMode = false;
   int _lastAutoSpokenIndex = -1;
 
   @override
@@ -48,6 +54,7 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
     super.initState();
     _voiceOver = ref.read(voiceOverProvider);
     _speechCapture = ref.read(speechCaptureProvider);
+    _voiceSession = ref.read(voiceSessionControllerProvider.notifier);
     if (_voiceOver is TtsVoiceOverService) {
       _voiceOver.isSpeaking.addListener(_onTtsSpeakingChanged);
     }
@@ -74,6 +81,15 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
   void _silenceAudio() {
     unawaited(_voiceOver.stop());
     unawaited(_speechCapture.stopListening());
+    unawaited(_voiceSession.stopAll());
+  }
+
+  void _switchMode(bool voiceMode) {
+    if (_isVoiceConversationMode == voiceMode) {
+      return;
+    }
+    _silenceAudio();
+    setState(() => _isVoiceConversationMode = voiceMode);
   }
 
   Future<void> _stopVoiceOver() async {
@@ -442,63 +458,76 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                     textTheme,
                   ),
                 ),
-              if (!tutorState.isLiveMode || tutorState.statusNotice != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    IeumSpace.m,
-                    IeumSpace.s,
-                    IeumSpace.m,
-                    0,
+              if (_isVoiceConversationMode)
+                Expanded(
+                  child: _buildVoiceConversationBody(
+                    tokens,
+                    tutorState,
+                    l10n,
+                    textTheme,
                   ),
-                  child: _buildModeBanner(tokens, tutorState, l10n, textTheme),
-                ),
-              Expanded(
-                child: tutorState.messages.isEmpty
-                    ? _buildEmptyHero(tokens, tutorState, l10n, textTheme)
-                    : ListView.builder(
-                        controller: _scrollController,
-                        padding: const EdgeInsets.fromLTRB(
-                          IeumSpace.m,
-                          IeumSpace.s,
-                          IeumSpace.m,
-                          IeumSpace.xs,
+                )
+              else ...[
+                if (!tutorState.isLiveMode || tutorState.statusNotice != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      IeumSpace.m,
+                      IeumSpace.s,
+                      IeumSpace.m,
+                      0,
+                    ),
+                    child:
+                        _buildModeBanner(tokens, tutorState, l10n, textTheme),
+                  ),
+                Expanded(
+                  child: tutorState.messages.isEmpty
+                      ? _buildEmptyHero(tokens, tutorState, l10n, textTheme)
+                      : ListView.builder(
+                          controller: _scrollController,
+                          padding: const EdgeInsets.fromLTRB(
+                            IeumSpace.m,
+                            IeumSpace.s,
+                            IeumSpace.m,
+                            IeumSpace.xs,
+                          ),
+                          itemCount: tutorState.messages.length,
+                          itemBuilder: (_, idx) {
+                            final isLast =
+                                idx == tutorState.messages.length - 1;
+                            return _buildBubble(
+                              tokens,
+                              tutorState.messages[idx],
+                              isStreamingTail: isLast && tutorState.isStreaming,
+                              l10n: l10n,
+                              textTheme: textTheme,
+                            );
+                          },
                         ),
-                        itemCount: tutorState.messages.length,
-                        itemBuilder: (_, idx) {
-                          final isLast = idx == tutorState.messages.length - 1;
-                          return _buildBubble(
-                            tokens,
-                            tutorState.messages[idx],
-                            isStreamingTail: isLast && tutorState.isStreaming,
-                            l10n: l10n,
-                            textTheme: textTheme,
-                          );
-                        },
+                ),
+                if (!tutorState.isStreaming)
+                  _buildQuickReplies(tokens, l10n, textTheme),
+                if (tutorState.canRetry)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: IeumSpace.s),
+                    child: PressableBlock(
+                      onTap: () => ref.read(tutorProvider.notifier).retryLast(),
+                      backgroundColor: tokens.primaryAction,
+                      borderColor: tokens.primaryActionBorder,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: IeumSpace.m,
+                        vertical: IeumSpace.s,
                       ),
-              ),
-              if (!tutorState.isStreaming)
-                _buildQuickReplies(tokens, l10n, textTheme),
-              if (tutorState.canRetry)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: IeumSpace.s),
-                  child: PressableBlock(
-                    onTap: () => ref.read(tutorProvider.notifier).retryLast(),
-                    backgroundColor: tokens.primaryAction,
-                    borderColor: tokens.primaryActionBorder,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: IeumSpace.m,
-                      vertical: IeumSpace.s,
-                    ),
-                    child: Text(
-                      l10n.nextButton,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: tokens.onPrimaryAction,
+                      child: Text(
+                        l10n.nextButton,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: tokens.onPrimaryAction,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              _buildComposer(tokens, tutorState, l10n),
+                _buildComposer(tokens, tutorState, l10n),
+              ],
             ],
           ),
         ),
@@ -615,6 +644,32 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
             ),
           ),
           const SizedBox(width: IeumSpace.s),
+          PressableBlock(
+            onTap: () => _switchMode(!_isVoiceConversationMode),
+            backgroundColor: _isVoiceConversationMode
+                ? tokens.secondaryAction
+                : tokens.surfaceMuted,
+            borderColor: _isVoiceConversationMode
+                ? tokens.secondaryActionBorder
+                : tokens.border,
+            borderRadius: IeumRadius.s,
+            padding: const EdgeInsets.symmetric(
+              horizontal: IeumSpace.s,
+              vertical: IeumSpace.xsPlus,
+            ),
+            child: Text(
+              _isVoiceConversationMode
+                  ? l10n.tutorModeChatLabel
+                  : l10n.tutorModeVoiceLabel,
+              style: textTheme.labelSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: _isVoiceConversationMode
+                    ? tokens.onSecondaryAction
+                    : tokens.textPrimary,
+              ),
+            ),
+          ),
+          const SizedBox(width: IeumSpace.xs),
           PressableBlock(
             onTap: () => _openSandboxSheet(l10n, textTheme),
             backgroundColor: tokens.surfaceMuted,
@@ -1143,6 +1198,20 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           PressableBlock(
+            onTap: () => _switchMode(true),
+            backgroundColor: tokens.surfaceMuted,
+            borderColor: tokens.border,
+            borderRadius: IeumRadius.pill,
+            padding: const EdgeInsets.all(IeumSpace.s),
+            semanticLabel: l10n.tutorModeVoiceLabel,
+            child: Icon(
+              Icons.graphic_eq_rounded,
+              color: tokens.textPrimary,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: IeumSpace.xs),
+          PressableBlock(
             onTap: _toggleMic,
             backgroundColor: tutorState.isListening
                 ? tokens.primaryAction
@@ -1200,6 +1269,153 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildVoiceConversationBody(
+    IeumThemeTokens tokens,
+    TutorState tutorState,
+    IeumL10n l10n,
+    TextTheme textTheme,
+  ) {
+    final voiceState = ref.watch(voiceSessionControllerProvider);
+    final (orbLabel, orbHint) = switch (voiceState.orbState) {
+      OrbState.idle => (l10n.tutorOrbIdleLabel, l10n.tutorOrbIdleHint),
+      OrbState.listening => (
+          l10n.tutorOrbListeningLabel,
+          l10n.tutorOrbListeningHint
+        ),
+      OrbState.thinking => (
+          l10n.tutorOrbThinkingLabel,
+          l10n.tutorOrbThinkingHint
+        ),
+      OrbState.speaking => (
+          l10n.tutorOrbSpeakingLabel,
+          l10n.tutorOrbSpeakingHint
+        ),
+      OrbState.paused => (l10n.tutorOrbPausedLabel, l10n.tutorOrbPausedHint),
+      OrbState.offline => (l10n.tutorOrbOfflineLabel, l10n.tutorOrbOfflineHint),
+    };
+
+    return ListView(
+      padding: const EdgeInsets.all(IeumSpace.m),
+      children: [
+        if (!voiceState.micNoticeAccepted) ...[
+          Container(
+            padding: const EdgeInsets.all(IeumSpace.sPlus),
+            decoration: BoxDecoration(
+              color: tokens.surfaceMuted,
+              borderRadius: BorderRadius.circular(IeumRadius.m),
+              border: Border.all(color: tokens.border),
+            ),
+            child: Text(
+              l10n.tutorVoiceMicNotice,
+              style: textTheme.bodySmall?.copyWith(color: tokens.textSecondary),
+            ),
+          ),
+          const SizedBox(height: IeumSpace.m),
+        ],
+        if (voiceState.statusBanner.isNotEmpty) ...[
+          _buildWarningBanner(
+            tokens,
+            voiceState.statusBanner == 'offline'
+                ? l10n.tutorVoiceOfflineFallback
+                : voiceState.statusBanner,
+            textTheme,
+          ),
+          const SizedBox(height: IeumSpace.s),
+        ],
+        Center(
+          child: SignalOrb(
+            orbState: voiceState.orbState,
+            level: _voiceSession.levelSource.level,
+            stateLabel: orbLabel,
+            hintLabel: orbHint,
+            onTap: () => _voiceSession.handleOrbTap(),
+          ),
+        ),
+        const SizedBox(height: IeumSpace.m),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: IeumSpace.s,
+          runSpacing: IeumSpace.xs,
+          children: [
+            PressableBlock(
+              onTap: () => voiceState.orbState == OrbState.paused
+                  ? _voiceSession.handleOrbTap()
+                  : _voiceSession.pause(),
+              backgroundColor: tokens.surfaceMuted,
+              borderColor: tokens.border,
+              borderRadius: IeumRadius.s,
+              padding: const EdgeInsets.symmetric(
+                horizontal: IeumSpace.m,
+                vertical: IeumSpace.xsPlus,
+              ),
+              child: Text(
+                voiceState.orbState == OrbState.paused
+                    ? l10n.tutorVoiceResumeCta
+                    : l10n.tutorVoicePauseCta,
+                style: textTheme.labelSmall?.copyWith(
+                  color: tokens.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            PressableBlock(
+              onTap: () => _voiceSession.toggleTranscript(),
+              backgroundColor: voiceState.showTranscript
+                  ? tokens.secondaryAction
+                  : tokens.surfaceMuted,
+              borderColor: voiceState.showTranscript
+                  ? tokens.secondaryActionBorder
+                  : tokens.border,
+              borderRadius: IeumRadius.s,
+              padding: const EdgeInsets.symmetric(
+                horizontal: IeumSpace.m,
+                vertical: IeumSpace.xsPlus,
+              ),
+              child: Text(
+                l10n.tutorVoiceTranscriptCta,
+                style: textTheme.labelSmall?.copyWith(
+                  color: voiceState.showTranscript
+                      ? tokens.onSecondaryAction
+                      : tokens.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            PressableBlock(
+              onTap: () => _switchMode(false),
+              backgroundColor: tokens.surfaceMuted,
+              borderColor: tokens.border,
+              borderRadius: IeumRadius.s,
+              padding: const EdgeInsets.symmetric(
+                horizontal: IeumSpace.m,
+                vertical: IeumSpace.xsPlus,
+              ),
+              child: Text(
+                l10n.tutorModeChatLabel,
+                style: textTheme.labelSmall?.copyWith(
+                  color: tokens.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (voiceState.showTranscript) ...[
+          const SizedBox(height: IeumSpace.m),
+          TranscriptPanel(
+            messages: tutorState.messages,
+            liveTranscript: voiceState.liveTranscript,
+            lastCorrection: voiceState.lastCorrection,
+            l10n: l10n,
+            onReplayKorean: (text) => _speakMessage(
+              KoreanSpeechNormalizer.extractKoreanPreview(text),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
