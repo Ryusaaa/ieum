@@ -948,4 +948,10 @@ class IeumL10n {
         '이미 비밀번호 계정이 있습니다. 기존 비밀번호를 입력해 연결하세요.',
       );
   String get googleLinkCta => _pick('Tautkan', 'Link Account', '연결하기');
+  String get themeSectionTitle =>
+      _pick('Tema Tampilan', 'Display Theme', '화면 테마');
+  String get themeSystem => _pick('Sistem', 'System', '시스템');
+  String get themeLight => _pick('Terang', 'Light', '라이트');
+  String get themeDark => _pick('Gelap', 'Dark', '다크');
+  String get themeSky => _pick('Biru Langit', 'Sky Blue', '하늘색');
 }

@@ -110,46 +110,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
               const SizedBox(height: IeumSpace.m),
-              Text('Tema Tampilan', style: textTheme.titleMedium),
+              Text(l10n.themeSectionTitle, style: textTheme.titleMedium),
               const SizedBox(height: IeumSpace.s),
-              Row(
-                children: [
-                  for (final entry in [
-                    (ThemeMode.system, 'Sistem'),
-                    (ThemeMode.light, 'Terang'),
-                    (ThemeMode.dark, 'Gelap'),
-                  ]) ...[
-                    if (entry.$1 != ThemeMode.system)
-                      const SizedBox(width: IeumSpace.s),
-                    Expanded(
-                      child: PressableBlock(
-                        onTap: () => settingsCtrl.setThemeMode(entry.$1),
-                        feedbackType: FeedbackType.tab,
-                        backgroundColor: settings.themeMode == entry.$1
-                            ? tokens.secondaryAction
-                            : tokens.surface,
-                        borderColor: settings.themeMode == entry.$1
-                            ? tokens.secondaryActionBorder
-                            : tokens.border,
-                        padding: const EdgeInsets.symmetric(
-                          vertical: IeumSpace.sPlus,
-                          horizontal: IeumSpace.s,
-                        ),
-                        child: Text(
-                          entry.$2,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: IeumTypography.captionSize,
-                            fontWeight: FontWeight.w700,
-                            color: settings.themeMode == entry.$1
-                                ? tokens.onSecondaryAction
-                                : tokens.textPrimary,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
+              _buildThemeSelector(
+                tokens,
+                settings.themePreference,
+                settingsCtrl,
+                l10n,
               ),
               const SizedBox(height: IeumSpace.m),
               Text(l10n.interfaceLangTitle, style: textTheme.titleMedium),
@@ -441,6 +408,95 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           onChanged: onChanged,
         ),
       ],
+    );
+  }
+
+  Widget _buildThemeSelector(
+    IeumThemeTokens tokens,
+    IeumThemePreference current,
+    SettingsController settingsCtrl,
+    IeumL10n l10n,
+  ) {
+    final rows = [
+      [
+        (IeumThemePreference.system, l10n.themeSystem, tokens.textSecondary),
+        (IeumThemePreference.light, l10n.themeLight, IeumColors.paper),
+      ],
+      [
+        (IeumThemePreference.dark, l10n.themeDark, IeumColors.night),
+        (IeumThemePreference.sky, l10n.themeSky, IeumColors.skyPrimary),
+      ],
+    ];
+    return Column(
+      children: [
+        for (var r = 0; r < rows.length; r++) ...[
+          if (r > 0) const SizedBox(height: IeumSpace.s),
+          Row(
+            children: [
+              for (var c = 0; c < rows[r].length; c++) ...[
+                if (c > 0) const SizedBox(width: IeumSpace.s),
+                Expanded(
+                  child: _buildThemeOption(
+                    tokens: tokens,
+                    label: rows[r][c].$2,
+                    swatch: rows[r][c].$3,
+                    active: current == rows[r][c].$1,
+                    onTap: () => settingsCtrl.setThemePreference(rows[r][c].$1),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildThemeOption({
+    required IeumThemeTokens tokens,
+    required String label,
+    required Color swatch,
+    required bool active,
+    required VoidCallback onTap,
+  }) {
+    return PressableBlock(
+      onTap: onTap,
+      feedbackType: FeedbackType.tab,
+      backgroundColor: active ? tokens.primaryAction : tokens.surface,
+      borderColor: active ? tokens.primaryActionBorder : tokens.border,
+      padding: const EdgeInsets.symmetric(
+        vertical: IeumSpace.sPlus,
+        horizontal: IeumSpace.s,
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: IeumSpace.mMinus,
+            height: IeumSpace.mMinus,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: swatch,
+              border: Border.all(
+                color: active ? tokens.onPrimaryAction : tokens.border,
+              ),
+            ),
+          ),
+          const SizedBox(width: IeumSpace.xs),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: IeumTypography.captionSize,
+                fontWeight: FontWeight.w700,
+                color: active ? tokens.onPrimaryAction : tokens.textPrimary,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

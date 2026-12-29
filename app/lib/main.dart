@@ -70,14 +70,23 @@ class _IeumAppState extends ConsumerState<IeumApp> with WidgetsBindingObserver {
         }
       },
     );
-    final (themeMode, reduceMotion) = ref.watch(
-      settingsProvider.select((s) => (s.themeMode, s.reduceMotion)),
+    final (themePreference, reduceMotion) = ref.watch(
+      settingsProvider.select((s) => (s.themePreference, s.reduceMotion)),
     );
+    final lightTheme = themePreference == IeumThemePreference.sky
+        ? IeumTheme.sky()
+        : IeumTheme.light();
+    final themeMode = switch (themePreference) {
+      IeumThemePreference.system => ThemeMode.system,
+      IeumThemePreference.light => ThemeMode.light,
+      IeumThemePreference.dark => ThemeMode.dark,
+      IeumThemePreference.sky => ThemeMode.light,
+    };
     return MotionScope(
       reduceMotionOverride: widget.reduceMotion ?? reduceMotion,
       child: MaterialApp.router(
         title: 'Ieum',
-        theme: IeumTheme.light(),
+        theme: lightTheme,
         darkTheme: IeumTheme.dark(),
         themeMode: themeMode,
         themeAnimationDuration: Duration.zero,

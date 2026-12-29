@@ -22,6 +22,17 @@ class IeumColors {
   static const Color inkDeep = GeneratedDesignTokens.inkDeep;
   static const Color inkMuted = GeneratedDesignTokens.inkMuted;
   static const Color ochreDark = GeneratedDesignTokens.ochreDark;
+  static const Color skyPaper = GeneratedDesignTokens.skyPaper;
+  static const Color skySurface = GeneratedDesignTokens.skySurface;
+  static const Color skyMuted = GeneratedDesignTokens.skyMuted;
+  static const Color skyBorder = GeneratedDesignTokens.skyBorder;
+  static const Color skyInk = GeneratedDesignTokens.skyInk;
+  static const Color skyInkDeep = GeneratedDesignTokens.skyInkDeep;
+  static const Color skyInkSoft = GeneratedDesignTokens.skyInkSoft;
+  static const Color skyPrimary = GeneratedDesignTokens.skyPrimary;
+  static const Color skyPrimaryDark = GeneratedDesignTokens.skyPrimaryDark;
+  static const Color skyBanner = GeneratedDesignTokens.skyBanner;
+  static const Color skyBannerDark = GeneratedDesignTokens.skyBannerDark;
   static const Color transparent = Color(0x00000000);
 
   static const Color blockShadow = Color(0x528A7858);

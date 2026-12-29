@@ -17,7 +17,18 @@
     "ochre_dark": "#9A793B",
     "clay_dark": "#6E3725",
     "moss_dark": "#3D523B",
-    "night_border": "#3B4561"
+    "night_border": "#3B4561",
+    "sky_paper": "#DCEAF4",
+    "sky_surface": "#EEF5FB",
+    "sky_muted": "#D2E4F1",
+    "sky_border": "#A7C3D9",
+    "sky_ink": "#1B2D45",
+    "sky_ink_deep": "#122033",
+    "sky_ink_soft": "#3D5673",
+    "sky_primary": "#255F8F",
+    "sky_primary_dark": "#19456B",
+    "sky_banner": "#1E3A5C",
+    "sky_banner_dark": "#142942"
   },
   "voxel_materials": {
     "cream": "#E6DCC6",

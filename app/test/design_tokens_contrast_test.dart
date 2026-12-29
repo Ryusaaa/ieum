@@ -98,6 +98,35 @@ void main() {
           GeneratedDesignTokens.nightBorder,
           IeumColors.nightBorder,
         ),
+        'sky_paper': (GeneratedDesignTokens.skyPaper, IeumColors.skyPaper),
+        'sky_surface': (
+          GeneratedDesignTokens.skySurface,
+          IeumColors.skySurface,
+        ),
+        'sky_muted': (GeneratedDesignTokens.skyMuted, IeumColors.skyMuted),
+        'sky_border': (GeneratedDesignTokens.skyBorder, IeumColors.skyBorder),
+        'sky_ink': (GeneratedDesignTokens.skyInk, IeumColors.skyInk),
+        'sky_ink_deep': (
+          GeneratedDesignTokens.skyInkDeep,
+          IeumColors.skyInkDeep,
+        ),
+        'sky_ink_soft': (
+          GeneratedDesignTokens.skyInkSoft,
+          IeumColors.skyInkSoft,
+        ),
+        'sky_primary': (
+          GeneratedDesignTokens.skyPrimary,
+          IeumColors.skyPrimary,
+        ),
+        'sky_primary_dark': (
+          GeneratedDesignTokens.skyPrimaryDark,
+          IeumColors.skyPrimaryDark,
+        ),
+        'sky_banner': (GeneratedDesignTokens.skyBanner, IeumColors.skyBanner),
+        'sky_banner_dark': (
+          GeneratedDesignTokens.skyBannerDark,
+          IeumColors.skyBannerDark,
+        ),
       };
 
       expect(colors.keys.toSet(), expectedColors.keys.toSet());
@@ -212,15 +241,20 @@ void main() {
     test('IeumTheme registers IeumThemeTokens extension and supports lerp', () {
       final lightTheme = IeumTheme.light();
       final darkTheme = IeumTheme.dark();
+      final skyTheme = IeumTheme.sky();
       final lightExt = lightTheme.extension<IeumThemeTokens>();
       final darkExt = darkTheme.extension<IeumThemeTokens>();
+      final skyExt = skyTheme.extension<IeumThemeTokens>();
 
       expect(lightExt, isNotNull);
       expect(darkExt, isNotNull);
+      expect(skyExt, isNotNull);
       expect(lightExt!.isDark, isFalse);
       expect(darkExt!.isDark, isTrue);
+      expect(skyExt!.isDark, isFalse);
       expect(lightTheme.scaffoldBackgroundColor, IeumColors.paper);
       expect(darkTheme.scaffoldBackgroundColor, IeumColors.night);
+      expect(skyTheme.scaffoldBackgroundColor, IeumColors.skyPaper);
 
       final copied = lightExt.copyWith(cardRadius: IeumRadius.l);
       expect(copied.cardRadius, IeumRadius.l);
@@ -229,6 +263,10 @@ void main() {
       final mid = lightExt.lerp(darkExt, 0.5);
       expect(
           mid.background, Color.lerp(IeumColors.paper, IeumColors.night, 0.5));
+
+      final midSky = lightExt.lerp(skyExt, 0.5);
+      expect(midSky.background,
+          Color.lerp(IeumColors.paper, IeumColors.skyPaper, 0.5));
     });
   });
 
@@ -267,8 +305,11 @@ void main() {
         );
       }
 
-      for (final tokens in [IeumThemeTokens.light(), IeumThemeTokens.dark()]) {
-        final modeLabel = tokens.isDark ? 'dark' : 'light';
+      for (final (modeLabel, tokens) in [
+        ('light', IeumThemeTokens.light()),
+        ('dark', IeumThemeTokens.dark()),
+        ('sky', IeumThemeTokens.sky()),
+      ]) {
         final semanticPairs = <(String, Color, Color)>[
           (
             '$modeLabel textPrimary/background',

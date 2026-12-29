@@ -19,6 +19,17 @@ class GeneratedDesignTokens {
   static const Color clayDark = Color(0xFF6E3725);
   static const Color mossDark = Color(0xFF3D523B);
   static const Color nightBorder = Color(0xFF3B4561);
+  static const Color skyPaper = Color(0xFFDCEAF4);
+  static const Color skySurface = Color(0xFFEEF5FB);
+  static const Color skyMuted = Color(0xFFD2E4F1);
+  static const Color skyBorder = Color(0xFFA7C3D9);
+  static const Color skyInk = Color(0xFF1B2D45);
+  static const Color skyInkDeep = Color(0xFF122033);
+  static const Color skyInkSoft = Color(0xFF3D5673);
+  static const Color skyPrimary = Color(0xFF255F8F);
+  static const Color skyPrimaryDark = Color(0xFF19456B);
+  static const Color skyBanner = Color(0xFF1E3A5C);
+  static const Color skyBannerDark = Color(0xFF142942);
 
   static const double radiusXs = 4.0;
   static const double radiusS = 10.0;

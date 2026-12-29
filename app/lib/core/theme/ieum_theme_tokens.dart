@@ -114,6 +114,43 @@ class IeumThemeTokens extends ThemeExtension<IeumThemeTokens> {
     );
   }
 
+  factory IeumThemeTokens.sky() {
+    return const IeumThemeTokens(
+      isDark: false,
+      background: IeumColors.skyPaper,
+      surface: IeumColors.skySurface,
+      surfaceMuted: IeumColors.skyMuted,
+      border: IeumColors.skyBorder,
+      textPrimary: IeumColors.skyInk,
+      textSecondary: IeumColors.skyInkSoft,
+      primaryAction: IeumColors.skyPrimary,
+      primaryActionBorder: IeumColors.skyPrimaryDark,
+      onPrimaryAction: IeumColors.skySurface,
+      secondaryAction: IeumColors.skyInk,
+      secondaryActionBorder: IeumColors.skyInkDeep,
+      onSecondaryAction: IeumColors.skySurface,
+      bannerBackground: IeumColors.skyBanner,
+      bannerBorder: IeumColors.skyBannerDark,
+      onBannerPrimary: IeumColors.skySurface,
+      onBannerAccent: IeumColors.ochre,
+      badgeAccent: IeumColors.ochre,
+      badgeAccentBorder: IeumColors.ochreDark,
+      onBadgeAccent: IeumColors.skyInk,
+      successFill: IeumColors.moss,
+      successBorder: IeumColors.mossDark,
+      onSuccessFill: IeumColors.skyInk,
+      successText: IeumColors.mossDark,
+      dangerFill: IeumColors.clay,
+      dangerBorder: IeumColors.clayDark,
+      onDangerFill: IeumColors.skySurface,
+      dangerText: IeumColors.clay,
+      cardRadius: IeumRadius.m,
+      controlRadius: IeumRadius.s,
+      cardBorderWidth: IeumElevation.subtle,
+      raisedDepth: IeumElevation.raised,
+    );
+  }
+
   final bool isDark;
   final Color background;
   final Color surface;

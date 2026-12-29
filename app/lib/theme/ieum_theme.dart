@@ -6,10 +6,13 @@ class IeumTheme {
 
   static final ThemeData _light = _createLight();
   static final ThemeData _dark = _createDark();
+  static final ThemeData _sky = _createSky();
 
   static ThemeData light() => _light;
 
   static ThemeData dark() => _dark;
+
+  static ThemeData sky() => _sky;
 
   static ThemeData _createLight() {
     final tokens = IeumThemeTokens.light();
@@ -58,6 +61,31 @@ class IeumTheme {
       tokens: tokens,
       appBarBackground: IeumColors.nightSurface,
       appBarForeground: IeumColors.paper,
+    );
+  }
+
+  static ThemeData _createSky() {
+    final tokens = IeumThemeTokens.sky();
+    const scheme = ColorScheme.light(
+      surface: IeumColors.skySurface,
+      onSurface: IeumColors.skyInk,
+      onSurfaceVariant: IeumColors.skyInkSoft,
+      primary: IeumColors.skyPrimary,
+      onPrimary: IeumColors.skySurface,
+      secondary: IeumColors.skyInk,
+      onSecondary: IeumColors.skySurface,
+      tertiary: IeumColors.ochre,
+      onTertiary: IeumColors.skyInk,
+      error: IeumColors.clay,
+      onError: IeumColors.skySurface,
+      outline: IeumColors.skyBorder,
+    );
+    return _buildTheme(
+      brightness: Brightness.light,
+      scheme: scheme,
+      tokens: tokens,
+      appBarBackground: IeumColors.skyBanner,
+      appBarForeground: IeumColors.skySurface,
     );
   }
 

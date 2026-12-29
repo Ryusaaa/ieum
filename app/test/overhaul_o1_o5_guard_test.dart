@@ -86,8 +86,12 @@ void main() {
       }
     });
 
-    test('both Light and Dark IeumThemeTokens pass WCAG 4.5:1 contrast', () {
-      for (final tokens in [IeumThemeTokens.light(), IeumThemeTokens.dark()]) {
+    test('Light, Dark, and Sky IeumThemeTokens pass WCAG 4.5:1 contrast', () {
+      for (final tokens in [
+        IeumThemeTokens.light(),
+        IeumThemeTokens.dark(),
+        IeumThemeTokens.sky(),
+      ]) {
         expect(
           _contrastRatio(tokens.textPrimary, tokens.background),
           greaterThanOrEqualTo(4.5),
@@ -160,6 +164,23 @@ void main() {
           ProviderScope(
             child: MaterialApp(
               theme: IeumTheme.dark(),
+              home: MediaQuery(
+                data: const MediaQueryData(
+                  size: Size(360, 640),
+                  textScaler: TextScaler.linear(1.5),
+                ),
+                child: const SettingsScreen(),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              theme: IeumTheme.sky(),
               home: MediaQuery(
                 data: const MediaQueryData(
                   size: Size(360, 640),
