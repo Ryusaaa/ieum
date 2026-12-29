@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ieum_app/core/network/auth_refresh_interceptor.dart';
 import 'package:ieum_app/core/network/ieum_api_client.dart';
 import 'package:ieum_app/features/auth/auth_controller.dart';
 import 'package:ieum_app/features/social/social_socket_client.dart';
@@ -212,7 +213,7 @@ class SocialController extends Notifier<SocialState> {
     );
   }
 
-  Future<void> connectRealtime() async {
+  Future<void> connectRealtime({bool allowAuthRetry = true}) async {
     final auth = ref.read(authProvider);
     if (_disposed || auth.isOfflineMode || auth.accessToken.isEmpty) {
       return;
@@ -220,14 +221,46 @@ class SocialController extends Notifier<SocialState> {
     _realtimeActive = true;
     _reconnectTimer?.cancel();
     await _wsSub?.cancel();
+    final tokenUsed = auth.accessToken;
     final baseUrl = ref.read(ieumApiClientProvider).apiBaseUrl;
-    _wsSub = _socketClient
-        .connect(baseUrl: baseUrl, accessToken: auth.accessToken)
-        .listen(
-          _handleRealtimeEvent,
-          onError: (_) => _scheduleReconnect(),
-          onDone: _scheduleReconnect,
-        );
+    _wsSub =
+        _socketClient.connect(baseUrl: baseUrl, accessToken: tokenUsed).listen(
+              _handleRealtimeEvent,
+              onError: (Object error) =>
+                  _handleRealtimeError(error, tokenUsed, allowAuthRetry),
+              onDone: _scheduleReconnect,
+            );
+  }
+
+  Future<void> _handleRealtimeError(
+    Object error,
+    String tokenUsed,
+    bool allowAuthRetry,
+  ) async {
+    if (_disposed) {
+      return;
+    }
+    if (allowAuthRetry && _isUnauthorizedSocketError(error)) {
+      final outcome =
+          await ref.read(authTokenRefresherProvider).refreshFor(tokenUsed);
+      if (_disposed) {
+        return;
+      }
+      if (outcome.succeeded && _realtimeActive) {
+        unawaited(connectRealtime(allowAuthRetry: false));
+        return;
+      }
+      if (outcome.status == TokenRefreshStatus.unauthorized) {
+        unawaited(disconnectRealtime());
+        return;
+      }
+    }
+    _scheduleReconnect();
+  }
+
+  bool _isUnauthorizedSocketError(Object error) {
+    final text = error.toString().toLowerCase();
+    return text.contains('401') || text.contains('unauthorized');
   }
 
   Future<void> disconnectRealtime() async {

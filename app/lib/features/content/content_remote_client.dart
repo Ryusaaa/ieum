@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
+import 'package:ieum_app/core/network/auth_refresh_interceptor.dart';
 import 'package:ieum_app/features/content/content_models.dart';
 
 const String defaultContentApiBaseUrl = String.fromEnvironment(
@@ -44,11 +45,14 @@ class HttpContentRemoteClient implements ContentRemoteClient {
   HttpContentRemoteClient({
     String? baseUrl,
     http.Client? httpClient,
+    SingleFlightTokenRefresher? tokenRefresher,
   })  : baseUrl = baseUrl ?? defaultContentApiBaseUrl,
-        _client = httpClient ?? http.Client();
+        _client = httpClient ?? http.Client(),
+        _authRetry = AuthRetryInterceptor(tokenRefresher);
 
   final String baseUrl;
   final http.Client _client;
+  final AuthRetryInterceptor _authRetry;
 
   @override
   Future<RemoteCatalogResult> fetchBooks({
@@ -124,16 +128,28 @@ class HttpContentRemoteClient implements ContentRemoteClient {
     required String accessToken,
     required String ifNoneMatch,
   }) async {
-    final headers = <String, String>{
-      'Authorization': 'Bearer $accessToken',
-      'Accept': 'application/json',
-      'Accept-Encoding': 'gzip',
-      if (ifNoneMatch.isNotEmpty) 'If-None-Match': ifNoneMatch,
-    };
     try {
-      final response = await _client
-          .get(uri, headers: headers)
-          .timeout(contentRequestTimeout);
+      final attempt = await _authRetry.sendWithRetryOutcome(
+        accessToken: accessToken,
+        execute: (token) {
+          final headers = <String, String>{
+            'Authorization': 'Bearer $token',
+            'Accept': 'application/json',
+            'Accept-Encoding': 'gzip',
+            if (ifNoneMatch.isNotEmpty) 'If-None-Match': ifNoneMatch,
+          };
+          return _client
+              .get(uri, headers: headers)
+              .timeout(contentRequestTimeout);
+        },
+      );
+      if (attempt.refreshOutcome?.status == TokenRefreshStatus.networkError) {
+        throw const ContentException(
+          ContentErrorKind.offline,
+          'Network unavailable',
+        );
+      }
+      final response = attempt.response;
       if (response.statusCode != HttpStatus.notModified &&
           (response.statusCode < 200 || response.statusCode >= 300)) {
         _throwForStatus(response);

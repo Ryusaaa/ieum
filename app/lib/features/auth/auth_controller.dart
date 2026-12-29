@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ieum_app/core/network/auth_refresh_interceptor.dart';
 import 'package:ieum_app/core/network/ieum_api_client.dart';
 import 'package:ieum_app/models/profile_models.dart';
 import 'package:ieum_app/state/session_controller.dart';
@@ -109,36 +110,75 @@ class AuthController extends Notifier<AuthSessionState> {
       }
       state = restored;
       if (!restored.isOfflineMode && restored.refreshToken.isNotEmpty) {
-        unawaited(_refreshOnlineSession(restored.refreshToken));
+        unawaited(_refreshOnlineSession(restored.accessToken));
       }
     } catch (_) {
       return;
     }
   }
 
-  Future<void> _refreshOnlineSession(String refreshToken) async {
-    final api = ref.read(ieumApiClientProvider);
+  Future<TokenRefreshOutcome> refreshSessionToken() async {
+    final current = state;
+    if (_disposed || !current.isSignedIn || current.refreshToken.isEmpty) {
+      return const TokenRefreshOutcome(status: TokenRefreshStatus.unauthorized);
+    }
     try {
-      final tokens = await api.refreshTokens(refreshToken);
+      final tokens = await ref
+          .read(ieumApiClientProvider)
+          .refreshTokens(current.refreshToken);
       if (_disposed || !state.isSignedIn) {
-        return;
+        return const TokenRefreshOutcome(
+          status: TokenRefreshStatus.unauthorized,
+        );
       }
       state = state.copyWith(
+        isOfflineMode: false,
         accessToken: tokens.accessToken,
         refreshToken: tokens.refreshToken,
+        clearError: true,
       );
       await _persistSession(state, ref.read(profileProvider));
-      final freshProfile = await api.getProfile(tokens.accessToken);
+      return TokenRefreshOutcome(
+        status: TokenRefreshStatus.refreshed,
+        accessToken: tokens.accessToken,
+      );
+    } on ApiException catch (e) {
+      if (e.statusCode == 401) {
+        if (!_disposed) {
+          state = _signedOutState;
+          await _clearPersistedSession();
+        }
+        return const TokenRefreshOutcome(
+          status: TokenRefreshStatus.unauthorized,
+        );
+      }
+      if (!_disposed && state.isSignedIn) {
+        state = state.copyWith(isOfflineMode: true);
+      }
+      return const TokenRefreshOutcome(status: TokenRefreshStatus.networkError);
+    } catch (_) {
+      if (!_disposed && state.isSignedIn) {
+        state = state.copyWith(isOfflineMode: true);
+      }
+      return const TokenRefreshOutcome(status: TokenRefreshStatus.networkError);
+    }
+  }
+
+  Future<void> _refreshOnlineSession(String failedAccessToken) async {
+    try {
+      final outcome = await ref
+          .read(authTokenRefresherProvider)
+          .refreshFor(failedAccessToken);
+      if (!outcome.succeeded || _disposed || !state.isSignedIn) {
+        return;
+      }
+      final freshProfile =
+          await ref.read(ieumApiClientProvider).getProfile(outcome.accessToken);
       if (_disposed || !state.isSignedIn) {
         return;
       }
       ref.read(profileProvider.notifier).applyProfile(freshProfile);
       await _persistSession(state, freshProfile);
-    } on ApiException catch (e) {
-      if (e.statusCode == 401 && !_disposed) {
-        state = _signedOutState;
-        await _clearPersistedSession();
-      }
     } catch (_) {
       return;
     }
@@ -306,3 +346,10 @@ class AuthController extends Notifier<AuthSessionState> {
 final authProvider = NotifierProvider<AuthController, AuthSessionState>(
   AuthController.new,
 );
+
+final authTokenRefresherProvider = Provider<SingleFlightTokenRefresher>((ref) {
+  return SingleFlightTokenRefresher(
+    readCurrentAccessToken: () => ref.read(authProvider).accessToken,
+    performRefresh: () => ref.read(authProvider.notifier).refreshSessionToken(),
+  );
+});

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ieum_app/features/auth/auth_controller.dart';
 import 'package:ieum_app/features/content/content_local_store.dart';
 import 'package:ieum_app/features/content/content_models.dart';
 import 'package:ieum_app/features/content/content_remote_client.dart';
@@ -241,7 +242,9 @@ final contentLocalStoreProvider = Provider<ContentLocalStore>(
 );
 
 final contentRemoteClientProvider = Provider<ContentRemoteClient>(
-  (_) => HttpContentRemoteClient(),
+  (ref) => HttpContentRemoteClient(
+    tokenRefresher: ref.read(authTokenRefresherProvider),
+  ),
 );
 
 final contentRepositoryProvider = Provider<ContentRepository>(

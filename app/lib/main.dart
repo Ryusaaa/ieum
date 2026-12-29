@@ -7,6 +7,7 @@ import 'package:ieum_app/core/feedback/audio_feedback_service.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/feedback/voice_service.dart';
 import 'package:ieum_app/core/motion/motion_scope.dart';
+import 'package:ieum_app/features/auth/auth_controller.dart';
 import 'package:ieum_app/features/settings/settings_controller.dart';
 import 'package:ieum_app/routing/app_router.dart';
 import 'package:ieum_app/theme/ieum_theme.dart';
@@ -61,6 +62,14 @@ class _IeumAppState extends ConsumerState<IeumApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<bool>(
+      authProvider.select((s) => s.isSignedIn),
+      (prev, next) {
+        if (prev == true && !next) {
+          _router.go(IeumRoutes.onboarding);
+        }
+      },
+    );
     final (themeMode, reduceMotion) = ref.watch(
       settingsProvider.select((s) => (s.themeMode, s.reduceMotion)),
     );
