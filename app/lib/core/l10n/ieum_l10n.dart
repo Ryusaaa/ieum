@@ -808,4 +808,83 @@ class IeumL10n {
         'wants to be friends',
         '친구 요청을 보냈어요',
       );
+
+  String get contentImportBookCta => _pick(
+        'Impor Buku',
+        'Import Book',
+        '책 가져오기',
+      );
+  String get contentImportTitleLabel => _pick(
+        'Judul Buku',
+        'Book Title',
+        '책 제목',
+      );
+  String get contentImportKindLabel => _pick('Jenis', 'Kind', '유형');
+  String get contentImportLevelLabel => _pick('Level', 'Level', '레벨');
+  String get contentImportRightsLabel => _pick(
+        'Dasar Hak Konten',
+        'Content Rights Basis',
+        '콘텐츠 권리 구분',
+      );
+  String get contentImportNotice => _pick(
+        'Dokumen diproses di server (ekstraksi teks/OCR) dan disimpan sebagai buku pribadi.',
+        'Documents are processed on the server (text/OCR) and saved as private books.',
+        '문서는 서버에서 처리(텍스트/OCR)되며 개인 전용 책으로 저장됩니다.',
+      );
+  String get contentImportFilePathLabel => _pick(
+        'Path file lokal (.md, .csv, .tsv, .pdf) — opsional',
+        'Local file path (.md, .csv, .tsv, .pdf) — optional',
+        '로컬 파일 경로 (.md, .csv, .tsv, .pdf) — 선택',
+      );
+  String get contentImportPasteLabel => _pick(
+        'Atau tempel catatan Markdown / CSV di sini',
+        'Or paste Markdown / CSV notes here',
+        '또는 여기에 Markdown / CSV 노트를 붙여넣으세요',
+      );
+  String get contentImportSubmitCta => _pick(
+        'Unggah & Proses',
+        'Upload & Process',
+        '업로드 및 처리',
+      );
+  String get contentImportReviewCta => _pick(
+        'Tinjau',
+        'Review',
+        '검토',
+      );
+  String get contentImportPublishCta => _pick(
+        'Terbitkan',
+        'Publish',
+        '게시',
+      );
+  String get contentImportApproveCta => _pick(
+        'Setujui',
+        'Approve',
+        '승인',
+      );
+  String get contentImportDiscardCta => _pick(
+        'Buang',
+        'Discard',
+        '삭제',
+      );
+  String get contentImportReviewTitle => _pick(
+        'Tinjau Item Impor',
+        'Review Imported Items',
+        '가져온 항목 검토',
+      );
+  String get contentImportNoReviewItems => _pick(
+        'Semua item sudah siap diterbitkan.',
+        'All items are ready to publish.',
+        '모든 항목을 게시할 준비가 되었습니다.',
+      );
+  String contentImportStatusLabel(String status) => switch (status) {
+        'queued' => _pick('Antre', 'Queued', '대기 중'),
+        'extracting' => _pick('Ekstraksi', 'Extracting', '추출 중'),
+        'classifying' => _pick('Klasifikasi', 'Classifying', '분류 중'),
+        'enriching' => _pick('Pengayaan', 'Enriching', '보강 중'),
+        'awaiting_review' => _pick('Perlu Tinjau', 'Needs Review', '검토 필요'),
+        'published' => _pick('Terbit', 'Published', '게시됨'),
+        'failed' => _pick('Gagal', 'Failed', '실패'),
+        'cancelled' => _pick('Dibatalkan', 'Cancelled', '취소됨'),
+        _ => status,
+      };
 }

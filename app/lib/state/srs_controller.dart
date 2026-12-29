@@ -96,12 +96,14 @@ class SrsDeckState {
     required this.pendingEvents,
     this.activeSourceLabel = 'Bawaan Ieum',
     this.reportedTranslationIds = const <String>{},
+    this.archivedCards = const <String, SrsCardState>{},
   });
 
   final List<VocabCard> cards;
   final List<PendingReviewEvent> pendingEvents;
   final String activeSourceLabel;
   final Set<String> reportedTranslationIds;
+  final Map<String, SrsCardState> archivedCards;
 
   List<VocabCard> dueCards(DateTime now) {
     return cards.where((c) => !c.state.dueAt.isAfter(now)).toList();
@@ -433,6 +435,7 @@ class SrsController extends Notifier<SrsDeckState> {
       pendingEvents: state.pendingEvents,
       activeSourceLabel: state.activeSourceLabel,
       reportedTranslationIds: saved.toSet(),
+      archivedCards: state.archivedCards,
     );
   }
 
@@ -443,6 +446,7 @@ class SrsController extends Notifier<SrsDeckState> {
       pendingEvents: state.pendingEvents,
       activeSourceLabel: state.activeSourceLabel,
       reportedTranslationIds: next,
+      archivedCards: state.archivedCards,
     );
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(
@@ -471,6 +475,7 @@ class SrsController extends Notifier<SrsDeckState> {
       pendingEvents: [...state.pendingEvents, event],
       activeSourceLabel: state.activeSourceLabel,
       reportedTranslationIds: state.reportedTranslationIds,
+      archivedCards: state.archivedCards,
     );
   }
 
@@ -480,6 +485,8 @@ class SrsController extends Notifier<SrsDeckState> {
     final existingStates = <String, SrsCardState>{
       for (final card in state.cards) card.id: card.state,
     };
+    final updatedArchived = Map<String, SrsCardState>.from(state.archivedCards);
+    final syncedSlugs = books.map((b) => b.bookSlug).toSet();
     final initialDue = DateTime.utc(2026, 1, 1);
     final initialState = SrsCardState(
       easeFactor: Sm2Scheduler.defaultEaseFactor,
@@ -489,6 +496,7 @@ class SrsController extends Notifier<SrsDeckState> {
     );
 
     final bookCards = <VocabCard>[];
+    final activeIds = <String>{};
     final titles = <String>[];
     for (final book in books) {
       var countForBook = 0;
@@ -505,10 +513,17 @@ class SrsController extends Notifier<SrsDeckState> {
         if (korean.isEmpty || (meaningEn.isEmpty && meaningId.isEmpty)) {
           continue;
         }
-        final cardId = '${book.bookSlug}:${item.id}';
+        final cardId = '${book.bookSlug}:${item.effectiveKey}';
+        final legacyId = '${book.bookSlug}:${item.id}';
+        final restoredState = existingStates[cardId] ??
+            existingStates[legacyId] ??
+            updatedArchived.remove(cardId) ??
+            updatedArchived.remove(legacyId) ??
+            initialState;
         final example = (item.payload['example'] as String? ?? '').trim();
         final romanization =
             (item.payload['romanization'] as String? ?? '').trim();
+        activeIds.add(cardId);
         bookCards.add(
           VocabCard(
             id: cardId,
@@ -517,7 +532,7 @@ class SrsController extends Notifier<SrsDeckState> {
             meaningId: meaningId,
             meaningEn: meaningEn,
             meaningKo: meaningKo,
-            state: existingStates[cardId] ?? initialState,
+            state: restoredState,
             exampleKo: example,
             exampleId: meaningId,
             exampleEn: meaningEn,
@@ -533,18 +548,29 @@ class SrsController extends Notifier<SrsDeckState> {
       }
     }
 
-    if (bookCards.isEmpty) {
+    for (final card in state.cards) {
+      if (syncedSlugs.contains(card.sourceBookSlug) &&
+          !activeIds.contains(card.id)) {
+        updatedArchived[card.id] = card.state;
+      }
+    }
+
+    if (bookCards.isEmpty &&
+        updatedArchived.length == state.archivedCards.length) {
       return;
     }
 
-    final label = titles.length == 1
-        ? titles.first
-        : '${titles.first} +${titles.length - 1} buku';
+    final label = titles.isEmpty
+        ? 'Bawaan Ieum'
+        : titles.length == 1
+            ? titles.first
+            : '${titles.first} +${titles.length - 1} buku';
     state = SrsDeckState(
-      cards: bookCards,
+      cards: bookCards.isEmpty ? state.cards : bookCards,
       pendingEvents: state.pendingEvents,
-      activeSourceLabel: label,
+      activeSourceLabel: bookCards.isEmpty ? state.activeSourceLabel : label,
       reportedTranslationIds: state.reportedTranslationIds,
+      archivedCards: updatedArchived,
     );
   }
 

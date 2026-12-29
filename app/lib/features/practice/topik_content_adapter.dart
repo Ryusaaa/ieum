@@ -36,6 +36,12 @@ class TopikContentAdapter {
     var skippedCount = 0;
 
     for (final item in items) {
+      final reviewReason =
+          (item.payload['review_reason'] as String? ?? '').trim();
+      if (reviewReason.isNotEmpty) {
+        skippedCount++;
+        continue;
+      }
       if (item.type == 'soal_pilihan' || item.type == 'soal_tata_bahasa') {
         final adapted = _adaptMultipleChoice(bookSlug, item);
         if (adapted != null) {
@@ -47,6 +53,15 @@ class TopikContentAdapter {
           }
         } else if (item.type == 'soal_tata_bahasa') {
           grammarPatternItems.add(item);
+        } else {
+          skippedCount++;
+        }
+      } else if (item.type == 'teks_bacaan') {
+        final adaptedReading = _adaptReadingQuestion(bookSlug, item);
+        if (adaptedReading != null &&
+            (sectionFilter == null ||
+                adaptedReading.section == sectionFilter)) {
+          questions.add(adaptedReading);
         } else {
           skippedCount++;
         }
@@ -119,7 +134,7 @@ class TopikContentAdapter {
         rawWeight is num && rawWeight > 0 ? rawWeight.toDouble() : null;
 
     return TopikQuestion(
-      id: '${bookSlug}_${item.id}',
+      id: '${bookSlug}_${item.effectiveKey}',
       section: section,
       prompt: prompt,
       options: options,
@@ -221,7 +236,7 @@ class TopikContentAdapter {
       final explanation = structured.fullCleanText;
       results.add(
         TopikQuestion(
-          id: '${bookSlug}_grammar_${target.id}',
+          id: '${bookSlug}_grammar_${target.effectiveKey}',
           section: TopikSection.reading,
           prompt: prompt,
           options: options,
@@ -273,7 +288,7 @@ class TopikContentAdapter {
         ..insert(insertSlot, targetMeaning);
       results.add(
         TopikQuestion(
-          id: '${bookSlug}_vocab_${target.id}',
+          id: '${bookSlug}_vocab_${target.effectiveKey}',
           section: TopikSection.reading,
           prompt: target.koreanText.trim(),
           options: options,
@@ -287,5 +302,47 @@ class TopikContentAdapter {
       );
     }
     return results;
+  }
+
+  static TopikQuestion? _adaptReadingQuestion(
+    String bookSlug,
+    ContentItem item,
+  ) {
+    final title = (item.payload['title'] as String? ?? '').trim();
+    final body = (item.payload['body'] as String? ?? '').trim();
+    final question = (item.payload['question'] as String? ??
+            item.payload['prompt'] as String? ??
+            '')
+        .trim();
+    final rawOptions = item.payload['options'] ?? item.payload['choices'];
+    if (body.isEmpty || question.isEmpty || rawOptions is! List) {
+      return null;
+    }
+    final options = rawOptions
+        .map((e) => e.toString().trim())
+        .where((e) => e.isNotEmpty)
+        .toList(growable: false);
+    if (options.length < _minOptionCount) {
+      return null;
+    }
+    final resolvedKey = _resolveAnswerKeyIndex(item.payload, options);
+    if (resolvedKey == TopikQuestion.unkeyedIndex) {
+      return null;
+    }
+    final fullPrompt =
+        title.isNotEmpty ? '$title\n$body\n\n$question' : '$body\n\n$question';
+    final explanation = (item.payload['explanation'] as String? ?? '').trim();
+    return TopikQuestion(
+      id: '${bookSlug}_reading_${item.effectiveKey}',
+      section: TopikSection.reading,
+      prompt: fullPrompt,
+      options: options,
+      correctIndex: resolvedKey,
+      speechScript: body,
+      explanationId: explanation,
+      explanationEn: explanation,
+      explanationKo: explanation,
+      sourceBookSlug: bookSlug,
+    );
   }
 }
