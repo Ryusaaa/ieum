@@ -274,8 +274,6 @@ class IeumL10n {
       );
   String get hapticToggleTitle =>
       _pick('Getaran Haptic', 'Haptic Feedback', '진동 피드백');
-  String get reduceMotionTitle =>
-      _pick('Kurangi Gerakan (Reduce Motion)', 'Reduce Motion', '동작 줄이기');
   String get interfaceLangTitle => _pick(
         'Bahasa Antarmuka (ID / EN / KO)',
         'Interface Language (ID / EN / KO)',
@@ -954,4 +952,17 @@ class IeumL10n {
   String get themeLight => _pick('Terang', 'Light', '라이트');
   String get themeDark => _pick('Gelap', 'Dark', '다크');
   String get themeSky => _pick('Biru Langit', 'Sky Blue', '하늘색');
+  String get islandMapTitle =>
+      _pick('Peta Pulau Belajar', 'Learning Island Map', '학습 섬 지도');
+  String get roomInventoryCta =>
+      _pick('Inventaris Furnitur', 'Furniture Inventory', '가구 인벤토리');
+  String get roomCategoryStudy => _pick('Belajar', 'Study', '학습');
+  String get roomCategoryTopik => 'TOPIK';
+  String get roomCategoryDecor =>
+      _pick('Audio & Dekor', 'Audio & Decor', '오디오 & 장식');
+  String get avatarSkinToneTitle => _pick('Tone Kulit', 'Skin Tone', '피부 톤');
+  String get avatarAnimatedPreviewLabel =>
+      _pick('Animasi Voxel', 'Voxel Animation', '복셀 애니메이션');
+  String get avatarLayersPreviewLabel =>
+      _pick('Kustomisasi', 'Customize', '커스터마이즈');
 }

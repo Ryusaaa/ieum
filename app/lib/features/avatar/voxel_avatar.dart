@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ieum_app/assets/asset_catalog.dart';
+import 'package:ieum_app/assets/v04_sprite_manifest.dart';
 import 'package:ieum_app/core/widgets/sprite_sheet_player.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_character_motion.dart';
@@ -40,7 +41,7 @@ class VoxelAvatar extends StatelessWidget {
         semanticLabel: semanticLabel,
         child: SpriteSheetPlayer(
           assetId: spec.assetId,
-          frameCount: 4,
+          frameCount: spec.frameCount,
           fps: spec.fps,
           loop: spec.loop,
           size: size,
@@ -94,26 +95,23 @@ class VoxelAvatar extends StatelessWidget {
     );
   }
 
-  ({String assetId, int fps, bool loop}) _sheetForState(
-    IeumCharacterState state,
-  ) {
-    return switch (state) {
-      IeumCharacterState.cheer || IeumCharacterState.celebrate => (
-          assetId: 'sprite.character.avatar_cheer_sheet',
-          fps: 8,
-          loop: false,
-        ),
-      IeumCharacterState.wave || IeumCharacterState.talk => (
-          assetId: 'sprite.character.avatar_walk_sheet',
-          fps: 6,
-          loop: true,
-        ),
-      _ => (
-          assetId: 'sprite.character.avatar_idle_sheet',
-          fps: 4,
-          loop: true,
-        ),
+  SpriteSheetSpec _sheetForState(IeumCharacterState state) {
+    final assetId = switch (state) {
+      IeumCharacterState.celebrate => 'sprite.v04.chr_avatar_celebrate_preview',
+      IeumCharacterState.cheer => 'sprite.v04.chr_avatar_cheer_preview',
+      IeumCharacterState.wave => 'sprite.v04.chr_avatar_wave_preview',
+      IeumCharacterState.talk ||
+      IeumCharacterState.listen =>
+        'sprite.v04.chr_avatar_study_preview',
+      IeumCharacterState.think ||
+      IeumCharacterState.sadSoft =>
+        'sprite.v04.chr_avatar_think_preview',
+      IeumCharacterState.tryOn => 'sprite.v04.chr_avatar_walk_preview',
+      IeumCharacterState.idle ||
+      IeumCharacterState.sleep =>
+        'sprite.v04.chr_avatar_idle_preview',
     };
+    return V04SpriteManifest.resolve(assetId)!;
   }
 
   String _resolveExpressionForState(String fallback, IeumCharacterState state) {

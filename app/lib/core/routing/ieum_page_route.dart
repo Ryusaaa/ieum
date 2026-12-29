@@ -13,10 +13,12 @@ CustomTransitionPage<T> buildIeumTransitionPage<T>({
   bool enableSwipeBack = true,
   IeumTransitionKind transitionKind = IeumTransitionKind.sharedAxisX,
 }) {
+  final isTabTransition = transitionKind == IeumTransitionKind.fadeThrough;
   return CustomTransitionPage<T>(
     key: state.pageKey,
-    transitionDuration: IeumMotion.large,
-    reverseTransitionDuration: IeumMotion.medium,
+    transitionDuration: Duration(milliseconds: isTabTransition ? 220 : 260),
+    reverseTransitionDuration:
+        Duration(milliseconds: isTabTransition ? 180 : 220),
     child: enableSwipeBack ? IeumSwipeBackWrapper(child: child) : child,
     transitionsBuilder: (context, animation, secondaryAnimation, pageChild) {
       if (IeumMotion.isReduced(context)) {
@@ -25,22 +27,38 @@ CustomTransitionPage<T> buildIeumTransitionPage<T>({
           child: pageChild,
         );
       }
+      final scaffoldBg = Theme.of(context).scaffoldBackgroundColor;
       return switch (transitionKind) {
-        IeumTransitionKind.fadeThrough => FadeThroughTransition(
-            animation: animation,
-            secondaryAnimation: secondaryAnimation,
-            child: pageChild,
+        IeumTransitionKind.fadeThrough => FadeTransition(
+            opacity: CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+            ),
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.014),
+                end: Offset.zero,
+              ).animate(
+                CurvedAnimation(
+                  parent: animation,
+                  curve: Curves.easeOutCubic,
+                ),
+              ),
+              child: pageChild,
+            ),
           ),
         IeumTransitionKind.sharedAxisZ => SharedAxisTransition(
             animation: animation,
             secondaryAnimation: secondaryAnimation,
             transitionType: SharedAxisTransitionType.scaled,
+            fillColor: scaffoldBg,
             child: pageChild,
           ),
         IeumTransitionKind.sharedAxisX => SharedAxisTransition(
             animation: animation,
             secondaryAnimation: secondaryAnimation,
             transitionType: SharedAxisTransitionType.horizontal,
+            fillColor: scaffoldBg,
             child: pageChild,
           ),
       };

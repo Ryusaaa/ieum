@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ieum_app/assets/v04_sprite_manifest.dart';
 import 'package:ieum_app/core/widgets/sprite_sheet_player.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_character_motion.dart';
@@ -30,7 +31,7 @@ class VoxelTutor extends StatelessWidget {
       semanticLabel: semanticLabel,
       child: SpriteSheetPlayer(
         assetId: spec.assetId,
-        frameCount: 4,
+        frameCount: spec.frameCount,
         fps: spec.fps,
         loop: spec.loop,
         size: size,
@@ -38,41 +39,22 @@ class VoxelTutor extends StatelessWidget {
     );
   }
 
-  ({String assetId, int fps, bool loop}) _sheetForState(
-    IeumCharacterState state,
-  ) {
-    return switch (state) {
-      IeumCharacterState.talk => (
-          assetId: 'sprite.character.tutor_talk_sheet',
-          fps: 8,
-          loop: true,
-        ),
-      IeumCharacterState.cheer || IeumCharacterState.celebrate => (
-          assetId: 'sprite.character.tutor_cheer_sheet',
-          fps: 8,
-          loop: false,
-        ),
-      IeumCharacterState.wave => (
-          assetId: 'sprite.character.tutor_cheer_sheet',
-          fps: 6,
-          loop: true,
-        ),
+  SpriteSheetSpec _sheetForState(IeumCharacterState state) {
+    final assetId = switch (state) {
+      IeumCharacterState.talk => 'sprite.v04.chr_tutor_talk',
+      IeumCharacterState.listen => 'sprite.v04.chr_tutor_listen',
       IeumCharacterState.think ||
-      IeumCharacterState.sadSoft ||
-      IeumCharacterState.sleep =>
-        (
-          assetId: 'sprite.character.tutor_think_sheet',
-          fps: 4,
-          loop: true,
-        ),
+      IeumCharacterState.sadSoft =>
+        'sprite.v04.chr_tutor_think',
+      IeumCharacterState.sleep => 'sprite.v04.chr_tutor_sleep',
+      IeumCharacterState.cheer ||
+      IeumCharacterState.celebrate ||
+      IeumCharacterState.wave =>
+        'sprite.v04.chr_tutor_cheer',
       IeumCharacterState.idle ||
-      IeumCharacterState.listen ||
       IeumCharacterState.tryOn =>
-        (
-          assetId: 'sprite.character.tutor_idle_sheet',
-          fps: 4,
-          loop: true,
-        ),
+        'sprite.v04.chr_tutor_idle',
     };
+    return V04SpriteManifest.resolve(assetId)!;
   }
 }

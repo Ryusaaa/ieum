@@ -78,6 +78,6 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 450));
     await tester.pump(const Duration(seconds: 2));
-    expect(find.text('Roadmap Belajar'), findsOneWidget);
+    expect(find.text('Tahap 1 • Hangul Dasar'), findsOneWidget);
   });
 }

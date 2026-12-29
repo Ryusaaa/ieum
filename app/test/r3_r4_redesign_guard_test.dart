@@ -5,18 +5,20 @@ import 'package:ieum_app/assets/asset_catalog.dart';
 
 void main() {
   group('R3 2D voxel menu icons & D-013 3D scope guard', () {
-    test('all 10 R3 menu and nav icons resolve and exist under 16 KB', () {
+    test('all R3 menu icons and v0.4 nav sprites resolve and exist', () {
       const iconIds = [
-        'ui.icon.nav_home',
-        'ui.icon.nav_study',
-        'ui.icon.nav_topik',
-        'ui.icon.nav_tutor',
-        'ui.icon.nav_profile',
         'ui.icon.menu_library',
         'ui.icon.menu_hangul',
         'ui.icon.menu_grammar',
         'ui.icon.menu_room',
         'ui.icon.menu_translate',
+      ];
+      const navSpriteIds = [
+        'sprite.v04.ui_nav_home_active',
+        'sprite.v04.ui_nav_learn_active',
+        'sprite.v04.ui_nav_topik_active',
+        'sprite.v04.ui_nav_tutor_active',
+        'sprite.v04.ui_nav_profile_active',
       ];
 
       for (final id in iconIds) {
@@ -28,6 +30,15 @@ void main() {
         final bytes = file.lengthSync();
         expect(bytes, greaterThan(0));
         expect(bytes, lessThan(16 * 1024));
+      }
+
+      for (final id in navSpriteIds) {
+        final relPath = AssetCatalog.resolve(id);
+        expect(relPath, startsWith('assets/sprites/v0_4/'));
+        expect(relPath, endsWith('.webp'));
+        final file = File(relPath);
+        expect(file.existsSync(), isTrue, reason: '$relPath must exist');
+        expect(file.lengthSync(), greaterThan(0));
       }
     });
 

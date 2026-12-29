@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:ieum_app/assets/asset_catalog.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
 import 'package:ieum_app/core/motion/motion_scope.dart';
@@ -113,27 +112,22 @@ class _IeumBottomNavState extends State<IeumBottomNav>
     final items = [
       (
         label: l10n.navHome,
-        assetId: 'ui.icon.nav_home',
         spriteId: 'sprite.v04.ui_nav_home_active',
       ),
       (
         label: l10n.navStudy,
-        assetId: 'ui.icon.nav_study',
         spriteId: 'sprite.v04.ui_nav_learn_active',
       ),
       (
         label: l10n.navTopik,
-        assetId: 'ui.icon.nav_topik',
         spriteId: 'sprite.v04.ui_nav_topik_active',
       ),
       (
         label: l10n.navTutor,
-        assetId: 'ui.icon.nav_tutor',
         spriteId: 'sprite.v04.ui_nav_tutor_active',
       ),
       (
         label: l10n.navProfile,
-        assetId: 'ui.icon.nav_profile',
         spriteId: 'sprite.v04.ui_nav_profile_active',
       ),
     ];
@@ -237,22 +231,14 @@ class _IeumBottomNavState extends State<IeumBottomNav>
                                       active ? -IeumSpace.xxs : 0,
                                       0,
                                     ),
-                                    child: active
-                                        ? SpriteSheetPlayer(
-                                            assetId: item.spriteId,
-                                            frameCount: 6,
-                                            fps: 12,
-                                            loop: false,
-                                            playing: true,
-                                            size: _iconSize,
-                                          )
-                                        : Image.asset(
-                                            AssetCatalog.resolve(item.assetId),
-                                            width: _iconSize,
-                                            height: _iconSize,
-                                            cacheWidth: 96,
-                                            cacheHeight: 96,
-                                          ),
+                                    child: SpriteSheetPlayer(
+                                      assetId: item.spriteId,
+                                      frameCount: 6,
+                                      fps: 12,
+                                      loop: false,
+                                      playing: active,
+                                      size: _iconSize,
+                                    ),
                                   ),
                                   const SizedBox(height: IeumSpace.xxs),
                                   Text(

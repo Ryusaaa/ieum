@@ -14,7 +14,7 @@ void main() {
     await tester.ensureVisible(find.text('Lanjut Mode Offline'));
     await tester.tap(find.text('Lanjut Mode Offline'));
     await tester.pumpAndSettle();
-    expect(find.text('Roadmap Belajar'), findsOneWidget);
+    expect(find.text('Tahap 1 • Hangul Dasar'), findsOneWidget);
 
     await tester.tap(find.text('Profil'));
     await tester.pumpAndSettle();
@@ -31,6 +31,6 @@ void main() {
 
     await tester.tap(find.text('홈'));
     await tester.pumpAndSettle();
-    expect(find.text('학습 로드맵'), findsOneWidget);
+    expect(find.text('1단계 • 기초 한글'), findsOneWidget);
   });
 }

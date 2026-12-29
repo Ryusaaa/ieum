@@ -37,20 +37,20 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   SharedPreferences.setMockInitialValues({});
 
-  test('AssetCatalog registers all Stage F sprite sheets and 3D models', () {
+  test('AssetCatalog registers all v0.4 sprite sheets and 3D models', () {
     const spriteKeys = [
-      'sprite.character.tutor_idle_sheet',
-      'sprite.character.tutor_talk_sheet',
-      'sprite.character.tutor_cheer_sheet',
-      'sprite.character.tutor_think_sheet',
-      'sprite.character.avatar_idle_sheet',
-      'sprite.character.avatar_walk_sheet',
-      'sprite.character.avatar_cheer_sheet',
-      'sprite.icon.ui_icon_streak_flame_sheet',
-      'sprite.icon.ui_icon_mic_voice_sheet',
-      'sprite.icon.ui_icon_speaker_sound_sheet',
-      'sprite.icon.ui_icon_trophy_sparkle_sheet',
-      'sprite.icon.ui_icon_voxel_chest_sheet',
+      'sprite.v04.chr_tutor_idle',
+      'sprite.v04.chr_tutor_talk',
+      'sprite.v04.chr_tutor_cheer',
+      'sprite.v04.chr_tutor_think',
+      'sprite.v04.chr_avatar_idle_preview',
+      'sprite.v04.chr_avatar_walk_preview',
+      'sprite.v04.chr_avatar_cheer_preview',
+      'sprite.v04.ui_streak_flame_burn',
+      'sprite.v04.ui_mic_pulse',
+      'sprite.v04.ui_speaker_wave',
+      'sprite.v04.ui_trophy_shine',
+      'sprite.v04.ui_chest_open',
     ];
     for (final key in spriteKeys) {
       expect(AssetCatalog.resolve(key), endsWith('.webp'));
@@ -139,8 +139,9 @@ void main() {
         child: MaterialApp(
           home: Scaffold(
             body: SpriteSheetPlayer(
-              assetId: 'sprite.icon.ui_icon_streak_flame_sheet',
-              fps: 6,
+              assetId: 'sprite.v04.ui_streak_flame_burn',
+              frameCount: 6,
+              fps: 10,
               size: 48,
             ),
           ),
@@ -157,8 +158,9 @@ void main() {
         child: MaterialApp(
           home: Scaffold(
             body: SpriteSheetPlayer(
-              assetId: 'sprite.icon.ui_icon_streak_flame_sheet',
-              fps: 6,
+              assetId: 'sprite.v04.ui_streak_flame_burn',
+              frameCount: 6,
+              fps: 10,
               size: 48,
             ),
           ),
@@ -232,8 +234,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
   });
 
-  testWidgets(
-      'Dashboard mounts 3D voxel showcase, switches presets, and opens Room',
+  testWidgets('Dashboard mounts 4-island map, switches islands, and opens Room',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       const ProviderScope(child: IeumApp(reduceMotion: true)),
@@ -242,18 +243,13 @@ void main() {
     await tester.tap(find.text('Lanjut Mode Offline'));
     await tester.pumpAndSettle();
 
-    expect(
-        find.byKey(const ValueKey('dashboard_voxel_3d_card')), findsOneWidget);
-    expect(find.byKey(const ValueKey('dashboard_3d_touch_surface')),
-        findsOneWidget);
-    expect(find.byIcon(Icons.add_rounded), findsNothing);
-    expect(find.byIcon(Icons.remove_rounded), findsNothing);
-    expect(
-        find.byKey(const ValueKey('dashboard_3d_preset_cheer')), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('dashboard_3d_react_tap')));
-    await tester.pump(const Duration(milliseconds: 80));
+    expect(find.text('Tahap 1 • Hangul Dasar'), findsOneWidget);
+    await tester.tap(find.text('2'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tahap 2 • Kosakata & SRS'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('dashboard_open_voxel_room')));
+    await tester.ensureVisible(find.text('Ruang Voxel Saya'));
+    await tester.tap(find.text('Ruang Voxel Saya'));
     await tester.pumpAndSettle();
     expect(find.text('Ruang Voxel Saya'), findsOneWidget);
   });

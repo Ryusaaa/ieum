@@ -113,6 +113,7 @@ class _CelebrationDialogState extends State<CelebrationDialog> {
                 config: widget.profile.avatarConfig,
                 size: 108,
                 state: charState,
+                useAnimatedSprite: true,
               ),
               const SizedBox(height: IeumSpace.s),
               Text(

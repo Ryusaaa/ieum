@@ -10,7 +10,6 @@ import 'package:ieum_app/features/auth/auth_screen.dart';
 import 'package:ieum_app/features/dashboard/dashboard_screen.dart';
 import 'package:ieum_app/features/practice/flashcard_screen.dart';
 import 'package:ieum_app/features/profile/profile_screen.dart';
-import 'package:ieum_app/features/settings/settings_controller.dart';
 import 'package:ieum_app/features/social/social_controller.dart';
 import 'package:ieum_app/features/social/social_feeds_screen.dart';
 import 'package:ieum_app/features/social/social_socket_client.dart';
@@ -369,10 +368,20 @@ void main() {
     expect(container.read(socialProvider).incomingRequests, isEmpty);
   });
 
-  test('SettingsController defaults reduceMotion to true', () {
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
-    expect(container.read(settingsProvider).reduceMotion, isTrue);
+  testWidgets('MotionScope defaults to full motion when not overridden',
+      (tester) async {
+    late bool reduced;
+    await tester.pumpWidget(
+      MotionScope(
+        child: Builder(
+          builder: (context) {
+            reduced = MotionScope.of(context).reduceMotion;
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+    expect(reduced, isFalse);
   });
 
   test(
@@ -437,7 +446,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Roadmap Belajar'), findsOneWidget);
+    expect(find.text('Tahap 1 • Hangul Dasar'), findsOneWidget);
     expect(find.text('MASUK & MULAI BELAJAR'), findsNothing);
   });
 }

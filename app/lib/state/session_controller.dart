@@ -36,6 +36,14 @@ class ProfileController extends Notifier<UserProfile> {
     );
   }
 
+  void setSkinTone(String skinId) {
+    final nextPalette = Map<String, String>.from(state.avatarConfig.palette);
+    nextPalette['skin'] = skinId;
+    state = state.copyWith(
+      avatarConfig: state.avatarConfig.copyWith(palette: nextPalette),
+    );
+  }
+
   void setLanguage(PreferredLanguage language) {
     state = state.copyWith(preferredLanguage: language);
   }

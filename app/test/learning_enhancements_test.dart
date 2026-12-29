@@ -21,15 +21,21 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  test('SettingsController defaults reduceMotion on and toggles cleanly', () {
+  test('SettingsController defaults themePreference to system', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
 
-    expect(container.read(settingsProvider).reduceMotion, isTrue);
-    container.read(settingsProvider.notifier).setReduceMotion(false);
-    expect(container.read(settingsProvider).reduceMotion, isFalse);
-    container.read(settingsProvider.notifier).setReduceMotion(true);
-    expect(container.read(settingsProvider).reduceMotion, isTrue);
+    expect(
+      container.read(settingsProvider).themePreference,
+      IeumThemePreference.system,
+    );
+    container
+        .read(settingsProvider.notifier)
+        .setThemePreference(IeumThemePreference.sky);
+    expect(
+      container.read(settingsProvider).themePreference,
+      IeumThemePreference.sky,
+    );
   });
 
   test('KoreanSpeechNormalizer handles jamo, mixed text, and TOPIK blanks', () {
@@ -56,7 +62,7 @@ void main() {
     expect(TopikCatalog.sampleQuestions.length, 12);
   });
 
-  testWidgets('VoxelRoomScreen displays localized development note',
+  testWidgets('VoxelRoomScreen displays localized inventory and clear labels',
       (WidgetTester tester) async {
     for (final lang in PreferredLanguage.values) {
       final l10n = IeumL10n.of(lang);
@@ -74,28 +80,30 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text(l10n.voxelRoomDevTitle), findsOneWidget);
-      expect(find.text(l10n.voxelRoomDevBody), findsOneWidget);
+      expect(find.text(l10n.voxelRoomHint), findsOneWidget);
+      expect(find.text(l10n.voxelRoomTitle), findsOneWidget);
       container.dispose();
     }
   });
 
-  testWidgets(
-      'Bottom nav slides smoothly between tabs with default Reduce Motion',
+  testWidgets('Bottom nav slides smoothly between tabs with full motion',
       (WidgetTester tester) async {
     await tester.pumpWidget(const ProviderScope(child: IeumApp()));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.ensureVisible(find.text('Lanjut Mode Offline'));
     await tester.tap(find.text('Lanjut Mode Offline'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
     await tester.tap(find.text('TOPIK'));
-    await tester.pump(const Duration(milliseconds: 120));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Simulasi TOPIK'), findsAtLeastNWidgets(1));
 
     await tester.tap(find.text('Profil'));
-    await tester.pump(const Duration(milliseconds: 120));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Profil Pengguna'), findsOneWidget);
   });
 
@@ -116,15 +124,15 @@ void main() {
   testWidgets(
       'Hangul writing board captures drag strokes and updates mastery %',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const ProviderScope(child: IeumApp()));
+    await tester.pumpWidget(
+      const ProviderScope(child: IeumApp(reduceMotion: true)),
+    );
     await tester.ensureVisible(find.text('Lanjut Mode Offline'));
     await tester.tap(find.text('Lanjut Mode Offline'));
     await tester.pumpAndSettle();
 
     await tester.ensureVisible(find.text('Tahap 1 • Hangul Dasar'));
     await tester.tap(find.text('Tahap 1 • Hangul Dasar'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Lanjutkan Belajar').last);
     await tester.pumpAndSettle();
 
     final board = find.byKey(const ValueKey('hangul_writing_board'));
@@ -149,23 +157,25 @@ void main() {
     expect(find.byType(LinearProgressIndicator), findsAtLeastNWidgets(1));
   });
 
-  testWidgets('Settings exposes Reduce Motion and Theme Mode controls',
+  testWidgets('Settings exposes Theme Mode controls and hides Reduce Motion',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const ProviderScope(child: IeumApp()));
+    await tester
+        .pumpWidget(const ProviderScope(child: IeumApp(reduceMotion: true)));
     await tester.ensureVisible(find.text('Lanjut Mode Offline'));
     await tester.tap(find.text('Lanjut Mode Offline'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.bySemanticsLabel('Pengaturan Aplikasi'));
     await tester.pumpAndSettle();
-    expect(find.text('Kurangi Gerakan (Reduce Motion)'), findsOneWidget);
+    expect(find.text('Kurangi Gerakan (Reduce Motion)'), findsNothing);
     expect(find.text('Tema Tampilan'), findsOneWidget);
   });
 
   testWidgets(
       'Target TOPIK Apply refreshes and Exam focuses 1 question per page',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const ProviderScope(child: IeumApp()));
+    await tester
+        .pumpWidget(const ProviderScope(child: IeumApp(reduceMotion: true)));
     await tester.ensureVisible(find.text('Lanjut Mode Offline'));
     await tester.tap(find.text('Lanjut Mode Offline'));
     await tester.pumpAndSettle();

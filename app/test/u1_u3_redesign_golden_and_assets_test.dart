@@ -72,7 +72,7 @@ void main() {
         );
         await tester.pump();
         expect(tester.takeException(), isNull);
-        expect(find.byType(SpriteSheetPlayer), findsOneWidget);
+        expect(find.byType(SpriteSheetPlayer), findsNWidgets(5));
       }
     });
   });

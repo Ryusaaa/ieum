@@ -44,20 +44,6 @@ class AssetCatalog {
         'assets/characters/avatar/outfit/avatar_outfit_hanbok_01.webp',
     'characters.avatar_outfit_hoodie_01':
         'assets/characters/avatar/outfit/avatar_outfit_hoodie_01.webp',
-    'characters.tutor_expression_happy':
-        'assets/characters/tutor/tutor_expression_happy.webp',
-    'characters.tutor_expression_neutral':
-        'assets/characters/tutor/tutor_expression_neutral.webp',
-    'characters.tutor_expression_proud':
-        'assets/characters/tutor/tutor_expression_proud.webp',
-    'characters.tutor_expression_surprised':
-        'assets/characters/tutor/tutor_expression_surprised.webp',
-    'characters.tutor_expression_thinking':
-        'assets/characters/tutor/tutor_expression_thinking.webp',
-    'characters.tutor_ieum_happy':
-        'assets/characters/tutor/tutor_ieum_happy.webp',
-    'characters.tutor_ieum_neutral':
-        'assets/characters/tutor/tutor_ieum_neutral.webp',
     'world.hangul.hangul_tile_consonant':
         'assets/world/hangul/hangul_tile_consonant.webp',
     'world.hangul.hangul_tile_syllable':
@@ -88,11 +74,6 @@ class AssetCatalog {
     'ui.icon.speaker': 'assets/ui/icons/ui_icon_speaker_sound.webp',
     'ui.icon.flame': 'assets/ui/icons/ui_icon_streak_flame.webp',
     'ui.icon.friends': 'assets/ui/icons/ui_icon_friends_social.webp',
-    'ui.icon.nav_home': 'assets/ui/icons/ui_icon_nav_home.webp',
-    'ui.icon.nav_study': 'assets/ui/icons/ui_icon_nav_study.webp',
-    'ui.icon.nav_topik': 'assets/ui/icons/ui_icon_nav_topik.webp',
-    'ui.icon.nav_tutor': 'assets/ui/icons/ui_icon_nav_tutor.webp',
-    'ui.icon.nav_profile': 'assets/ui/icons/ui_icon_nav_profile.webp',
     'ui.icon.menu_library': 'assets/ui/icons/ui_icon_menu_library.webp',
     'ui.icon.menu_hangul': 'assets/ui/icons/ui_icon_menu_hangul.webp',
     'ui.icon.menu_grammar': 'assets/ui/icons/ui_icon_menu_grammar.webp',
@@ -104,32 +85,6 @@ class AssetCatalog {
         'assets/characters/avatar/outfit/avatar_outfit_jacket_01.webp',
     'characters.avatar_accessory_cap_01':
         'assets/characters/avatar/accessory/avatar_accessory_cap_01.webp',
-    'characters.tutor_ieum_speaking':
-        'assets/characters/tutor/tutor_ieum_speaking.webp',
-    'sprite.character.tutor_idle_sheet':
-        'assets/sprites/characters/tutor_idle_sheet.webp',
-    'sprite.character.tutor_talk_sheet':
-        'assets/sprites/characters/tutor_talk_sheet.webp',
-    'sprite.character.tutor_cheer_sheet':
-        'assets/sprites/characters/tutor_cheer_sheet.webp',
-    'sprite.character.tutor_think_sheet':
-        'assets/sprites/characters/tutor_think_sheet.webp',
-    'sprite.character.avatar_idle_sheet':
-        'assets/sprites/characters/avatar_idle_sheet.webp',
-    'sprite.character.avatar_walk_sheet':
-        'assets/sprites/characters/avatar_walk_sheet.webp',
-    'sprite.character.avatar_cheer_sheet':
-        'assets/sprites/characters/avatar_cheer_sheet.webp',
-    'sprite.icon.ui_icon_streak_flame_sheet':
-        'assets/sprites/icons/ui_icon_streak_flame_sheet.webp',
-    'sprite.icon.ui_icon_mic_voice_sheet':
-        'assets/sprites/icons/ui_icon_mic_voice_sheet.webp',
-    'sprite.icon.ui_icon_speaker_sound_sheet':
-        'assets/sprites/icons/ui_icon_speaker_sound_sheet.webp',
-    'sprite.icon.ui_icon_trophy_sparkle_sheet':
-        'assets/sprites/icons/ui_icon_trophy_sparkle_sheet.webp',
-    'sprite.icon.ui_icon_voxel_chest_sheet':
-        'assets/sprites/icons/ui_icon_voxel_chest_sheet.webp',
     'model3d.voxel_room_floor_tile':
         'assets/models_3d/voxel_room_floor_tile.glb',
     'model3d.voxel_avatar_learner': 'assets/models_3d/voxel_avatar_learner.glb',

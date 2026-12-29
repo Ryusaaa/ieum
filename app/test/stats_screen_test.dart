@@ -12,7 +12,7 @@ void main() {
     await tester.tap(find.text('Lanjut Mode Offline'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Siap TOPIK'));
+    await tester.tap(find.text('0% TOPIK'));
     await tester.pumpAndSettle();
     expect(find.text('Statistik & Kesiapan'), findsOneWidget);
     expect(find.textContaining('Siap TOPIK:'), findsOneWidget);

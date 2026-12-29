@@ -33,6 +33,11 @@ class IeumColors {
   static const Color skyPrimaryDark = GeneratedDesignTokens.skyPrimaryDark;
   static const Color skyBanner = GeneratedDesignTokens.skyBanner;
   static const Color skyBannerDark = GeneratedDesignTokens.skyBannerDark;
+  static const Color skinTone1 = Color(0xFFF3D7BE);
+  static const Color skinTone2 = Color(0xFFDFB995);
+  static const Color skinTone3 = Color(0xFFC99B72);
+  static const Color skinTone4 = Color(0xFFA67650);
+  static const Color skinTone5 = Color(0xFF7B5237);
   static const Color transparent = Color(0x00000000);
 
   static const Color blockShadow = Color(0x528A7858);
