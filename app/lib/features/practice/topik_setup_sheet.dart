@@ -28,6 +28,7 @@ class _TopikSetupSheetState extends State<TopikSetupSheet> {
   static const List<int> _practiceCounts = [5, 10, 20, 40];
 
   late TopikSessionConfig _draft;
+  bool _showAdvanced = false;
 
   @override
   void initState() {
@@ -71,6 +72,53 @@ class _TopikSetupSheetState extends State<TopikSetupSheet> {
               Text(
                 'Atur Sesi TOPIK',
                 style: textTheme.titleLarge,
+              ),
+              const SizedBox(height: IeumSpace.s),
+              _buildSectionLabel(textTheme, 'Preset Cepat'),
+              const SizedBox(height: IeumSpace.xs),
+              Wrap(
+                spacing: IeumSpace.s,
+                runSpacing: IeumSpace.xs,
+                children: [
+                  _buildChip(
+                    tokens: tokens,
+                    label: 'Latihan 5 Soal',
+                    selected: !_draft.isSimulation && _draft.questionCount == 5,
+                    onTap: () => setState(
+                      () => _draft = _draft.copyWith(
+                        mode: TopikPracticeMode.practice,
+                        questionCount: 5,
+                        instantFeedback: true,
+                      ),
+                    ),
+                  ),
+                  _buildChip(
+                    tokens: tokens,
+                    label: 'Simulasi TOPIK I',
+                    selected: _draft.isSimulation &&
+                        _draft.tier == TopikExamTier.topik1,
+                    onTap: () => setState(
+                      () => _draft = _draft.copyWith(
+                        tier: TopikExamTier.topik1,
+                        mode: TopikPracticeMode.simulation,
+                        clearSection: true,
+                      ),
+                    ),
+                  ),
+                  _buildChip(
+                    tokens: tokens,
+                    label: 'Simulasi TOPIK II',
+                    selected: _draft.isSimulation &&
+                        _draft.tier == TopikExamTier.topik2,
+                    onTap: () => setState(
+                      () => _draft = _draft.copyWith(
+                        tier: TopikExamTier.topik2,
+                        mode: TopikPracticeMode.simulation,
+                        clearSection: true,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: IeumSpace.m),
               _buildSectionLabel(textTheme, '1. Jenis Ujian'),
@@ -137,126 +185,158 @@ class _TopikSetupSheetState extends State<TopikSetupSheet> {
                   ),
                 ],
               ),
-              if (!_draft.isSimulation) ...[
-                const SizedBox(height: IeumSpace.s),
-                Wrap(
-                  spacing: IeumSpace.s,
-                  runSpacing: IeumSpace.xs,
+              const SizedBox(height: IeumSpace.m),
+              PressableBlock(
+                onTap: () => setState(() => _showAdvanced = !_showAdvanced),
+                backgroundColor: tokens.surfaceMuted,
+                borderColor: tokens.border,
+                borderRadius: IeumRadius.s,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: IeumSpace.m,
+                  vertical: IeumSpace.s,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    _buildChip(
-                      tokens: tokens,
-                      label: _draft.instantFeedback
-                          ? 'Umpan balik langsung: Aktif'
-                          : 'Umpan balik langsung: Mati',
-                      selected: _draft.instantFeedback,
-                      onTap: () => setState(
-                        () => _draft = _draft.copyWith(
-                          instantFeedback: !_draft.instantFeedback,
-                        ),
+                    Text(
+                      'Opsi Lanjutan',
+                      style: textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    _buildChip(
-                      tokens: tokens,
-                      label:
-                          _draft.timerEnabled ? 'Timer: Aktif' : 'Timer: Mati',
-                      selected: _draft.timerEnabled,
-                      onTap: () => setState(
-                        () => _draft = _draft.copyWith(
-                          timerEnabled: !_draft.timerEnabled,
-                        ),
-                      ),
+                    Icon(
+                      _showAdvanced
+                          ? Icons.expand_less_rounded
+                          : Icons.expand_more_rounded,
+                      color: tokens.textPrimary,
                     ),
                   ],
                 ),
-              ],
-              const SizedBox(height: IeumSpace.m),
-              _buildSectionLabel(textTheme, '3. Bagian'),
-              const SizedBox(height: IeumSpace.xs),
-              Wrap(
-                spacing: IeumSpace.s,
-                runSpacing: IeumSpace.s,
-                children: [
-                  _buildChip(
-                    tokens: tokens,
-                    label: 'Semua (${format.sections.length})',
-                    selected: _draft.selectedSection == null,
-                    onTap: () => setState(
-                      () => _draft = _draft.copyWith(clearSection: true),
-                    ),
-                  ),
-                  for (final spec in format.sections)
-                    _buildChip(
-                      tokens: tokens,
-                      label: _sectionKoreanLabel(spec.section),
-                      selected: _draft.selectedSection == spec.section,
-                      onTap: () => setState(
-                        () => _draft = _draft.copyWith(
-                          selectedSection: spec.section,
+              ),
+              if (_showAdvanced) ...[
+                if (!_draft.isSimulation) ...[
+                  const SizedBox(height: IeumSpace.s),
+                  Wrap(
+                    spacing: IeumSpace.s,
+                    runSpacing: IeumSpace.xs,
+                    children: [
+                      _buildChip(
+                        tokens: tokens,
+                        label: _draft.instantFeedback
+                            ? 'Umpan balik langsung: Aktif'
+                            : 'Umpan balik langsung: Mati',
+                        selected: _draft.instantFeedback,
+                        onTap: () => setState(
+                          () => _draft = _draft.copyWith(
+                            instantFeedback: !_draft.instantFeedback,
+                          ),
                         ),
                       ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: IeumSpace.m),
-              _buildSectionLabel(textTheme, '4. Sumber Buku'),
-              const SizedBox(height: IeumSpace.xs),
-              Wrap(
-                spacing: IeumSpace.s,
-                runSpacing: IeumSpace.s,
-                children: [
-                  _buildChip(
-                    tokens: tokens,
-                    label:
-                        'Semua Buku Terunduh (${widget.downloadedBooks.length})',
-                    selected: _draft.bookSlug ==
-                        TopikSessionConfig.allDownloadedBooksSlug,
-                    onTap: () => setState(
-                      () => _draft = _draft.copyWith(
-                        bookSlug: TopikSessionConfig.allDownloadedBooksSlug,
+                      _buildChip(
+                        tokens: tokens,
+                        label: _draft.timerEnabled
+                            ? 'Timer: Aktif'
+                            : 'Timer: Mati',
+                        selected: _draft.timerEnabled,
+                        onTap: () => setState(
+                          () => _draft = _draft.copyWith(
+                            timerEnabled: !_draft.timerEnabled,
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
-                  _buildChip(
-                    tokens: tokens,
-                    label: 'Bawaan Ieum',
-                    selected:
-                        _draft.bookSlug == TopikSessionConfig.builtInBookSlug,
-                    onTap: () => setState(
-                      () => _draft = _draft.copyWith(
-                        bookSlug: TopikSessionConfig.builtInBookSlug,
-                      ),
-                    ),
-                  ),
-                  for (final book in widget.downloadedBooks)
-                    _buildChip(
-                      tokens: tokens,
-                      label: book.title,
-                      selected: _draft.bookSlug == book.slug,
-                      onTap: () => setState(
-                        () => _draft = _draft.copyWith(bookSlug: book.slug),
-                      ),
-                    ),
                 ],
-              ),
-              if (!_draft.isSimulation) ...[
                 const SizedBox(height: IeumSpace.m),
-                _buildSectionLabel(textTheme, '5. Jumlah Soal'),
+                _buildSectionLabel(textTheme, '3. Bagian'),
                 const SizedBox(height: IeumSpace.xs),
                 Wrap(
                   spacing: IeumSpace.s,
                   runSpacing: IeumSpace.s,
                   children: [
-                    for (final count in _practiceCounts)
+                    _buildChip(
+                      tokens: tokens,
+                      label: 'Semua (${format.sections.length})',
+                      selected: _draft.selectedSection == null,
+                      onTap: () => setState(
+                        () => _draft = _draft.copyWith(clearSection: true),
+                      ),
+                    ),
+                    for (final spec in format.sections)
                       _buildChip(
                         tokens: tokens,
-                        label: '$count soal',
-                        selected: _draft.questionCount == count,
+                        label: _sectionKoreanLabel(spec.section),
+                        selected: _draft.selectedSection == spec.section,
                         onTap: () => setState(
-                          () => _draft = _draft.copyWith(questionCount: count),
+                          () => _draft = _draft.copyWith(
+                            selectedSection: spec.section,
+                          ),
                         ),
                       ),
                   ],
                 ),
+                const SizedBox(height: IeumSpace.m),
+                _buildSectionLabel(textTheme, '4. Sumber Buku'),
+                const SizedBox(height: IeumSpace.xs),
+                Wrap(
+                  spacing: IeumSpace.s,
+                  runSpacing: IeumSpace.s,
+                  children: [
+                    _buildChip(
+                      tokens: tokens,
+                      label:
+                          'Semua Buku Terunduh (${widget.downloadedBooks.length})',
+                      selected: _draft.bookSlug ==
+                          TopikSessionConfig.allDownloadedBooksSlug,
+                      onTap: () => setState(
+                        () => _draft = _draft.copyWith(
+                          bookSlug: TopikSessionConfig.allDownloadedBooksSlug,
+                        ),
+                      ),
+                    ),
+                    _buildChip(
+                      tokens: tokens,
+                      label: 'Bawaan Ieum',
+                      selected:
+                          _draft.bookSlug == TopikSessionConfig.builtInBookSlug,
+                      onTap: () => setState(
+                        () => _draft = _draft.copyWith(
+                          bookSlug: TopikSessionConfig.builtInBookSlug,
+                        ),
+                      ),
+                    ),
+                    for (final book in widget.downloadedBooks)
+                      _buildChip(
+                        tokens: tokens,
+                        label: book.title,
+                        selected: _draft.bookSlug == book.slug,
+                        onTap: () => setState(
+                          () => _draft = _draft.copyWith(bookSlug: book.slug),
+                        ),
+                      ),
+                  ],
+                ),
+                if (!_draft.isSimulation) ...[
+                  const SizedBox(height: IeumSpace.m),
+                  _buildSectionLabel(textTheme, '5. Jumlah Soal'),
+                  const SizedBox(height: IeumSpace.xs),
+                  Wrap(
+                    spacing: IeumSpace.s,
+                    runSpacing: IeumSpace.s,
+                    children: [
+                      for (final count in _practiceCounts)
+                        _buildChip(
+                          tokens: tokens,
+                          label: '$count soal',
+                          selected: _draft.questionCount == count,
+                          onTap: () => setState(
+                            () =>
+                                _draft = _draft.copyWith(questionCount: count),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
               ],
               const SizedBox(height: IeumSpace.l),
               VoxelButton(

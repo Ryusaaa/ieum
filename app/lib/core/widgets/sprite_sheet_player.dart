@@ -94,7 +94,11 @@ class _SpriteSheetPlayerState extends State<SpriteSheetPlayer>
   @override
   Widget build(BuildContext context) {
     final reduce = MotionScope.of(context).reduceMotion;
-    final activeFrame = (!widget.playing || reduce) ? 0 : _frameIndex;
+    final activeFrame = reduce
+        ? ((!widget.loop && widget.playing && widget.frameCount > 1)
+            ? widget.frameCount - 1
+            : 0)
+        : (widget.playing ? _frameIndex : 0);
     final sheetWidth = widget.size * widget.frameCount;
 
     final sprite = SizedBox(

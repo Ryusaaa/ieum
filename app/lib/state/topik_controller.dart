@@ -518,6 +518,7 @@ class TopikSessionController extends Notifier<TopikSessionState> {
           .where((meta) => meta.isComplete)
           .toList(growable: false);
       final combined = <TopikQuestion>[];
+      final language = ref.read(profileProvider).preferredLanguage;
       final contentCtrl = ref.read(contentControllerProvider.notifier);
       for (final meta in downloaded) {
         final items = await contentCtrl.loadOfflineItems(meta.book.slug);
@@ -526,6 +527,7 @@ class TopikSessionController extends Notifier<TopikSessionState> {
           items: items,
           sectionFilter: config.selectedSection,
           random: random,
+          language: language,
         );
         combined.addAll(adapted.questions);
       }
@@ -537,6 +539,7 @@ class TopikSessionController extends Notifier<TopikSessionState> {
         return combined;
       }
     } else if (config.bookSlug != TopikSessionConfig.builtInBookSlug) {
+      final language = ref.read(profileProvider).preferredLanguage;
       final items = await ref
           .read(contentControllerProvider.notifier)
           .loadOfflineItems(config.bookSlug);
@@ -546,6 +549,7 @@ class TopikSessionController extends Notifier<TopikSessionState> {
         sectionFilter: config.selectedSection,
         maxQuestions: limit,
         random: random,
+        language: language,
       );
       if (adapted.questions.isNotEmpty) {
         return adapted.questions;

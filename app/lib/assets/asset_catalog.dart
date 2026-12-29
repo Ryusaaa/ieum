@@ -156,6 +156,72 @@ class AssetCatalog {
     'model3d.voxel_topik_writing': 'assets/models_3d/voxel_topik_writing.glb',
     'model3d.voxel_stage_backdrop': 'assets/models_3d/voxel_stage_backdrop.glb',
     'model3d.voxel_sky_clouds': 'assets/models_3d/voxel_sky_clouds.glb',
+    'sprite.v04.ui_nav_home_active':
+        'assets/sprites/v0_4/ui_nav_home_active.webp',
+    'sprite.v04.ui_nav_learn_active':
+        'assets/sprites/v0_4/ui_nav_learn_active.webp',
+    'sprite.v04.ui_nav_topik_active':
+        'assets/sprites/v0_4/ui_nav_topik_active.webp',
+    'sprite.v04.ui_nav_tutor_active':
+        'assets/sprites/v0_4/ui_nav_tutor_active.webp',
+    'sprite.v04.ui_nav_profile_active':
+        'assets/sprites/v0_4/ui_nav_profile_active.webp',
+    'sprite.v04.ui_streak_flame_burn':
+        'assets/sprites/v0_4/ui_streak_flame_burn.webp',
+    'sprite.v04.ui_exp_star_twinkle':
+        'assets/sprites/v0_4/ui_exp_star_twinkle.webp',
+    'sprite.v04.ui_trophy_shine': 'assets/sprites/v0_4/ui_trophy_shine.webp',
+    'sprite.v04.ui_chest_open': 'assets/sprites/v0_4/ui_chest_open.webp',
+    'sprite.v04.ui_speaker_wave': 'assets/sprites/v0_4/ui_speaker_wave.webp',
+    'sprite.v04.ui_mic_pulse': 'assets/sprites/v0_4/ui_mic_pulse.webp',
+    'sprite.v04.ui_book_flip': 'assets/sprites/v0_4/ui_book_flip.webp',
+    'sprite.v04.ui_grammar_snap': 'assets/sprites/v0_4/ui_grammar_snap.webp',
+    'sprite.v04.ui_timer_tick': 'assets/sprites/v0_4/ui_timer_tick.webp',
+    'sprite.v04.ui_cheer_heart': 'assets/sprites/v0_4/ui_cheer_heart.webp',
+    'sprite.v04.ui_answer_correct':
+        'assets/sprites/v0_4/ui_answer_correct.webp',
+    'sprite.v04.ui_answer_wrong': 'assets/sprites/v0_4/ui_answer_wrong.webp',
+    'sprite.v04.ui_bell_ring': 'assets/sprites/v0_4/ui_bell_ring.webp',
+    'sprite.v04.ui_badge_topik1_shine':
+        'assets/sprites/v0_4/ui_badge_topik1_shine.webp',
+    'sprite.v04.ui_badge_topik2_shine':
+        'assets/sprites/v0_4/ui_badge_topik2_shine.webp',
+    'sprite.v04.ui_badge_topik3_shine':
+        'assets/sprites/v0_4/ui_badge_topik3_shine.webp',
+    'sprite.v04.ui_badge_topik4_shine':
+        'assets/sprites/v0_4/ui_badge_topik4_shine.webp',
+    'sprite.v04.ui_badge_topik5_shine':
+        'assets/sprites/v0_4/ui_badge_topik5_shine.webp',
+    'sprite.v04.ui_badge_topik6_shine':
+        'assets/sprites/v0_4/ui_badge_topik6_shine.webp',
+    'sprite.v04.chr_tutor_idle': 'assets/sprites/v0_4/chr_tutor_idle.webp',
+    'sprite.v04.chr_tutor_listen': 'assets/sprites/v0_4/chr_tutor_listen.webp',
+    'sprite.v04.chr_tutor_think': 'assets/sprites/v0_4/chr_tutor_think.webp',
+    'sprite.v04.chr_tutor_talk': 'assets/sprites/v0_4/chr_tutor_talk.webp',
+    'sprite.v04.chr_tutor_sleep': 'assets/sprites/v0_4/chr_tutor_sleep.webp',
+    'sprite.v04.chr_tutor_cheer': 'assets/sprites/v0_4/chr_tutor_cheer.webp',
+    'sprite.v04.chr_avatar_idle_preview':
+        'assets/sprites/v0_4/chr_avatar_idle_preview.webp',
+    'sprite.v04.chr_avatar_walk_preview':
+        'assets/sprites/v0_4/chr_avatar_walk_preview.webp',
+    'sprite.v04.chr_avatar_wave_preview':
+        'assets/sprites/v0_4/chr_avatar_wave_preview.webp',
+    'sprite.v04.chr_avatar_study_preview':
+        'assets/sprites/v0_4/chr_avatar_study_preview.webp',
+    'sprite.v04.chr_avatar_think_preview':
+        'assets/sprites/v0_4/chr_avatar_think_preview.webp',
+    'sprite.v04.chr_avatar_cheer_preview':
+        'assets/sprites/v0_4/chr_avatar_cheer_preview.webp',
+    'sprite.v04.chr_avatar_celebrate_preview':
+        'assets/sprites/v0_4/chr_avatar_celebrate_preview.webp',
+    'sprite.v04.world_island1_float':
+        'assets/sprites/v0_4/world_island1_float.webp',
+    'sprite.v04.world_island2_float':
+        'assets/sprites/v0_4/world_island2_float.webp',
+    'sprite.v04.world_island3_float':
+        'assets/sprites/v0_4/world_island3_float.webp',
+    'sprite.v04.world_island4_float':
+        'assets/sprites/v0_4/world_island4_float.webp',
   };
 
   static String resolve(String assetId) {

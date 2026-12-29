@@ -3,7 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:ieum_app/assets/asset_catalog.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
+import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
+import 'package:ieum_app/core/widgets/sprite_sheet_player.dart';
 import 'package:ieum_app/routing/app_router.dart';
 
 class IeumBottomNav extends StatefulWidget {
@@ -25,10 +27,10 @@ class IeumBottomNav extends StatefulWidget {
 class _IeumBottomNavState extends State<IeumBottomNav>
     with SingleTickerProviderStateMixin {
   static const Duration _slideDuration = IeumMotionTokens.normal;
-  static const double _barHeight = 68;
+  static const double _barHeight = 72;
   static const double _indicatorAccentHeight = 3;
   static const double _indicatorAccentWidth = 28;
-  static const double _iconSize = 26;
+  static const double _iconSize = 32;
   static int _lastActiveIndex = 0;
 
   static const List<String> _routes = [
@@ -112,22 +114,27 @@ class _IeumBottomNavState extends State<IeumBottomNav>
       (
         label: l10n.navHome,
         assetId: 'ui.icon.nav_home',
+        spriteId: 'sprite.v04.ui_nav_home_active',
       ),
       (
         label: l10n.navStudy,
         assetId: 'ui.icon.nav_study',
+        spriteId: 'sprite.v04.ui_nav_learn_active',
       ),
       (
         label: l10n.navTopik,
         assetId: 'ui.icon.nav_topik',
+        spriteId: 'sprite.v04.ui_nav_topik_active',
       ),
       (
         label: l10n.navTutor,
         assetId: 'ui.icon.nav_tutor',
+        spriteId: 'sprite.v04.ui_nav_tutor_active',
       ),
       (
         label: l10n.navProfile,
         assetId: 'ui.icon.nav_profile',
+        spriteId: 'sprite.v04.ui_nav_profile_active',
       ),
     ];
 
@@ -221,20 +228,31 @@ class _IeumBottomNavState extends State<IeumBottomNav>
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   AnimatedContainer(
-                                    duration: _slideDuration,
+                                    duration: MotionScope.of(context).duration(
+                                      _slideDuration,
+                                    ),
                                     curve: Curves.easeOutCubic,
                                     transform: Matrix4.translationValues(
                                       0,
                                       active ? -IeumSpace.xxs : 0,
                                       0,
                                     ),
-                                    child: Image.asset(
-                                      AssetCatalog.resolve(item.assetId),
-                                      width: _iconSize,
-                                      height: _iconSize,
-                                      cacheWidth: 96,
-                                      cacheHeight: 96,
-                                    ),
+                                    child: active
+                                        ? SpriteSheetPlayer(
+                                            assetId: item.spriteId,
+                                            frameCount: 6,
+                                            fps: 12,
+                                            loop: false,
+                                            playing: true,
+                                            size: _iconSize,
+                                          )
+                                        : Image.asset(
+                                            AssetCatalog.resolve(item.assetId),
+                                            width: _iconSize,
+                                            height: _iconSize,
+                                            cacheWidth: 96,
+                                            cacheHeight: 96,
+                                          ),
                                   ),
                                   const SizedBox(height: IeumSpace.xxs),
                                   Text(

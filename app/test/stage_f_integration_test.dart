@@ -248,9 +248,9 @@ void main() {
         findsOneWidget);
     expect(find.byIcon(Icons.add_rounded), findsNothing);
     expect(find.byIcon(Icons.remove_rounded), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('dashboard_3d_preset_cheer')));
-    await tester.pump(const Duration(milliseconds: 80));
-    await tester.tap(find.byKey(const ValueKey('dashboard_3d_play_toggle')));
+    expect(
+        find.byKey(const ValueKey('dashboard_3d_preset_cheer')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('dashboard_3d_react_tap')));
     await tester.pump(const Duration(milliseconds: 80));
 
     await tester.tap(find.byKey(const ValueKey('dashboard_open_voxel_room')));

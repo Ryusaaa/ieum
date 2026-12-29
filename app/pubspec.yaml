@@ -39,6 +39,7 @@ flutter:
     - assets/sprites/
     - assets/sprites/characters/
     - assets/sprites/icons/
+    - assets/sprites/v0_4/
     - assets/ui/icons/
     - assets/world/backgrounds/
     - assets/world/hangul/

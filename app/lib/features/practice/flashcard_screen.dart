@@ -495,9 +495,11 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
                         fontSize: IeumTypography.flashcardSize,
                       ),
                     ),
-                    const SizedBox(height: IeumSpace.xs),
-                    Text(card.romanization, style: textTheme.bodySmall),
                     if (_revealed) ...[
+                      if (card.romanization.isNotEmpty) ...[
+                        const SizedBox(height: IeumSpace.xs),
+                        Text(card.romanization, style: textTheme.bodySmall),
+                      ],
                       const SizedBox(height: IeumSpace.m),
                       Text(
                         meaning,

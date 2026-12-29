@@ -41,12 +41,14 @@ class DashboardVoxelShowcase extends StatefulWidget {
     required this.l10n,
     required this.onOpenRoom,
     this.height,
+    this.showDebugControls = false,
   });
 
   final UserProfile profile;
   final IeumL10n l10n;
   final VoidCallback onOpenRoom;
   final double? height;
+  final bool showDebugControls;
 
   @override
   State<DashboardVoxelShowcase> createState() => _DashboardVoxelShowcaseState();
@@ -183,12 +185,13 @@ class _DashboardVoxelShowcaseState extends State<DashboardVoxelShowcase> {
                 right: IeumSpace.s,
                 child: _buildTopOverlay(),
               ),
-              Positioned(
-                left: IeumSpace.s,
-                right: IeumSpace.s,
-                bottom: IeumSpace.s,
-                child: _buildBottomControls(),
-              ),
+              if (widget.showDebugControls)
+                Positioned(
+                  left: IeumSpace.s,
+                  right: IeumSpace.s,
+                  bottom: IeumSpace.s,
+                  child: _buildBottomControls(),
+                ),
             ],
           ),
         );
@@ -408,48 +411,61 @@ class _DashboardVoxelShowcaseState extends State<DashboardVoxelShowcase> {
     );
   }
 
+  void _triggerCharacterReaction() {
+    IeumFeedback.play(FeedbackType.tap);
+    setState(() {
+      _presetIndex = (_presetIndex + 1) % _presets.length;
+      _playing = true;
+    });
+  }
+
   Widget _buildFallbackStage(_ShowcasePreset preset, bool animate) {
     return VoxelOrbitTouchSurface(
       key: const ValueKey('dashboard_3d_touch_surface'),
       camera: _camera,
       onCameraChanged: () => setState(() {}),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          IeumSpace.m,
-          IeumSpace.xxl,
-          IeumSpace.m,
-          IeumSpace.xxl,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            VoxelAvatar(
-              config: widget.profile.avatarConfig,
-              size: 92,
-              useAnimatedSprite: true,
-              state: preset.avatarState,
-            ),
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                AnimatedVoxelIcon(
-                  assetId: 'ui.icon.flame',
-                  size: 36,
-                  playing: animate,
-                ),
-                const SizedBox(height: IeumSpace.xs),
-                AnimatedVoxelIcon(
-                  assetId: 'world.reward_chest',
-                  size: 38,
-                  playing: animate,
-                ),
-              ],
-            ),
-            VoxelTutor(
-              size: 92,
-              state: preset.tutorState,
-            ),
-          ],
+      child: GestureDetector(
+        key: const ValueKey('dashboard_3d_react_tap'),
+        behavior: HitTestBehavior.translucent,
+        onTap: _triggerCharacterReaction,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            IeumSpace.m,
+            IeumSpace.xxl,
+            IeumSpace.m,
+            IeumSpace.xxl,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              VoxelAvatar(
+                config: widget.profile.avatarConfig,
+                size: 92,
+                useAnimatedSprite: true,
+                state: preset.avatarState,
+              ),
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  AnimatedVoxelIcon(
+                    assetId: 'ui.icon.flame',
+                    size: 36,
+                    playing: animate,
+                  ),
+                  const SizedBox(height: IeumSpace.xs),
+                  AnimatedVoxelIcon(
+                    assetId: 'world.reward_chest',
+                    size: 38,
+                    playing: animate,
+                  ),
+                ],
+              ),
+              VoxelTutor(
+                size: 92,
+                state: preset.tutorState,
+              ),
+            ],
+          ),
         ),
       ),
     );

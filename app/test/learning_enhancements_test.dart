@@ -190,6 +190,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Mulai latihan'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Opsi Lanjutan'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('읽기 (Reading)'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
