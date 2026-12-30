@@ -126,12 +126,10 @@ class _CategoryTabs extends StatelessWidget {
             child: PressableBlock(
               key: ValueKey('room_category_$category'),
               onTap: () => onSelect(category),
-              backgroundColor: category == selected
-                  ? tokens.bannerBackground
-                  : tokens.surface,
-              borderColor: category == selected
-                  ? tokens.bannerBackground
-                  : tokens.border,
+              backgroundColor:
+                  category == selected ? tokens.selectedFill : tokens.surface,
+              borderColor:
+                  category == selected ? tokens.selectedBorder : tokens.border,
               borderRadius: IeumRadius.s,
               padding: const EdgeInsets.symmetric(vertical: IeumSpace.mMinus),
               child: Center(
@@ -140,7 +138,7 @@ class _CategoryTabs extends StatelessWidget {
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     color: category == selected
-                        ? tokens.onBannerPrimary
+                        ? tokens.onSelectedFill
                         : tokens.textPrimary,
                   ),
                 ),

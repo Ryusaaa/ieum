@@ -561,10 +561,10 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
             child: PressableBlock(
               onTap: () => _switchMode(false),
               backgroundColor: !_isVoiceConversationMode
-                  ? tokens.bannerBackground
+                  ? tokens.selectedFill
                   : tokens.surface,
               borderColor: !_isVoiceConversationMode
-                  ? tokens.bannerBackground
+                  ? tokens.selectedBorder
                   : tokens.border,
               borderRadius: IeumRadius.s,
               padding: const EdgeInsets.symmetric(vertical: IeumSpace.s),
@@ -574,7 +574,7 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     color: !_isVoiceConversationMode
-                        ? tokens.onBannerPrimary
+                        ? tokens.onSelectedFill
                         : tokens.textPrimary,
                   ),
                 ),
@@ -586,10 +586,10 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
             child: PressableBlock(
               onTap: () => _switchMode(true),
               backgroundColor: _isVoiceConversationMode
-                  ? tokens.bannerBackground
+                  ? tokens.selectedFill
                   : tokens.surface,
               borderColor: _isVoiceConversationMode
-                  ? tokens.bannerBackground
+                  ? tokens.selectedBorder
                   : tokens.border,
               borderRadius: IeumRadius.s,
               padding: const EdgeInsets.symmetric(vertical: IeumSpace.s),
@@ -599,7 +599,7 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     color: _isVoiceConversationMode
-                        ? tokens.onBannerPrimary
+                        ? tokens.onSelectedFill
                         : tokens.textPrimary,
                   ),
                 ),
@@ -1427,10 +1427,10 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
               PressableBlock(
                 onTap: () => _voiceSession.toggleTranscript(),
                 backgroundColor: voiceState.showTranscript
-                    ? tokens.secondaryAction
+                    ? tokens.selectedFill
                     : tokens.surfaceMuted,
                 borderColor: voiceState.showTranscript
-                    ? tokens.secondaryActionBorder
+                    ? tokens.selectedBorder
                     : tokens.border,
                 borderRadius: IeumRadius.s,
                 padding: const EdgeInsets.symmetric(
@@ -1441,7 +1441,7 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                   l10n.tutorVoiceTranscriptCta,
                   style: textTheme.labelSmall?.copyWith(
                     color: voiceState.showTranscript
-                        ? tokens.onSecondaryAction
+                        ? tokens.onSelectedFill
                         : tokens.textPrimary,
                     fontWeight: FontWeight.w700,
                   ),

@@ -353,13 +353,11 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
               onTap: () => setState(() => _tab = tabs[i].$1),
               feedbackType: FeedbackType.tab,
               backgroundColor:
-                  _tab == tabs[i].$1 ? tokens.secondaryAction : tokens.surface,
-              borderColor: _tab == tabs[i].$1
-                  ? tokens.secondaryActionBorder
-                  : tokens.border,
-              shadowColor: _tab == tabs[i].$1
-                  ? tokens.secondaryActionBorder
-                  : tokens.border,
+                  _tab == tabs[i].$1 ? tokens.selectedFill : tokens.surface,
+              borderColor:
+                  _tab == tabs[i].$1 ? tokens.selectedBorder : tokens.border,
+              shadowColor:
+                  _tab == tabs[i].$1 ? tokens.selectedBorder : tokens.border,
               borderRadius: IeumRadius.s,
               shadowDepth: _tab == tabs[i].$1
                   ? IeumElevation.raised
@@ -377,7 +375,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                     fontSize: IeumTypography.captionSize,
                     fontWeight: FontWeight.w700,
                     color: _tab == tabs[i].$1
-                        ? tokens.onSecondaryAction
+                        ? tokens.onSelectedFill
                         : tokens.textPrimary,
                   ),
                 ),
@@ -518,9 +516,9 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                         },
                         feedbackType: FeedbackType.avatarPop,
                         backgroundColor:
-                            selected ? tokens.bannerBackground : tokens.surface,
+                            selected ? tokens.selectedFill : tokens.surface,
                         borderColor:
-                            selected ? tokens.bannerBackground : tokens.border,
+                            selected ? tokens.selectedBorder : tokens.border,
                         borderRadius: IeumRadius.s,
                         padding: const EdgeInsets.symmetric(
                           vertical: IeumSpace.s,
@@ -547,7 +545,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                               style: textTheme.labelMedium?.copyWith(
                                 fontWeight: FontWeight.w700,
                                 color: selected
-                                    ? tokens.onBannerPrimary
+                                    ? tokens.onSelectedFill
                                     : tokens.textPrimary,
                               ),
                             ),

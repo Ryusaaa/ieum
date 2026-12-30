@@ -1,6 +1,8 @@
-import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/features/voxel/voxel_mesh.dart';
 import 'package:ieum_app/features/voxel/voxel_room_layout.dart';
 import 'package:ieum_app/features/voxel/voxel_scene.dart';
@@ -25,40 +27,65 @@ class VoxelRoomView extends StatefulWidget {
   State<VoxelRoomView> createState() => _VoxelRoomViewState();
 }
 
-class _VoxelRoomViewState extends State<VoxelRoomView> {
+class _VoxelRoomViewState extends State<VoxelRoomView>
+    with SingleTickerProviderStateMixin {
   VoxelScene? _scene;
   int? _dragFrom;
   int? _dragTo;
-  Timer? _timer;
+  late final Ticker _ticker;
   int _tick = 0;
+  double _avatarBob = 0;
 
   @override
   void initState() {
     super.initState();
+    _ticker = createTicker(_onTick);
     _scene = VoxelScene.current;
-    if (_scene != null) {
-      _play(_scene!);
-      return;
+    if (_scene == null) {
+      VoxelScene.load().then((scene) {
+        if (mounted) {
+          setState(() => _scene = scene);
+          _syncTicker();
+        }
+      });
     }
-    VoxelScene.load().then((scene) {
-      if (mounted) {
-        setState(() => _scene = scene);
-        _play(scene);
-      }
-    });
   }
 
-  void _play(VoxelScene scene) {
-    _timer = Timer.periodic(Duration(milliseconds: 1000 ~/ scene.animFps), (_) {
-      if (mounted && TickerMode.of(context)) {
-        setState(() => _tick++);
-      }
-    });
+  void _syncTicker() {
+    final reduce = MotionScope.of(context).reduceMotion;
+    final shouldTick = _scene != null && !reduce && TickerMode.of(context);
+    if (shouldTick && !_ticker.isActive) {
+      _ticker.start();
+    } else if (!shouldTick && _ticker.isActive) {
+      _ticker.stop();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncTicker();
+  }
+
+  void _onTick(Duration elapsed) {
+    final scene = _scene;
+    if (scene == null) {
+      return;
+    }
+    final nextTick = (elapsed.inMicroseconds * scene.animFps * 2) ~/ 1000000;
+    final sec = elapsed.inMicroseconds / 1000000.0;
+    final nextBob = math.sin(sec * math.pi * 2.0) * 0.35;
+    if (mounted) {
+      setState(() {
+        _tick = nextTick;
+        _avatarBob = nextBob;
+      });
+    }
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _ticker.dispose();
     super.dispose();
   }
 
@@ -212,7 +239,10 @@ class _VoxelRoomViewState extends State<VoxelRoomView> {
                         painter: _RoomPainter(
                           view,
                           VoxelMesh.cached('shell', () => roomShell(scene)),
-                          [for (final (_, mesh) in _ordered(scene)) mesh],
+                          _ordered(scene),
+                          avatarBob: MotionScope.of(context).reduceMotion
+                              ? 0
+                              : _avatarBob,
                         ),
                       ),
                     ),
@@ -225,18 +255,26 @@ class _VoxelRoomViewState extends State<VoxelRoomView> {
 }
 
 class _RoomPainter extends CustomPainter {
-  _RoomPainter(this.view, this.shell, this.meshes);
+  _RoomPainter(this.view, this.shell, this.entries, {this.avatarBob = 0});
 
   final VoxelViewport view;
   final VoxelMesh shell;
-  final List<VoxelMesh> meshes;
+  final List<(int?, VoxelMesh)> entries;
+  final double avatarBob;
 
   @override
   void paint(Canvas canvas, Size size) {
     view.apply(canvas);
     canvas.drawPicture(shell.picture);
-    for (final mesh in meshes) {
-      canvas.drawPicture(mesh.picture);
+    for (final (slot, mesh) in entries) {
+      if (slot == null && avatarBob != 0) {
+        canvas.save();
+        canvas.translate(0, avatarBob);
+        canvas.drawPicture(mesh.picture);
+        canvas.restore();
+      } else {
+        canvas.drawPicture(mesh.picture);
+      }
     }
   }
 

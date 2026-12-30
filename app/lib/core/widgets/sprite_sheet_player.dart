@@ -30,7 +30,7 @@ class SpriteSheetPlayer extends StatefulWidget {
 class _SpriteSheetPlayerState extends State<SpriteSheetPlayer>
     with SingleTickerProviderStateMixin {
   late final Ticker _ticker;
-  int _frameIndex = 0;
+  double _exactFrame = 0;
 
   @override
   void initState() {
@@ -59,7 +59,7 @@ class _SpriteSheetPlayerState extends State<SpriteSheetPlayer>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.assetId != widget.assetId ||
         oldWidget.playing != widget.playing) {
-      _frameIndex = 0;
+      _exactFrame = 0;
       if (_ticker.isActive) {
         _ticker.stop();
       }
@@ -71,17 +71,17 @@ class _SpriteSheetPlayerState extends State<SpriteSheetPlayer>
     if (!widget.playing || widget.fps <= 0 || widget.frameCount <= 1) {
       return;
     }
-    final rawFrame = (elapsed.inMilliseconds * widget.fps) ~/ 1000;
+    final rawFrame = (elapsed.inMicroseconds * widget.fps) / 1000000.0;
     final nextFrame = widget.loop
         ? rawFrame % widget.frameCount
-        : rawFrame.clamp(0, widget.frameCount - 1);
+        : rawFrame.clamp(0.0, (widget.frameCount - 1).toDouble());
     if (!widget.loop &&
         nextFrame >= widget.frameCount - 1 &&
         _ticker.isActive) {
       _ticker.stop();
     }
-    if (nextFrame != _frameIndex && mounted) {
-      setState(() => _frameIndex = nextFrame);
+    if (mounted) {
+      setState(() => _exactFrame = nextFrame);
     }
   }
 
@@ -91,40 +91,79 @@ class _SpriteSheetPlayerState extends State<SpriteSheetPlayer>
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final reduce = MotionScope.of(context).reduceMotion;
-    final activeFrame = reduce
-        ? ((!widget.loop && widget.playing && widget.frameCount > 1)
-            ? widget.frameCount - 1
-            : 0)
-        : (widget.playing ? _frameIndex : 0);
-    final sheetWidth = widget.size * widget.frameCount;
-
-    final sprite = SizedBox(
-      width: widget.size,
-      height: widget.size,
-      child: ClipRect(
-        child: OverflowBox(
-          alignment: Alignment.topLeft,
-          minWidth: sheetWidth,
-          maxWidth: sheetWidth,
-          minHeight: widget.size,
-          maxHeight: widget.size,
-          child: Transform.translate(
-            offset: Offset(-activeFrame * widget.size, 0),
-            child: Image.asset(
-              AssetCatalog.resolve(widget.assetId),
-              width: sheetWidth,
-              height: widget.size,
-              fit: BoxFit.fill,
-              gaplessPlayback: true,
-              filterQuality: FilterQuality.medium,
-            ),
+  Widget _buildFrameSlice(
+    String resolvedAsset,
+    double sheetWidth,
+    int frameIndex, {
+    double? opacity,
+  }) {
+    return ClipRect(
+      child: OverflowBox(
+        alignment: Alignment.topLeft,
+        minWidth: sheetWidth,
+        maxWidth: sheetWidth,
+        minHeight: widget.size,
+        maxHeight: widget.size,
+        child: Transform.translate(
+          offset: Offset(-frameIndex * widget.size, 0),
+          child: Image.asset(
+            resolvedAsset,
+            width: sheetWidth,
+            height: widget.size,
+            fit: BoxFit.fill,
+            gaplessPlayback: true,
+            filterQuality: FilterQuality.medium,
+            opacity: opacity == null
+                ? null
+                : AlwaysStoppedAnimation<double>(opacity),
           ),
         ),
       ),
     );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = MotionScope.of(context).reduceMotion;
+    final resolvedAsset = AssetCatalog.resolve(widget.assetId);
+    final sheetWidth = widget.size * widget.frameCount;
+
+    late final Widget sprite;
+    if (reduce || !widget.playing || widget.frameCount <= 1) {
+      final activeFrame =
+          reduce && !widget.loop && widget.playing && widget.frameCount > 1
+              ? widget.frameCount - 1
+              : 0;
+      sprite = SizedBox(
+        width: widget.size,
+        height: widget.size,
+        child: _buildFrameSlice(resolvedAsset, sheetWidth, activeFrame),
+      );
+    } else {
+      final frameA = _exactFrame.floor() % widget.frameCount;
+      final rawFrac = _exactFrame - _exactFrame.floor();
+      final blend = rawFrac * rawFrac * (3.0 - 2.0 * rawFrac);
+      final frameB = widget.loop
+          ? (frameA + 1) % widget.frameCount
+          : (frameA + 1).clamp(0, widget.frameCount - 1);
+      sprite = SizedBox(
+        width: widget.size,
+        height: widget.size,
+        child: Stack(
+          fit: StackFit.passthrough,
+          children: [
+            _buildFrameSlice(resolvedAsset, sheetWidth, frameA),
+            if (frameB != frameA && blend > 0.01)
+              _buildFrameSlice(
+                resolvedAsset,
+                sheetWidth,
+                frameB,
+                opacity: blend,
+              ),
+          ],
+        ),
+      );
+    }
 
     if (widget.semanticLabel == null) {
       return sprite;

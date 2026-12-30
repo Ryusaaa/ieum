@@ -91,6 +91,10 @@ void main() {
         IeumThemeTokens.light(),
         IeumThemeTokens.dark(),
         IeumThemeTokens.sky(),
+        IeumThemeTokens.sakura(),
+        IeumThemeTokens.matcha(),
+        IeumThemeTokens.lavender(),
+        IeumThemeTokens.hanji(),
       ]) {
         expect(
           _contrastRatio(tokens.textPrimary, tokens.background),
@@ -106,6 +110,10 @@ void main() {
         );
         expect(
           _contrastRatio(tokens.onSecondaryAction, tokens.secondaryAction),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          _contrastRatio(tokens.onSelectedFill, tokens.selectedFill),
           greaterThanOrEqualTo(4.5),
         );
       }

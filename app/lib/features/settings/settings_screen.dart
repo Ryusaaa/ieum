@@ -376,6 +376,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         (IeumThemePreference.dark, l10n.themeDark, IeumColors.night),
         (IeumThemePreference.sky, l10n.themeSky, IeumColors.skyPrimary),
       ],
+      [
+        (
+          IeumThemePreference.sakura,
+          l10n.themeSakura,
+          IeumColors.sakuraPrimary
+        ),
+        (
+          IeumThemePreference.matcha,
+          l10n.themeMatcha,
+          IeumColors.matchaPrimary
+        ),
+      ],
+      [
+        (
+          IeumThemePreference.lavender,
+          l10n.themeLavender,
+          IeumColors.lavenderPrimary,
+        ),
+        (IeumThemePreference.hanji, l10n.themeHanji, IeumColors.hanjiPrimary),
+      ],
     ];
     return Column(
       children: [
@@ -412,8 +432,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return PressableBlock(
       onTap: onTap,
       feedbackType: FeedbackType.tab,
-      backgroundColor: active ? tokens.primaryAction : tokens.surface,
-      borderColor: active ? tokens.primaryActionBorder : tokens.border,
+      backgroundColor: active ? tokens.selectedFill : tokens.surface,
+      borderColor: active ? tokens.selectedBorder : tokens.border,
       padding: const EdgeInsets.symmetric(
         vertical: IeumSpace.sPlus,
         horizontal: IeumSpace.s,
@@ -428,7 +448,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               shape: BoxShape.circle,
               color: swatch,
               border: Border.all(
-                color: active ? tokens.onPrimaryAction : tokens.border,
+                color: active ? tokens.onSelectedFill : tokens.border,
               ),
             ),
           ),
@@ -441,7 +461,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               style: TextStyle(
                 fontSize: IeumTypography.captionSize,
                 fontWeight: FontWeight.w700,
-                color: active ? tokens.onPrimaryAction : tokens.textPrimary,
+                color: active ? tokens.onSelectedFill : tokens.textPrimary,
               ),
             ),
           ),
@@ -464,9 +484,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             child: PressableBlock(
               onTap: () => ref.read(profileProvider.notifier).setLanguage(lang),
               feedbackType: FeedbackType.toggle,
-              backgroundColor: active ? tokens.secondaryAction : tokens.surface,
-              borderColor:
-                  active ? tokens.secondaryActionBorder : tokens.border,
+              backgroundColor: active ? tokens.selectedFill : tokens.surface,
+              borderColor: active ? tokens.selectedBorder : tokens.border,
               borderRadius: IeumRadius.s,
               padding: const EdgeInsets.symmetric(vertical: IeumSpace.m),
               child: Center(
@@ -474,8 +493,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   lang.label,
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color:
-                        active ? tokens.onSecondaryAction : tokens.textPrimary,
+                    color: active ? tokens.onSelectedFill : tokens.textPrimary,
                   ),
                 ),
               ),
@@ -501,8 +519,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _appliedBanner = null;
               }),
               feedbackType: FeedbackType.toggle,
-              backgroundColor: active ? tokens.primaryAction : tokens.surface,
-              borderColor: active ? tokens.primaryActionBorder : tokens.border,
+              backgroundColor: active ? tokens.selectedFill : tokens.surface,
+              borderColor: active ? tokens.selectedBorder : tokens.border,
               borderRadius: IeumRadius.s,
               padding: const EdgeInsets.symmetric(vertical: IeumSpace.sPlus),
               child: Center(
@@ -510,7 +528,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   '$level',
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: active ? tokens.onPrimaryAction : tokens.textPrimary,
+                    color: active ? tokens.onSelectedFill : tokens.textPrimary,
                   ),
                 ),
               ),

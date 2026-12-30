@@ -365,9 +365,8 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
         PressableBlock(
           onTap: () => setState(() => _slowVoice = !_slowVoice),
           feedbackType: FeedbackType.toggle,
-          backgroundColor: _slowVoice ? tokens.secondaryAction : tokens.surface,
-          borderColor:
-              _slowVoice ? tokens.secondaryActionBorder : tokens.border,
+          backgroundColor: _slowVoice ? tokens.selectedFill : tokens.surface,
+          borderColor: _slowVoice ? tokens.selectedBorder : tokens.border,
           borderRadius: IeumRadius.pill,
           padding: const EdgeInsets.symmetric(
             horizontal: IeumSpace.m,
@@ -378,7 +377,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
             style: TextStyle(
               fontSize: IeumTypography.captionSize,
               fontWeight: FontWeight.w700,
-              color: _slowVoice ? tokens.onSecondaryAction : tokens.textPrimary,
+              color: _slowVoice ? tokens.onSelectedFill : tokens.textPrimary,
             ),
           ),
         ),
@@ -395,8 +394,8 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
     return PressableBlock(
       onTap: onTap,
       feedbackType: FeedbackType.tab,
-      backgroundColor: active ? tokens.secondaryAction : tokens.surface,
-      borderColor: active ? tokens.secondaryActionBorder : tokens.border,
+      backgroundColor: active ? tokens.selectedFill : tokens.surface,
+      borderColor: active ? tokens.selectedBorder : tokens.border,
       borderRadius: IeumRadius.pill,
       shadowDepth: active ? IeumElevation.subtle : IeumElevation.none,
       padding: const EdgeInsets.symmetric(
@@ -408,7 +407,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
         style: TextStyle(
           fontSize: IeumTypography.captionSize,
           fontWeight: FontWeight.w700,
-          color: active ? tokens.onSecondaryAction : tokens.textPrimary,
+          color: active ? tokens.onSelectedFill : tokens.textPrimary,
         ),
       ),
     );

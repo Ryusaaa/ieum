@@ -56,9 +56,8 @@ class _VoxelAvatarBuilderState extends State<VoxelAvatarBuilder> {
                   onTap: () => setState(() => _category = cat),
                   feedbackType: FeedbackType.tab,
                   backgroundColor:
-                      active ? tokens.secondaryAction : tokens.surface,
-                  borderColor:
-                      active ? tokens.secondaryActionBorder : tokens.border,
+                      active ? tokens.selectedFill : tokens.surface,
+                  borderColor: active ? tokens.selectedBorder : tokens.border,
                   borderRadius: IeumRadius.pill,
                   shadowDepth:
                       active ? IeumElevation.subtle : IeumElevation.none,
@@ -72,9 +71,8 @@ class _VoxelAvatarBuilderState extends State<VoxelAvatarBuilder> {
                       fontFamily: IeumTypography.uiFontFamily,
                       fontSize: IeumTypography.captionSize,
                       fontWeight: FontWeight.w700,
-                      color: active
-                          ? tokens.onSecondaryAction
-                          : tokens.textPrimary,
+                      color:
+                          active ? tokens.onSelectedFill : tokens.textPrimary,
                     ),
                   ),
                 ),

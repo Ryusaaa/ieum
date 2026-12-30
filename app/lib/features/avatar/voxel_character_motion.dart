@@ -28,12 +28,6 @@ class VoxelPoseCalculator {
   VoxelPoseCalculator._();
 
   static const double _maxDistort = 0.10;
-  static const int _blockSteps = 3;
-
-  static double _stepped(double raw) {
-    final s = (raw * _blockSteps).round() / _blockSteps;
-    return s;
-  }
 
   static CharacterPose compute(
     IeumCharacterState state,
@@ -53,10 +47,11 @@ class VoxelPoseCalculator {
     }
     final wave = math.sin(phase * math.pi * 2);
     final absWave = wave.abs();
+    final smoothWave = 0.5 - 0.5 * math.cos(phase * math.pi * 2);
     return switch (state) {
       IeumCharacterState.idle => CharacterPose(
           dx: math.sin(phase * math.pi) * 1.5,
-          dy: -_stepped(absWave) * 2.0,
+          dy: -smoothWave * 2.0,
           scaleX: 1.0,
           scaleY: 1.0,
           tiltZ: 0.0,
@@ -64,31 +59,31 @@ class VoxelPoseCalculator {
         ),
       IeumCharacterState.wave => CharacterPose(
           dx: 0,
-          dy: -_stepped(absWave) * 4.0,
+          dy: -absWave * 4.0,
           scaleX: 1.0,
-          scaleY: 1.0 + _stepped(absWave) * 0.04,
+          scaleY: 1.0 + absWave * 0.04,
           tiltZ: math.sin(phase * math.pi * 4) * 0.07,
           turnYaw: 0.0,
         ),
       IeumCharacterState.cheer => CharacterPose(
           dx: 0,
-          dy: -_stepped(absWave) * 10.0,
-          scaleX: 1.0 - _stepped(absWave) * 0.06,
-          scaleY: 1.0 + _stepped(absWave) * _maxDistort,
+          dy: -absWave * 10.0,
+          scaleX: 1.0 - absWave * 0.06,
+          scaleY: 1.0 + absWave * _maxDistort,
           tiltZ: wave * 0.04,
           turnYaw: 0.0,
         ),
       IeumCharacterState.celebrate => CharacterPose(
           dx: wave * 3.0,
-          dy: -_stepped(absWave) * 14.0,
-          scaleX: 1.0 - _stepped(absWave) * 0.08,
-          scaleY: 1.0 + _stepped(absWave) * _maxDistort,
+          dy: -absWave * 14.0,
+          scaleX: 1.0 - absWave * 0.08,
+          scaleY: 1.0 + absWave * _maxDistort,
           tiltZ: wave * 0.06,
           turnYaw: math.sin(phase * math.pi * 2) * 0.16,
         ),
       IeumCharacterState.think => CharacterPose(
           dx: -1.5,
-          dy: -_stepped(absWave) * 1.5,
+          dy: -smoothWave * 1.5,
           scaleX: 1.0,
           scaleY: 1.0,
           tiltZ: -0.05 + wave * 0.02,
@@ -105,7 +100,7 @@ class VoxelPoseCalculator {
       IeumCharacterState.talk => _computeTalkPose(phase, amplitude),
       IeumCharacterState.listen => CharacterPose(
           dx: 0,
-          dy: -_stepped(absWave) * 2.0,
+          dy: -smoothWave * 2.0,
           scaleX: 1.02,
           scaleY: 1.02,
           tiltZ: 0.04,
@@ -113,7 +108,7 @@ class VoxelPoseCalculator {
         ),
       IeumCharacterState.sleep => CharacterPose(
           dx: 0,
-          dy: 4.0 + _stepped(absWave) * 1.5,
+          dy: 4.0 + smoothWave * 1.5,
           scaleX: 1.03,
           scaleY: 0.95,
           tiltZ: 0.04,
@@ -135,7 +130,7 @@ class VoxelPoseCalculator {
     final mouthPulse = (math.sin(phase * math.pi * 6).abs() * 0.5 + 0.5) * amp;
     return CharacterPose(
       dx: 0,
-      dy: -_stepped(mouthPulse) * 3.0,
+      dy: -mouthPulse * 3.0,
       scaleX: 1.0 - mouthPulse * 0.03,
       scaleY: 1.0 + mouthPulse * 0.06,
       tiltZ: math.sin(phase * math.pi * 2) * 0.025,

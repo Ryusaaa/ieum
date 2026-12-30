@@ -127,6 +127,178 @@ void main() {
           GeneratedDesignTokens.skyBannerDark,
           IeumColors.skyBannerDark,
         ),
+        'dark_gold': (GeneratedDesignTokens.darkGold, IeumColors.darkGold),
+        'dark_gold_dark': (
+          GeneratedDesignTokens.darkGoldDark,
+          IeumColors.darkGoldDark,
+        ),
+        'sakura_paper': (
+          GeneratedDesignTokens.sakuraPaper,
+          IeumColors.sakuraPaper,
+        ),
+        'sakura_surface': (
+          GeneratedDesignTokens.sakuraSurface,
+          IeumColors.sakuraSurface,
+        ),
+        'sakura_muted': (
+          GeneratedDesignTokens.sakuraMuted,
+          IeumColors.sakuraMuted,
+        ),
+        'sakura_border': (
+          GeneratedDesignTokens.sakuraBorder,
+          IeumColors.sakuraBorder,
+        ),
+        'sakura_ink': (GeneratedDesignTokens.sakuraInk, IeumColors.sakuraInk),
+        'sakura_ink_soft': (
+          GeneratedDesignTokens.sakuraInkSoft,
+          IeumColors.sakuraInkSoft,
+        ),
+        'sakura_primary': (
+          GeneratedDesignTokens.sakuraPrimary,
+          IeumColors.sakuraPrimary,
+        ),
+        'sakura_primary_dark': (
+          GeneratedDesignTokens.sakuraPrimaryDark,
+          IeumColors.sakuraPrimaryDark,
+        ),
+        'sakura_secondary': (
+          GeneratedDesignTokens.sakuraSecondary,
+          IeumColors.sakuraSecondary,
+        ),
+        'sakura_banner': (
+          GeneratedDesignTokens.sakuraBanner,
+          IeumColors.sakuraBanner,
+        ),
+        'sakura_banner_accent': (
+          GeneratedDesignTokens.sakuraBannerAccent,
+          IeumColors.sakuraBannerAccent,
+        ),
+        'matcha_paper': (
+          GeneratedDesignTokens.matchaPaper,
+          IeumColors.matchaPaper,
+        ),
+        'matcha_surface': (
+          GeneratedDesignTokens.matchaSurface,
+          IeumColors.matchaSurface,
+        ),
+        'matcha_muted': (
+          GeneratedDesignTokens.matchaMuted,
+          IeumColors.matchaMuted,
+        ),
+        'matcha_border': (
+          GeneratedDesignTokens.matchaBorder,
+          IeumColors.matchaBorder,
+        ),
+        'matcha_ink': (GeneratedDesignTokens.matchaInk, IeumColors.matchaInk),
+        'matcha_ink_soft': (
+          GeneratedDesignTokens.matchaInkSoft,
+          IeumColors.matchaInkSoft,
+        ),
+        'matcha_primary': (
+          GeneratedDesignTokens.matchaPrimary,
+          IeumColors.matchaPrimary,
+        ),
+        'matcha_primary_dark': (
+          GeneratedDesignTokens.matchaPrimaryDark,
+          IeumColors.matchaPrimaryDark,
+        ),
+        'matcha_secondary': (
+          GeneratedDesignTokens.matchaSecondary,
+          IeumColors.matchaSecondary,
+        ),
+        'matcha_banner': (
+          GeneratedDesignTokens.matchaBanner,
+          IeumColors.matchaBanner,
+        ),
+        'matcha_banner_accent': (
+          GeneratedDesignTokens.matchaBannerAccent,
+          IeumColors.matchaBannerAccent,
+        ),
+        'lavender_paper': (
+          GeneratedDesignTokens.lavenderPaper,
+          IeumColors.lavenderPaper,
+        ),
+        'lavender_surface': (
+          GeneratedDesignTokens.lavenderSurface,
+          IeumColors.lavenderSurface,
+        ),
+        'lavender_muted': (
+          GeneratedDesignTokens.lavenderMuted,
+          IeumColors.lavenderMuted,
+        ),
+        'lavender_border': (
+          GeneratedDesignTokens.lavenderBorder,
+          IeumColors.lavenderBorder,
+        ),
+        'lavender_ink': (
+          GeneratedDesignTokens.lavenderInk,
+          IeumColors.lavenderInk,
+        ),
+        'lavender_ink_soft': (
+          GeneratedDesignTokens.lavenderInkSoft,
+          IeumColors.lavenderInkSoft,
+        ),
+        'lavender_primary': (
+          GeneratedDesignTokens.lavenderPrimary,
+          IeumColors.lavenderPrimary,
+        ),
+        'lavender_primary_dark': (
+          GeneratedDesignTokens.lavenderPrimaryDark,
+          IeumColors.lavenderPrimaryDark,
+        ),
+        'lavender_secondary': (
+          GeneratedDesignTokens.lavenderSecondary,
+          IeumColors.lavenderSecondary,
+        ),
+        'lavender_banner': (
+          GeneratedDesignTokens.lavenderBanner,
+          IeumColors.lavenderBanner,
+        ),
+        'lavender_banner_accent': (
+          GeneratedDesignTokens.lavenderBannerAccent,
+          IeumColors.lavenderBannerAccent,
+        ),
+        'hanji_paper': (
+          GeneratedDesignTokens.hanjiPaper,
+          IeumColors.hanjiPaper,
+        ),
+        'hanji_surface': (
+          GeneratedDesignTokens.hanjiSurface,
+          IeumColors.hanjiSurface,
+        ),
+        'hanji_muted': (
+          GeneratedDesignTokens.hanjiMuted,
+          IeumColors.hanjiMuted,
+        ),
+        'hanji_border': (
+          GeneratedDesignTokens.hanjiBorder,
+          IeumColors.hanjiBorder,
+        ),
+        'hanji_ink': (GeneratedDesignTokens.hanjiInk, IeumColors.hanjiInk),
+        'hanji_ink_soft': (
+          GeneratedDesignTokens.hanjiInkSoft,
+          IeumColors.hanjiInkSoft,
+        ),
+        'hanji_primary': (
+          GeneratedDesignTokens.hanjiPrimary,
+          IeumColors.hanjiPrimary,
+        ),
+        'hanji_primary_dark': (
+          GeneratedDesignTokens.hanjiPrimaryDark,
+          IeumColors.hanjiPrimaryDark,
+        ),
+        'hanji_secondary': (
+          GeneratedDesignTokens.hanjiSecondary,
+          IeumColors.hanjiSecondary,
+        ),
+        'hanji_banner': (
+          GeneratedDesignTokens.hanjiBanner,
+          IeumColors.hanjiBanner,
+        ),
+        'hanji_banner_accent': (
+          GeneratedDesignTokens.hanjiBannerAccent,
+          IeumColors.hanjiBannerAccent,
+        ),
       };
 
       expect(colors.keys.toSet(), expectedColors.keys.toSet());
@@ -242,19 +414,41 @@ void main() {
       final lightTheme = IeumTheme.light();
       final darkTheme = IeumTheme.dark();
       final skyTheme = IeumTheme.sky();
+      final sakuraTheme = IeumTheme.sakura();
+      final matchaTheme = IeumTheme.matcha();
+      final lavenderTheme = IeumTheme.lavender();
+      final hanjiTheme = IeumTheme.hanji();
       final lightExt = lightTheme.extension<IeumThemeTokens>();
       final darkExt = darkTheme.extension<IeumThemeTokens>();
       final skyExt = skyTheme.extension<IeumThemeTokens>();
+      final sakuraExt = sakuraTheme.extension<IeumThemeTokens>();
+      final matchaExt = matchaTheme.extension<IeumThemeTokens>();
+      final lavenderExt = lavenderTheme.extension<IeumThemeTokens>();
+      final hanjiExt = hanjiTheme.extension<IeumThemeTokens>();
 
       expect(lightExt, isNotNull);
       expect(darkExt, isNotNull);
       expect(skyExt, isNotNull);
+      expect(sakuraExt, isNotNull);
+      expect(matchaExt, isNotNull);
+      expect(lavenderExt, isNotNull);
+      expect(hanjiExt, isNotNull);
       expect(lightExt!.isDark, isFalse);
       expect(darkExt!.isDark, isTrue);
       expect(skyExt!.isDark, isFalse);
+      expect(sakuraExt!.isDark, isFalse);
+      expect(matchaExt!.isDark, isFalse);
+      expect(lavenderExt!.isDark, isFalse);
+      expect(hanjiExt!.isDark, isFalse);
       expect(lightTheme.scaffoldBackgroundColor, IeumColors.paper);
       expect(darkTheme.scaffoldBackgroundColor, IeumColors.night);
       expect(skyTheme.scaffoldBackgroundColor, IeumColors.skyPaper);
+      expect(sakuraTheme.scaffoldBackgroundColor, IeumColors.sakuraPaper);
+      expect(matchaTheme.scaffoldBackgroundColor, IeumColors.matchaPaper);
+      expect(lavenderTheme.scaffoldBackgroundColor, IeumColors.lavenderPaper);
+      expect(hanjiTheme.scaffoldBackgroundColor, IeumColors.hanjiPaper);
+      expect(darkExt.selectedFill, isNot(equals(darkExt.surface)));
+      expect(darkExt.selectedFill, isNot(equals(darkExt.bannerBackground)));
 
       final copied = lightExt.copyWith(cardRadius: IeumRadius.l);
       expect(copied.cardRadius, IeumRadius.l);
@@ -309,6 +503,10 @@ void main() {
         ('light', IeumThemeTokens.light()),
         ('dark', IeumThemeTokens.dark()),
         ('sky', IeumThemeTokens.sky()),
+        ('sakura', IeumThemeTokens.sakura()),
+        ('matcha', IeumThemeTokens.matcha()),
+        ('lavender', IeumThemeTokens.lavender()),
+        ('hanji', IeumThemeTokens.hanji()),
       ]) {
         final semanticPairs = <(String, Color, Color)>[
           (
@@ -340,6 +538,11 @@ void main() {
             '$modeLabel onSecondaryAction/secondaryAction',
             tokens.onSecondaryAction,
             tokens.secondaryAction
+          ),
+          (
+            '$modeLabel onSelectedFill/selectedFill',
+            tokens.onSelectedFill,
+            tokens.selectedFill
           ),
           (
             '$modeLabel onBannerPrimary/bannerBackground',

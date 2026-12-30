@@ -6,7 +6,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-enum IeumThemePreference { system, light, dark, sky }
+enum IeumThemePreference {
+  system,
+  light,
+  dark,
+  sky,
+  sakura,
+  matcha,
+  lavender,
+  hanji,
+}
 
 class AppSettingsState {
   const AppSettingsState({
@@ -23,9 +32,14 @@ class AppSettingsState {
 
   ThemeMode get themeMode => switch (themePreference) {
         IeumThemePreference.system => ThemeMode.system,
-        IeumThemePreference.light => ThemeMode.light,
         IeumThemePreference.dark => ThemeMode.dark,
-        IeumThemePreference.sky => ThemeMode.light,
+        IeumThemePreference.light ||
+        IeumThemePreference.sky ||
+        IeumThemePreference.sakura ||
+        IeumThemePreference.matcha ||
+        IeumThemePreference.lavender ||
+        IeumThemePreference.hanji =>
+          ThemeMode.light,
       };
 
   AppSettingsState copyWith({
@@ -76,6 +90,10 @@ class SettingsController extends Notifier<AppSettingsState> {
         'light' => IeumThemePreference.light,
         'dark' => IeumThemePreference.dark,
         'sky' => IeumThemePreference.sky,
+        'sakura' => IeumThemePreference.sakura,
+        'matcha' => IeumThemePreference.matcha,
+        'lavender' => IeumThemePreference.lavender,
+        'hanji' => IeumThemePreference.hanji,
         _ => IeumThemePreference.system,
       };
       final next = AppSettingsState(
@@ -130,6 +148,10 @@ class SettingsController extends Notifier<AppSettingsState> {
       IeumThemePreference.light => 'light',
       IeumThemePreference.dark => 'dark',
       IeumThemePreference.sky => 'sky',
+      IeumThemePreference.sakura => 'sakura',
+      IeumThemePreference.matcha => 'matcha',
+      IeumThemePreference.lavender => 'lavender',
+      IeumThemePreference.hanji => 'hanji',
       IeumThemePreference.system => 'system',
     };
     unawaited(_saveString(_themeModeKey, raw));

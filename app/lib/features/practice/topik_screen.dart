@@ -267,12 +267,10 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
               key: ValueKey('topik_level_$level'),
               onTap: () => _selectLevel(level, topikCtrl),
               feedbackType: FeedbackType.tab,
-              backgroundColor: chosenTarget == level
-                  ? tokens.bannerBackground
-                  : tokens.surface,
-              borderColor: chosenTarget == level
-                  ? tokens.bannerBackground
-                  : tokens.border,
+              backgroundColor:
+                  chosenTarget == level ? tokens.selectedFill : tokens.surface,
+              borderColor:
+                  chosenTarget == level ? tokens.selectedBorder : tokens.border,
               borderRadius: IeumRadius.s,
               shadowDepth: IeumElevation.none,
               padding: const EdgeInsets.symmetric(vertical: IeumSpace.mMinus),
@@ -282,7 +280,7 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     color: chosenTarget == level
-                        ? tokens.onBannerPrimary
+                        ? tokens.onSelectedFill
                         : tokens.textPrimary,
                   ),
                 ),

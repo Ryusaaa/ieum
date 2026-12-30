@@ -33,6 +33,60 @@ class IeumColors {
   static const Color skyPrimaryDark = GeneratedDesignTokens.skyPrimaryDark;
   static const Color skyBanner = GeneratedDesignTokens.skyBanner;
   static const Color skyBannerDark = GeneratedDesignTokens.skyBannerDark;
+  static const Color darkGold = GeneratedDesignTokens.darkGold;
+  static const Color darkGoldDark = GeneratedDesignTokens.darkGoldDark;
+  static const Color sakuraPaper = GeneratedDesignTokens.sakuraPaper;
+  static const Color sakuraSurface = GeneratedDesignTokens.sakuraSurface;
+  static const Color sakuraMuted = GeneratedDesignTokens.sakuraMuted;
+  static const Color sakuraBorder = GeneratedDesignTokens.sakuraBorder;
+  static const Color sakuraInk = GeneratedDesignTokens.sakuraInk;
+  static const Color sakuraInkSoft = GeneratedDesignTokens.sakuraInkSoft;
+  static const Color sakuraPrimary = GeneratedDesignTokens.sakuraPrimary;
+  static const Color sakuraPrimaryDark =
+      GeneratedDesignTokens.sakuraPrimaryDark;
+  static const Color sakuraSecondary = GeneratedDesignTokens.sakuraSecondary;
+  static const Color sakuraBanner = GeneratedDesignTokens.sakuraBanner;
+  static const Color sakuraBannerAccent =
+      GeneratedDesignTokens.sakuraBannerAccent;
+  static const Color matchaPaper = GeneratedDesignTokens.matchaPaper;
+  static const Color matchaSurface = GeneratedDesignTokens.matchaSurface;
+  static const Color matchaMuted = GeneratedDesignTokens.matchaMuted;
+  static const Color matchaBorder = GeneratedDesignTokens.matchaBorder;
+  static const Color matchaInk = GeneratedDesignTokens.matchaInk;
+  static const Color matchaInkSoft = GeneratedDesignTokens.matchaInkSoft;
+  static const Color matchaPrimary = GeneratedDesignTokens.matchaPrimary;
+  static const Color matchaPrimaryDark =
+      GeneratedDesignTokens.matchaPrimaryDark;
+  static const Color matchaSecondary = GeneratedDesignTokens.matchaSecondary;
+  static const Color matchaBanner = GeneratedDesignTokens.matchaBanner;
+  static const Color matchaBannerAccent =
+      GeneratedDesignTokens.matchaBannerAccent;
+  static const Color lavenderPaper = GeneratedDesignTokens.lavenderPaper;
+  static const Color lavenderSurface = GeneratedDesignTokens.lavenderSurface;
+  static const Color lavenderMuted = GeneratedDesignTokens.lavenderMuted;
+  static const Color lavenderBorder = GeneratedDesignTokens.lavenderBorder;
+  static const Color lavenderInk = GeneratedDesignTokens.lavenderInk;
+  static const Color lavenderInkSoft = GeneratedDesignTokens.lavenderInkSoft;
+  static const Color lavenderPrimary = GeneratedDesignTokens.lavenderPrimary;
+  static const Color lavenderPrimaryDark =
+      GeneratedDesignTokens.lavenderPrimaryDark;
+  static const Color lavenderSecondary =
+      GeneratedDesignTokens.lavenderSecondary;
+  static const Color lavenderBanner = GeneratedDesignTokens.lavenderBanner;
+  static const Color lavenderBannerAccent =
+      GeneratedDesignTokens.lavenderBannerAccent;
+  static const Color hanjiPaper = GeneratedDesignTokens.hanjiPaper;
+  static const Color hanjiSurface = GeneratedDesignTokens.hanjiSurface;
+  static const Color hanjiMuted = GeneratedDesignTokens.hanjiMuted;
+  static const Color hanjiBorder = GeneratedDesignTokens.hanjiBorder;
+  static const Color hanjiInk = GeneratedDesignTokens.hanjiInk;
+  static const Color hanjiInkSoft = GeneratedDesignTokens.hanjiInkSoft;
+  static const Color hanjiPrimary = GeneratedDesignTokens.hanjiPrimary;
+  static const Color hanjiPrimaryDark = GeneratedDesignTokens.hanjiPrimaryDark;
+  static const Color hanjiSecondary = GeneratedDesignTokens.hanjiSecondary;
+  static const Color hanjiBanner = GeneratedDesignTokens.hanjiBanner;
+  static const Color hanjiBannerAccent =
+      GeneratedDesignTokens.hanjiBannerAccent;
   static const Color skinTone1 = Color(0xFFF3D7BE);
   static const Color skinTone2 = Color(0xFFDFB995);
   static const Color skinTone3 = Color(0xFFC99B72);

@@ -478,9 +478,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             child: PressableBlock(
               onTap: () => ref.read(profileProvider.notifier).setLanguage(lang),
               feedbackType: FeedbackType.toggle,
-              backgroundColor: active ? tokens.secondaryAction : tokens.surface,
-              borderColor:
-                  active ? tokens.secondaryActionBorder : tokens.border,
+              backgroundColor: active ? tokens.selectedFill : tokens.surface,
+              borderColor: active ? tokens.selectedBorder : tokens.border,
               borderRadius: IeumRadius.s,
               padding: const EdgeInsets.symmetric(vertical: IeumSpace.s),
               child: Center(
@@ -489,8 +488,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   style: TextStyle(
                     fontSize: IeumTypography.captionSize,
                     fontWeight: FontWeight.w700,
-                    color:
-                        active ? tokens.onSecondaryAction : tokens.textPrimary,
+                    color: active ? tokens.onSelectedFill : tokens.textPrimary,
                   ),
                 ),
               ),

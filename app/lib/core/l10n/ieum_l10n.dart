@@ -986,6 +986,10 @@ class IeumL10n {
   String get themeLight => _pick('Terang', 'Light', '라이트');
   String get themeDark => _pick('Gelap', 'Dark', '다크');
   String get themeSky => _pick('Biru Langit', 'Sky Blue', '하늘색');
+  String get themeSakura => _pick('Sakura', 'Sakura', '벚꽃');
+  String get themeMatcha => _pick('Matcha', 'Matcha', '말차');
+  String get themeLavender => _pick('Senja Lavender', 'Lavender Dusk', '라벤더');
+  String get themeHanji => _pick('Hanji', 'Hanji', '한지');
   String get islandMapTitle =>
       _pick('Peta Pulau Belajar', 'Learning Island Map', '학습 섬 지도');
   String get roomInventoryCta =>

@@ -335,8 +335,8 @@ class _GrammarStudioScreenState extends ConsumerState<GrammarStudioScreen> {
     final selected = _sourceFilter == key;
     return PressableBlock(
       onTap: () => setState(() => _sourceFilter = key),
-      backgroundColor: selected ? tokens.secondaryAction : tokens.surfaceMuted,
-      borderColor: selected ? tokens.secondaryActionBorder : tokens.border,
+      backgroundColor: selected ? tokens.selectedFill : tokens.surfaceMuted,
+      borderColor: selected ? tokens.selectedBorder : tokens.border,
       borderRadius: IeumRadius.pill,
       padding: const EdgeInsets.symmetric(
         horizontal: IeumSpace.m,
@@ -345,7 +345,7 @@ class _GrammarStudioScreenState extends ConsumerState<GrammarStudioScreen> {
       child: Text(
         label,
         style: textTheme.labelSmall?.copyWith(
-          color: selected ? tokens.onSecondaryAction : tokens.textPrimary,
+          color: selected ? tokens.onSelectedFill : tokens.textPrimary,
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -468,10 +468,10 @@ class _GrammarStudioScreenState extends ConsumerState<GrammarStudioScreen> {
               PressableBlock(
                 onTap: () => setState(() => _selectedUnitIndex = null),
                 backgroundColor: _selectedUnitIndex == null
-                    ? tokens.secondaryAction
+                    ? tokens.selectedFill
                     : tokens.surfaceMuted,
                 borderColor: _selectedUnitIndex == null
-                    ? tokens.secondaryActionBorder
+                    ? tokens.selectedBorder
                     : tokens.border,
                 borderRadius: IeumRadius.pill,
                 padding: const EdgeInsets.symmetric(
@@ -482,7 +482,7 @@ class _GrammarStudioScreenState extends ConsumerState<GrammarStudioScreen> {
                   'Semua',
                   style: textTheme.labelSmall?.copyWith(
                     color: _selectedUnitIndex == null
-                        ? tokens.onSecondaryAction
+                        ? tokens.onSelectedFill
                         : tokens.textPrimary,
                     fontWeight: FontWeight.w700,
                   ),
