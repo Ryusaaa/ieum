@@ -42,42 +42,30 @@ void main() {
       }
     });
 
-    test(
-        'no 3D flutter_scene widgets appear in practice, content, settings, or nav',
+    test('no 3D flutter_scene or model3d references appear anywhere in lib/',
         () {
-      const restrictedDirs = [
-        'lib/features/practice',
-        'lib/features/content',
-        'lib/features/settings',
-      ];
       const forbiddenTokens = [
         'flutter_scene',
         'Voxel3DStage',
         'DashboardVoxelShowcase',
+        'VoxelOrbitCamera',
+        'model3d.',
       ];
 
-      for (final dirPath in restrictedDirs) {
-        final dir = Directory(dirPath);
-        expect(dir.existsSync(), isTrue, reason: '$dirPath must exist');
-        for (final entity in dir.listSync(recursive: true)) {
-          if (entity is! File || !entity.path.endsWith('.dart')) {
-            continue;
-          }
-          final content = entity.readAsStringSync();
-          for (final token in forbiddenTokens) {
-            expect(
-              content.contains(token),
-              isFalse,
-              reason: '${entity.path} must not contain $token',
-            );
-          }
+      final libDir = Directory('lib');
+      expect(libDir.existsSync(), isTrue, reason: 'lib must exist');
+      for (final entity in libDir.listSync(recursive: true)) {
+        if (entity is! File || !entity.path.endsWith('.dart')) {
+          continue;
         }
-      }
-
-      final navContent =
-          File('lib/core/widgets/ieum_bottom_nav.dart').readAsStringSync();
-      for (final token in forbiddenTokens) {
-        expect(navContent.contains(token), isFalse);
+        final content = entity.readAsStringSync();
+        for (final token in forbiddenTokens) {
+          expect(
+            content.contains(token),
+            isFalse,
+            reason: '${entity.path} must not contain $token',
+          );
+        }
       }
     });
   });

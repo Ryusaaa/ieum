@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,7 +12,6 @@ import 'package:ieum_app/core/widgets/animated_voxel_icon.dart';
 import 'package:ieum_app/core/widgets/block_progress.dart';
 import 'package:ieum_app/core/widgets/count_up.dart';
 import 'package:ieum_app/core/widgets/ieum_bottom_nav.dart';
-import 'package:ieum_app/core/widgets/ieum_connecting_progress.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
 import 'package:ieum_app/domain/readiness_calculator.dart';
@@ -34,9 +35,14 @@ class UserProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
+  static const double _passportAvatarSize = 108;
+  static const double _presetImageSize = 84;
+  static const double _topikBadgeSize = 28;
+  static final Random _random = Random();
+
   _ProfileTab _tab = _ProfileTab.avatar;
   IeumCharacterState _previewState = IeumCharacterState.idle;
-  bool _useAnimatedPreview = false;
+  bool _useAnimatedPreview = true;
   bool _saving = false;
   String? _statusMessage;
 
@@ -82,29 +88,64 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
 
     return Scaffold(
       body: SafeArea(
-        child: ListView(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(IeumSpace.m),
-          children: [
-            _buildTopBar(tokens, l10n, textTheme),
-            const SizedBox(height: IeumSpace.m),
-            _buildPassportCard(
-              tokens: tokens,
-              profile: profile,
-              social: social,
-              readiness: readiness,
-              l10n: l10n,
-              textTheme: textTheme,
-            ),
-            const SizedBox(height: IeumSpace.m),
-            _buildTabBlocks(tokens, l10n),
-            const SizedBox(height: IeumSpace.m),
-            if (_tab == _ProfileTab.avatar)
-              _buildAvatarTab(tokens, profile, l10n, textTheme)
-            else if (_tab == _ProfileTab.stats)
-              _buildStatsTab(tokens, profile, deck, readiness, l10n, textTheme)
-            else
-              _buildSocialTab(tokens, profile, social, l10n, textTheme),
-          ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildTopBar(tokens, l10n, textTheme),
+              const SizedBox(height: IeumSpace.m),
+              _buildPassportCard(
+                tokens: tokens,
+                profile: profile,
+                social: social,
+                l10n: l10n,
+                textTheme: textTheme,
+              ),
+              const SizedBox(height: IeumSpace.m),
+              _buildTabBlocks(tokens, l10n),
+              const SizedBox(height: IeumSpace.m),
+              if (_tab == _ProfileTab.avatar)
+                _buildAvatarTab(tokens, profile, l10n, textTheme)
+              else if (_tab == _ProfileTab.stats)
+                _buildStatsTab(
+                    tokens, profile, deck, readiness, l10n, textTheme)
+              else
+                _buildSocialTab(tokens, profile, social, l10n, textTheme),
+              const SizedBox(height: IeumSpace.m),
+              PressableBlock(
+                onTap: () => context.push(IeumRoutes.voxelRoom),
+                feedbackType: FeedbackType.open,
+                backgroundColor: tokens.surface,
+                borderColor: tokens.border,
+                borderRadius: IeumRadius.m,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: IeumSpace.m,
+                  vertical: IeumSpace.mMinus,
+                ),
+                child: Row(
+                  children: [
+                    Image.asset(
+                      AssetCatalog.resolve('ui.icon.menu_room'),
+                      width: IeumSpace.l,
+                      height: IeumSpace.l,
+                    ),
+                    const SizedBox(width: IeumSpace.s),
+                    Expanded(
+                      child: Text(
+                        l10n.voxelRoomTitle,
+                        style: textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: tokens.textPrimary,
+                        ),
+                      ),
+                    ),
+                    Icon(Icons.chevron_right, color: tokens.textSecondary),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
       bottomNavigationBar: IeumBottomNav(currentIndex: 4, l10n: l10n),
@@ -207,256 +248,92 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
     required IeumThemeTokens tokens,
     required UserProfile profile,
     required SocialState social,
-    required int readiness,
     required IeumL10n l10n,
     required TextTheme textTheme,
   }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: tokens.surface,
-        borderRadius: BorderRadius.circular(IeumRadius.l),
-        border: Border.all(
-          color: tokens.border,
-          width: tokens.cardBorderWidth,
-        ),
-        boxShadow: IeumShadows.blockLip(
-          color: tokens.border,
-          depth: IeumElevation.raised,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              IeumSpace.m,
-              IeumSpace.mMinus,
-              IeumSpace.m,
-              IeumSpace.xs,
-            ),
-            child: Row(
-              children: [
-                _dot(tokens.primaryAction),
-                const SizedBox(width: IeumSpace.xs),
-                _dot(tokens.badgeAccent),
-                const SizedBox(width: IeumSpace.xs),
-                _dot(tokens.successFill),
-                const Spacer(),
-                AnimatedVoxelIcon(
-                  assetId:
-                      'sprite.v04.ui_badge_topik${profile.targetTopikLevel.clamp(1, 6)}_shine',
-                  size: 28,
-                ),
-                const SizedBox(width: IeumSpace.xs),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: IeumSpace.s,
-                    vertical: IeumSpace.xxs,
-                  ),
-                  decoration: BoxDecoration(
-                    color: tokens.secondaryAction,
-                    borderRadius: BorderRadius.circular(IeumRadius.xs),
-                  ),
-                  child: Text(
-                    'TOPIK ${profile.targetTopikLevel}',
-                    style: TextStyle(
-                      fontSize: IeumTypography.microSize,
-                      fontWeight: FontWeight.w700,
-                      color: tokens.onSecondaryAction,
-                    ),
-                  ),
-                ),
-              ],
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(IeumRadius.m),
+      child: Container(
+        padding: const EdgeInsets.all(IeumSpace.m),
+        decoration: BoxDecoration(
+          color: tokens.bannerBackground,
+          border: Border(
+            bottom: BorderSide(
+              color: tokens.badgeAccent,
+              width: IeumSpace.s,
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              IeumSpace.m,
-              IeumSpace.xs,
-              IeumSpace.m,
-              IeumSpace.m,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            VoxelAvatar(
+              config: profile.avatarConfig,
+              size: _passportAvatarSize,
+              state: _previewState,
+              useAnimatedSprite: _useAnimatedPreview,
+              enableRotateDrag: true,
+              onTap: () => setState(
+                () => _previewState = IeumCharacterState.cheer,
+              ),
             ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Column(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(IeumSpace.xs),
-                      decoration: BoxDecoration(
-                        color: tokens.surfaceMuted,
-                        borderRadius: BorderRadius.circular(IeumRadius.m),
-                        border: Border.all(color: tokens.border),
-                      ),
-                      child: VoxelAvatar(
-                        config: profile.avatarConfig,
-                        size: 96,
-                        state: _previewState,
-                        useAnimatedSprite: _useAnimatedPreview,
-                        enableRotateDrag: true,
-                        onTap: () => setState(
-                          () => _previewState = IeumCharacterState.cheer,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: IeumSpace.xs),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: IeumSpace.s,
-                        vertical: IeumSpace.xxs,
-                      ),
-                      decoration: BoxDecoration(
-                        color: tokens.badgeAccent,
-                        borderRadius: BorderRadius.circular(IeumRadius.pill),
-                        border: Border.all(color: tokens.badgeAccentBorder),
-                      ),
-                      child: Text(
-                        'Lv.${profile.stats.level}',
-                        style: TextStyle(
-                          fontSize: IeumTypography.microSize,
-                          fontWeight: FontWeight.w700,
-                          color: tokens.onBadgeAccent,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(width: IeumSpace.m),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            const SizedBox(width: IeumSpace.m),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Text(
-                        profile.displayName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: IeumSpace.xxs),
-                      Text(
-                        l10n.usernameTag(profile.effectiveUsername),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: tokens.textSecondary,
-                          fontWeight: FontWeight.w700,
+                      Expanded(
+                        child: Text(
+                          '이음 학생증',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: IeumTypography.displayFontFamily,
+                            fontSize: IeumTypography.titleSize,
+                            color: tokens.onBannerPrimary,
+                          ),
                         ),
                       ),
-                      const SizedBox(height: IeumSpace.s),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              l10n.topikReadyLabel,
-                              style: textTheme.labelSmall,
-                            ),
-                          ),
-                          Text(
-                            '$readiness%',
-                            style: textTheme.labelSmall?.copyWith(
-                              color: tokens.textPrimary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: IeumSpace.xs),
-                      IeumConnectingProgress(
-                        value: readiness / 100,
-                        blocks: 5,
+                      AnimatedVoxelIcon(
+                        assetId:
+                            'sprite.v04.ui_badge_topik${profile.targetTopikLevel.clamp(1, 6)}_shine',
+                        size: _topikBadgeSize,
                       ),
                     ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: IeumSpace.xxs),
+                  Text(
+                    'Kartu Pelajar · @${profile.effectiveUsername}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: tokens.onBannerAccent,
+                    ),
+                  ),
+                  const SizedBox(height: IeumSpace.xs),
+                  Text(
+                    'Lv.${profile.stats.level} · TOPIK ${profile.targetTopikLevel}',
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: tokens.onBannerPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: IeumSpace.xxs),
+                  Text(
+                    '${l10n.daysLabel(profile.stats.streakDays)} · ${social.acceptedFriends.length} ${l10n.friendListTitle}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: tokens.onBannerAccent,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          Divider(height: IeumElevation.subtle, color: tokens.border),
-          IntrinsicHeight(
-            child: Row(
-              children: [
-                Expanded(
-                  child: _metricCell(
-                    tokens: tokens,
-                    textTheme: textTheme,
-                    label: 'EXP',
-                    child: CountUp(
-                      value: profile.stats.exp,
-                      style: textTheme.titleSmall,
-                    ),
-                  ),
-                ),
-                VerticalDivider(
-                  width: IeumElevation.subtle,
-                  color: tokens.border,
-                ),
-                Expanded(
-                  child: _metricCell(
-                    tokens: tokens,
-                    textTheme: textTheme,
-                    label: 'Streak',
-                    child: Text(
-                      l10n.daysLabel(profile.stats.streakDays),
-                      style: textTheme.titleSmall,
-                    ),
-                  ),
-                ),
-                VerticalDivider(
-                  width: IeumElevation.subtle,
-                  color: tokens.border,
-                ),
-                Expanded(
-                  child: _metricCell(
-                    tokens: tokens,
-                    textTheme: textTheme,
-                    label: l10n.friendListTitle,
-                    child: Text(
-                      '${social.acceptedFriends.length}',
-                      style: textTheme.titleSmall,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _dot(Color color) {
-    return Container(
-      width: IeumSpace.s,
-      height: IeumSpace.s,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(IeumRadius.xs),
-      ),
-    );
-  }
-
-  Widget _metricCell({
-    required IeumThemeTokens tokens,
-    required TextTheme textTheme,
-    required String label,
-    required Widget child,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        vertical: IeumSpace.sPlus,
-        horizontal: IeumSpace.s,
-      ),
-      child: Column(
-        children: [
-          child,
-          const SizedBox(height: IeumSpace.xxs),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: textTheme.labelSmall,
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -675,7 +552,26 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
               Text(l10n.avatarPresets, style: textTheme.titleSmall),
               const SizedBox(height: IeumSpace.s),
               Row(
-                children: AvatarConfig.allowedPresets.map((preset) {
+                children: const [
+                  (
+                    'preset_01',
+                    'Hoodie',
+                    'sprite.v04.chr_avatar_outfit_hoodie'
+                  ),
+                  (
+                    'preset_02',
+                    'Seragam',
+                    'sprite.v04.chr_avatar_outfit_uniform'
+                  ),
+                  (
+                    'preset_03',
+                    'Hanbok',
+                    'sprite.v04.chr_avatar_outfit_hanbok'
+                  ),
+                ].map((entry) {
+                  final preset = entry.$1;
+                  final label = entry.$2;
+                  final spriteId = entry.$3;
                   final selected = profile.avatarConfig.preset == preset;
                   return Expanded(
                     child: Padding(
@@ -691,18 +587,36 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                         },
                         feedbackType: FeedbackType.avatarPop,
                         backgroundColor:
-                            selected ? tokens.surfaceMuted : tokens.surface,
+                            selected ? tokens.bannerBackground : tokens.surface,
                         borderColor:
-                            selected ? tokens.primaryAction : tokens.border,
-                        borderWidth:
-                            selected ? IeumSpace.xxs : tokens.cardBorderWidth,
-                        padding: const EdgeInsets.all(IeumSpace.s),
-                        child: Center(
-                          child: Image.asset(
-                            AssetCatalog.resolve('characters.avatar_$preset'),
-                            width: 52,
-                            height: 52,
-                          ),
+                            selected ? tokens.bannerBackground : tokens.border,
+                        borderRadius: IeumRadius.s,
+                        padding: const EdgeInsets.symmetric(
+                          vertical: IeumSpace.s,
+                          horizontal: IeumSpace.xs,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Image.asset(
+                              AssetCatalog.resolve(spriteId),
+                              width: _presetImageSize,
+                              height: _presetImageSize,
+                              fit: BoxFit.contain,
+                            ),
+                            const SizedBox(height: IeumSpace.xs),
+                            Text(
+                              label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.labelMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: selected
+                                    ? tokens.onBannerPrimary
+                                    : tokens.textPrimary,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -735,12 +649,36 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
           ),
         ],
         const SizedBox(height: IeumSpace.m),
-        VoxelButton(
-          label: l10n.saveProfile,
-          variant: VoxelButtonVariant.primary,
-          expand: true,
-          isLoading: _saving,
-          onTap: () => _saveProfile(l10n),
+        Row(
+          children: [
+            Expanded(
+              flex: 1,
+              child: VoxelButton(
+                label: 'Acak',
+                variant: VoxelButtonVariant.surface,
+                expand: true,
+                onTap: () {
+                  const presets = AvatarConfig.allowedPresets;
+                  final nextPreset = presets[_random.nextInt(presets.length)];
+                  final nextSkin = skinTones[_random.nextInt(skinTones.length)];
+                  controller.selectPreset(nextPreset);
+                  controller.setSkinTone(nextSkin.$1);
+                  setState(() => _previewState = IeumCharacterState.cheer);
+                },
+              ),
+            ),
+            const SizedBox(width: IeumSpace.s),
+            Expanded(
+              flex: 2,
+              child: VoxelButton(
+                label: l10n.saveProfile,
+                variant: VoxelButtonVariant.primary,
+                expand: true,
+                isLoading: _saving,
+                onTap: () => _saveProfile(l10n),
+              ),
+            ),
+          ],
         ),
       ],
     );

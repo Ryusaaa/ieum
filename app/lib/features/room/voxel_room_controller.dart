@@ -5,81 +5,113 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+class VoxelRoomItem {
+  const VoxelRoomItem({
+    required this.assetId,
+    required this.label,
+    required this.category,
+  });
+
+  final String assetId;
+  final String label;
+  final String category;
+}
+
 class VoxelRoomCatalog {
   VoxelRoomCatalog._();
 
   static const int gridSize = 4;
 
-  static const List<String> placeableAssetIds = [
-    'world.learning_objects.learning_path_node',
-    'world.learning_objects.vocab_book',
-    'world.learning_objects.srs_flashcard',
-    'world.learning_objects.progress_trophy',
-    'world.topik_objects.topik_timer_target',
-    'world.hangul.hangul_tile_consonant',
-    'world.learning_objects.tutor_chat_bubble',
-    'world.topik_objects.topik_listening_object',
-    'world.topik_objects.topik_reading_object',
-    'world.topik_objects.topik_writing_object',
-    'ui.icon.flame',
-    'ui.icon.mic',
-    'ui.icon.speaker',
+  static const List<String> categories = ['Furnitur', 'Dekor', 'Musim'];
+
+  static const List<VoxelRoomItem> items = [
+    VoxelRoomItem(
+      assetId: 'world.learning_objects.learning_path_node',
+      label: 'Meja',
+      category: 'Furnitur',
+    ),
+    VoxelRoomItem(
+      assetId: 'world.hangul.hangul_tile_consonant',
+      label: 'Kursi',
+      category: 'Furnitur',
+    ),
+    VoxelRoomItem(
+      assetId: 'world.learning_objects.vocab_book',
+      label: 'Rak',
+      category: 'Furnitur',
+    ),
+    VoxelRoomItem(
+      assetId: 'ui.icon.flame',
+      label: 'Lampu',
+      category: 'Furnitur',
+    ),
+    VoxelRoomItem(
+      assetId: 'world.learning_objects.srs_flashcard',
+      label: 'Tanaman',
+      category: 'Furnitur',
+    ),
+    VoxelRoomItem(
+      assetId: 'world.topik_objects.topik_reading_object',
+      label: 'Jendela',
+      category: 'Furnitur',
+    ),
+    VoxelRoomItem(
+      assetId: 'world.topik_objects.topik_writing_object',
+      label: 'Poster',
+      category: 'Furnitur',
+    ),
+    VoxelRoomItem(
+      assetId: 'world.learning_objects.progress_trophy',
+      label: 'Karpet',
+      category: 'Furnitur',
+    ),
+    VoxelRoomItem(
+      assetId: 'world.learning_objects.tutor_chat_bubble',
+      label: 'Papan',
+      category: 'Dekor',
+    ),
+    VoxelRoomItem(
+      assetId: 'ui.icon.speaker',
+      label: 'Speaker',
+      category: 'Dekor',
+    ),
+    VoxelRoomItem(
+      assetId: 'ui.icon.mic',
+      label: 'Mikrofon',
+      category: 'Dekor',
+    ),
+    VoxelRoomItem(
+      assetId: 'world.topik_objects.topik_listening_object',
+      label: 'Headset',
+      category: 'Dekor',
+    ),
+    VoxelRoomItem(
+      assetId: 'world.topik_objects.topik_timer_target',
+      label: 'Jam Musim',
+      category: 'Musim',
+    ),
+    VoxelRoomItem(
+      assetId: 'sprite.v04.world_island1_float',
+      label: 'Sakura',
+      category: 'Musim',
+    ),
+    VoxelRoomItem(
+      assetId: 'sprite.v04.world_island2_float',
+      label: 'Pantai',
+      category: 'Musim',
+    ),
+    VoxelRoomItem(
+      assetId: 'sprite.v04.world_island4_float',
+      label: 'Salju',
+      category: 'Musim',
+    ),
   ];
 
-  static const Map<String, ({String modelId, String? clip})> modelBindings = {
-    'world.learning_objects.learning_path_node': (
-      modelId: 'model3d.voxel_learning_path_node',
-      clip: 'hover',
-    ),
-    'world.learning_objects.vocab_book': (
-      modelId: 'model3d.voxel_vocab_book',
-      clip: null,
-    ),
-    'world.learning_objects.srs_flashcard': (
-      modelId: 'model3d.voxel_srs_flashcard',
-      clip: 'hover',
-    ),
-    'world.learning_objects.progress_trophy': (
-      modelId: 'model3d.voxel_progress_trophy',
-      clip: 'celebrate',
-    ),
-    'world.topik_objects.topik_timer_target': (
-      modelId: 'model3d.voxel_topik_target',
-      clip: 'pulse',
-    ),
-    'world.hangul.hangul_tile_consonant': (
-      modelId: 'model3d.voxel_hangul_tile_block',
-      clip: null,
-    ),
-    'world.learning_objects.tutor_chat_bubble': (
-      modelId: 'model3d.voxel_tutor_chat_bubble',
-      clip: 'typing',
-    ),
-    'world.topik_objects.topik_listening_object': (
-      modelId: 'model3d.voxel_topik_listening',
-      clip: 'pulse',
-    ),
-    'world.topik_objects.topik_reading_object': (
-      modelId: 'model3d.voxel_topik_reading',
-      clip: null,
-    ),
-    'world.topik_objects.topik_writing_object': (
-      modelId: 'model3d.voxel_topik_writing',
-      clip: null,
-    ),
-    'ui.icon.flame': (
-      modelId: 'model3d.voxel_streak_flame',
-      clip: 'pulse',
-    ),
-    'ui.icon.mic': (
-      modelId: 'model3d.voxel_mic_voice',
-      clip: 'pulse',
-    ),
-    'ui.icon.speaker': (
-      modelId: 'model3d.voxel_speaker_sound',
-      clip: 'pulse',
-    ),
-  };
+  static List<String> get placeableAssetIds =>
+      items.map((item) => item.assetId).toList(growable: false);
+
+  static List<VoxelRoomItem> itemsForCategory(String category) =>
+      items.where((item) => item.category == category).toList(growable: false);
 }
 
 class VoxelRoomState {

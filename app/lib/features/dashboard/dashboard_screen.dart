@@ -12,7 +12,6 @@ import 'package:ieum_app/core/widgets/block_progress.dart';
 import 'package:ieum_app/core/widgets/count_up.dart';
 import 'package:ieum_app/core/widgets/ieum_bottom_nav.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
-import 'package:ieum_app/core/widgets/sprite_sheet_player.dart';
 import 'package:ieum_app/core/widgets/stagger_in.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
 import 'package:ieum_app/domain/exp_policy.dart';
@@ -26,6 +25,43 @@ import 'package:ieum_app/routing/app_router.dart';
 import 'package:ieum_app/state/session_controller.dart';
 import 'package:ieum_app/state/srs_controller.dart';
 
+class DashboardLayout {
+  DashboardLayout._();
+
+  static const double avatarSize = 48;
+  static const double hudIconSize = 24;
+  static const double settingsIconSize = 20;
+  static const double islandSize = 68;
+  static const double islandStaggerOffset = 6;
+  static const double chestSize = 36;
+  static const double rowIconSize = 24;
+  static const int dailyQuestExp = 30;
+  static const Duration waveDuration = Duration(milliseconds: 1800);
+}
+
+class DashboardStage {
+  const DashboardStage({
+    required this.number,
+    required this.title,
+    required this.islandSpriteId,
+    required this.badge,
+    required this.pillColor,
+    required this.pillText,
+    required this.route,
+  });
+
+  final int number;
+  final String title;
+  final String islandSpriteId;
+  final String badge;
+  final Color pillColor;
+  final Color pillText;
+  final String route;
+
+  String get shortTitle =>
+      title.contains('•') ? title.split('•').last.trim() : title;
+}
+
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
 
@@ -35,14 +71,14 @@ class DashboardScreen extends ConsumerStatefulWidget {
 
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   IeumCharacterState _headerState = IeumCharacterState.wave;
-  int _selectedIslandIndex = 0;
+  int _selectedIslandIndex = 1;
   Timer? _waveTimer;
   bool _precached = false;
 
   @override
   void initState() {
     super.initState();
-    _waveTimer = Timer(const Duration(milliseconds: 1800), () {
+    _waveTimer = Timer(DashboardLayout.waveDuration, () {
       if (mounted) {
         setState(() => _headerState = IeumCharacterState.idle);
       }
@@ -78,625 +114,493 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     super.dispose();
   }
 
+  List<DashboardStage> _stagesFor(
+    IeumThemeTokens tokens,
+    IeumL10n l10n,
+    int masteredPercent,
+    int readiness,
+  ) {
+    return [
+      DashboardStage(
+        number: 1,
+        title: l10n.stage1Title,
+        islandSpriteId: 'sprite.v04.world_island1_float',
+        badge: l10n.statusDone(100),
+        pillColor: tokens.successFill,
+        pillText: tokens.onSuccessFill,
+        route: IeumRoutes.hangul,
+      ),
+      DashboardStage(
+        number: 2,
+        title: l10n.stage2Title,
+        islandSpriteId: 'sprite.v04.world_island2_float',
+        badge: l10n.statusProgress(masteredPercent),
+        pillColor: tokens.badgeAccent,
+        pillText: tokens.onBadgeAccent,
+        route: IeumRoutes.flashcards,
+      ),
+      DashboardStage(
+        number: 3,
+        title: l10n.stage3Title,
+        islandSpriteId: 'sprite.v04.world_island3_float',
+        badge: l10n.statusAvailable,
+        pillColor: tokens.surfaceMuted,
+        pillText: tokens.textPrimary,
+        route: IeumRoutes.grammar,
+      ),
+      DashboardStage(
+        number: 4,
+        title: l10n.stage4Title,
+        islandSpriteId: 'sprite.v04.world_island4_float',
+        badge: readiness > 0
+            ? l10n.statusProgress(readiness)
+            : l10n.statusAvailable,
+        pillColor: tokens.surfaceMuted,
+        pillText: tokens.textPrimary,
+        route: IeumRoutes.topik,
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.ieumTokens;
     final profile = ref.watch(profileProvider);
     final deck = ref.watch(srsProvider);
     final l10n = IeumL10n.of(profile.preferredLanguage);
-    final textTheme = Theme.of(context).textTheme;
     final mastered = deck.cards.where((c) => c.state.repetitions >= 2).length;
+    final masteredPercent =
+        deck.cards.isEmpty ? 0 : (mastered * 100) ~/ deck.cards.length;
     final readiness = ReadinessCalculator.computePercent(
       masteredCards: mastered,
       totalCards: deck.cards.length,
       avgTopikScore: 0,
     );
-
-    final stages = [
-      (
-        title: l10n.stage1Title,
-        subtitle: l10n.stage1Sub,
-        islandSpriteId: 'sprite.v04.world_island1_float',
-        progress: 1.0,
-        badge: l10n.statusDone(100),
-        badgeColor: tokens.successFill,
-        badgeBorder: tokens.successBorder,
-        badgeText: tokens.onSuccessFill,
-        barColor: IeumColors.moss,
-        route: IeumRoutes.hangul,
-      ),
-      (
-        title: l10n.stage2Title,
-        subtitle: l10n.stage2Sub,
-        islandSpriteId: 'sprite.v04.world_island2_float',
-        progress: deck.cards.isEmpty
-            ? 0.0
-            : (mastered / deck.cards.length).clamp(0.15, 1.0),
-        badge: l10n.statusProgress(
-          deck.cards.isEmpty ? 0 : ((mastered * 100) ~/ deck.cards.length),
-        ),
-        badgeColor: tokens.primaryAction,
-        badgeBorder: tokens.primaryActionBorder,
-        badgeText: tokens.onPrimaryAction,
-        barColor: IeumColors.clay,
-        route: IeumRoutes.flashcards,
-      ),
-      (
-        title: l10n.stage3Title,
-        subtitle: l10n.stage3Sub,
-        islandSpriteId: 'sprite.v04.world_island3_float',
-        progress: 0.4,
-        badge: l10n.statusAvailable,
-        badgeColor: tokens.surfaceMuted,
-        badgeBorder: tokens.border,
-        badgeText: tokens.textPrimary,
-        barColor: tokens.textPrimary,
-        route: IeumRoutes.grammar,
-      ),
-      (
-        title: l10n.stage4Title,
-        subtitle: l10n.stage4Sub,
-        islandSpriteId: 'sprite.v04.world_island4_float',
-        progress: (readiness / 100).clamp(0.0, 1.0),
-        badge: l10n.statusAvailable,
-        badgeColor: tokens.surfaceMuted,
-        badgeBorder: tokens.border,
-        badgeText: tokens.textPrimary,
-        barColor: tokens.textPrimary,
-        route: IeumRoutes.topik,
-      ),
-    ];
-
+    final stages = _stagesFor(tokens, l10n, masteredPercent, readiness);
     final activeStage =
         stages[_selectedIslandIndex.clamp(0, stages.length - 1)];
 
     return Scaffold(
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(IeumSpace.m),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              StaggerIn(
-                index: 0,
-                child: _buildHudHeader(tokens, profile, l10n, textTheme),
-              ),
-              const SizedBox(height: IeumSpace.m),
-              StaggerIn(
-                index: 1,
-                child: _buildActiveIslandHero(
-                  tokens: tokens,
-                  stage: activeStage,
-                  textTheme: textTheme,
+        child: Column(
+          children: [
+            StaggerIn(
+              index: 0,
+              child: _buildTopRow(tokens, profile, l10n),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: IeumSpace.m,
+                  vertical: IeumSpace.s,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    StaggerIn(
+                      index: 1,
+                      child: _buildIslandMap(tokens, stages),
+                    ),
+                    const SizedBox(height: IeumSpace.s),
+                    StaggerIn(
+                      index: 2,
+                      child: _buildDailyQuestRow(tokens, profile, l10n),
+                    ),
+                    const SizedBox(height: IeumSpace.s),
+                    _buildLinkRow(
+                      tokens: tokens,
+                      iconAssetId: 'sprite.v04.ui_book_flip',
+                      label: l10n.contentLibraryTitle,
+                      onTap: () => context.push(IeumRoutes.contentLibrary),
+                    ),
+                    const SizedBox(height: IeumSpace.s),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildLinkRow(
+                            tokens: tokens,
+                            iconAssetId: 'sprite.v04.ui_trophy_shine',
+                            label: '$readiness% TOPIK',
+                            semanticLabel: l10n.statsTitle,
+                            onTap: () => context.push(IeumRoutes.stats),
+                          ),
+                        ),
+                        const SizedBox(width: IeumSpace.s),
+                        Expanded(
+                          child: _buildLinkRow(
+                            tokens: tokens,
+                            iconAssetId: 'ui.icon.menu_room',
+                            label: l10n.voxelRoomTitle,
+                            onTap: () => context.push(IeumRoutes.voxelRoom),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: IeumSpace.m),
+                    VoxelButton(
+                      label:
+                          '${l10n.continueLearningCta}: ${activeStage.shortTitle}',
+                      variant: VoxelButtonVariant.primary,
+                      expand: true,
+                      onTap: () => context.push(activeStage.route),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: IeumSpace.s),
-              _buildIslandSelectorRow(tokens, stages, textTheme),
-              const SizedBox(height: IeumSpace.m),
-              _buildQuickAccessRow(tokens, readiness, l10n, textTheme),
-              const SizedBox(height: IeumSpace.m),
-              _buildDailyQuestsCard(tokens, profile, l10n, textTheme),
-              const SizedBox(height: IeumSpace.m),
-              VoxelButton(
-                label: l10n.continueLearningCta,
-                variant: VoxelButtonVariant.primary,
-                expand: true,
-                onTap: () => context.push(activeStage.route),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
       bottomNavigationBar: IeumBottomNav(currentIndex: 0, l10n: l10n),
     );
   }
 
-  Widget _buildHudHeader(
+  Widget _buildTopRow(
     IeumThemeTokens tokens,
     UserProfile profile,
     IeumL10n l10n,
-    TextTheme textTheme,
   ) {
-    return Container(
-      padding: const EdgeInsets.all(IeumSpace.m),
-      decoration: BoxDecoration(
-        color: tokens.bannerBackground,
-        borderRadius: BorderRadius.circular(IeumRadius.l),
-        border: Border.all(
-          color: tokens.bannerBorder,
-          width: tokens.cardBorderWidth,
-        ),
+    final textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        IeumSpace.m,
+        IeumSpace.m,
+        IeumSpace.m,
+        0,
       ),
-      child: Column(
+      child: Row(
         children: [
-          Row(
-            children: [
-              VoxelAvatar(
-                config: profile.avatarConfig,
-                size: 52,
-                state: _headerState,
-                useAnimatedSprite: true,
-                semanticLabel: l10n.navProfile,
-                onTap: () => context.go(IeumRoutes.profile),
-              ),
-              const SizedBox(width: IeumSpace.mMinus),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.greeting(profile.displayName),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.titleMedium?.copyWith(
-                        color: tokens.onBannerPrimary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: IeumSpace.xxs),
-                    Text(
-                      l10n.targetAndLevel(
-                        profile.targetTopikLevel,
-                        profile.stats.level,
-                      ),
-                      style: textTheme.bodySmall?.copyWith(
-                        color: tokens.onBannerAccent,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              PressableBlock(
-                onTap: () => context.push(IeumRoutes.settings),
-                backgroundColor: tokens.surface,
-                borderColor: tokens.border,
-                shadowColor: tokens.border,
-                borderRadius: IeumRadius.s,
-                shadowDepth: IeumElevation.subtle,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: IeumSpace.s,
-                  vertical: IeumSpace.xsPlus,
-                ),
-                semanticLabel: l10n.settingsTitle,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Image.asset(
-                      AssetCatalog.resolve('ui.icon.settings'),
-                      width: 22,
-                      height: 22,
-                      cacheWidth: 64,
-                      cacheHeight: 64,
-                    ),
-                    const SizedBox(height: IeumSpace.xxs),
-                    ExcludeSemantics(
-                      child: Text(
-                        l10n.settingsShortLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: IeumTypography.microSize,
-                          fontWeight: FontWeight.w700,
-                          color: tokens.textPrimary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          VoxelAvatar(
+            config: profile.avatarConfig,
+            size: DashboardLayout.avatarSize,
+            state: _headerState,
+            useAnimatedSprite: true,
+            semanticLabel: l10n.navProfile,
+            onTap: () => context.go(IeumRoutes.profile),
           ),
-          const SizedBox(height: IeumSpace.s),
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: IeumSpace.s,
-                    vertical: IeumSpace.xsPlus,
-                  ),
-                  decoration: BoxDecoration(
-                    color: tokens.surface,
-                    borderRadius: BorderRadius.circular(IeumRadius.s),
-                    border: Border.all(color: tokens.border),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const AnimatedVoxelIcon(
-                        assetId: 'sprite.v04.ui_streak_flame_burn',
-                        size: 22,
-                      ),
-                      const SizedBox(width: IeumSpace.xs),
-                      Flexible(
-                        child: CountUp(
-                          value: profile.stats.streakDays,
-                          suffix: ' ${l10n.daysLabel(0).split(' ').last}',
-                          playTick: false,
-                          style: textTheme.labelMedium,
-                        ),
-                      ),
-                    ],
+          const SizedBox(width: IeumSpace.s),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.greeting(profile.displayName),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: IeumTypography.displayFontFamily,
+                    fontSize: IeumTypography.titleSize,
+                    color: tokens.textPrimary,
                   ),
                 ),
-              ),
-              const SizedBox(width: IeumSpace.s),
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: IeumSpace.s,
-                    vertical: IeumSpace.xsPlus,
+                Text(
+                  l10n.targetAndLevel(
+                    profile.targetTopikLevel,
+                    profile.stats.level,
                   ),
-                  decoration: BoxDecoration(
-                    color: tokens.surface,
-                    borderRadius: BorderRadius.circular(IeumRadius.s),
-                    border: Border.all(color: tokens.border),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const AnimatedVoxelIcon(
-                        assetId: 'sprite.v04.ui_exp_star_twinkle',
-                        size: 22,
-                      ),
-                      const SizedBox(width: IeumSpace.xs),
-                      Flexible(
-                        child: CountUp(
-                          value: profile.stats.exp,
-                          suffix: ' EXP',
-                          style: textTheme.labelMedium,
-                        ),
-                      ),
-                    ],
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: tokens.textSecondary,
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
+          const AnimatedVoxelIcon(
+            assetId: 'sprite.v04.ui_streak_flame_burn',
+            size: DashboardLayout.hudIconSize,
+          ),
+          CountUp(
+            value: profile.stats.streakDays,
+            playTick: false,
+            style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(width: IeumSpace.xs),
+          const AnimatedVoxelIcon(
+            assetId: 'sprite.v04.ui_exp_star_twinkle',
+            size: DashboardLayout.hudIconSize,
+          ),
+          CountUp(
+            value: profile.stats.exp,
+            style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(width: IeumSpace.s),
+          _buildSettingsButton(tokens, l10n),
         ],
       ),
     );
   }
 
-  Widget _buildActiveIslandHero({
-    required IeumThemeTokens tokens,
-    required ({
-      String title,
-      String subtitle,
-      String islandSpriteId,
-      double progress,
-      String badge,
-      Color badgeColor,
-      Color badgeBorder,
-      Color badgeText,
-      Color barColor,
-      String route,
-    }) stage,
-    required TextTheme textTheme,
-  }) {
+  Widget _buildSettingsButton(IeumThemeTokens tokens, IeumL10n l10n) {
     return PressableBlock(
-      onTap: () => context.push(stage.route),
-      feedbackType: FeedbackType.open,
+      onTap: () => context.push(IeumRoutes.settings),
       backgroundColor: tokens.surface,
       borderColor: tokens.border,
       shadowColor: tokens.border,
-      borderRadius: IeumRadius.l,
-      padding: const EdgeInsets.all(IeumSpace.m),
+      borderRadius: IeumRadius.s,
+      shadowDepth: IeumElevation.subtle,
+      padding: const EdgeInsets.symmetric(
+        horizontal: IeumSpace.xsPlus,
+        vertical: IeumSpace.xs,
+      ),
+      semanticLabel: l10n.settingsTitle,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              SpriteSheetPlayer(
-                assetId: stage.islandSpriteId,
-                frameCount: 8,
-                fps: 6,
-                loop: true,
-                size: 112,
+          Image.asset(
+            AssetCatalog.resolve('ui.icon.settings'),
+            width: DashboardLayout.settingsIconSize,
+            height: DashboardLayout.settingsIconSize,
+          ),
+          ExcludeSemantics(
+            child: Text(
+              l10n.settingsShortLabel,
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: IeumTypography.microSize,
+                fontWeight: FontWeight.w700,
+                color: tokens.textPrimary,
               ),
-              const SizedBox(width: IeumSpace.m),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: IeumSpace.s,
-                        vertical: IeumSpace.xxs,
-                      ),
-                      decoration: BoxDecoration(
-                        color: stage.badgeColor,
-                        borderRadius: BorderRadius.circular(IeumRadius.pill),
-                        border: Border.all(color: stage.badgeBorder),
-                      ),
-                      child: Text(
-                        stage.badge,
-                        style: TextStyle(
-                          fontSize: IeumTypography.microSize,
-                          fontWeight: FontWeight.w700,
-                          color: stage.badgeText,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: IeumSpace.xs),
-                    Text(stage.title, style: textTheme.titleMedium),
-                    const SizedBox(height: IeumSpace.xxs),
-                    Text(stage.subtitle, style: textTheme.bodySmall),
-                    const SizedBox(height: IeumSpace.s),
-                    BlockProgress(
-                      value: stage.progress,
-                      totalBlocks: 8,
-                      height: IeumSpace.s,
-                      fillColor: stage.barColor,
-                    ),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildIslandSelectorRow(
-    IeumThemeTokens tokens,
-    List<
-            ({
-              String title,
-              String subtitle,
-              String islandSpriteId,
-              double progress,
-              String badge,
-              Color badgeColor,
-              Color badgeBorder,
-              Color badgeText,
-              Color barColor,
-              String route,
-            })>
-        stages,
-    TextTheme textTheme,
-  ) {
-    return Row(
-      children: [
-        for (var i = 0; i < stages.length; i++) ...[
-          if (i > 0) const SizedBox(width: IeumSpace.s),
-          Expanded(
-            child: PressableBlock(
-              onTap: () {
-                IeumFeedback.play(FeedbackType.tab);
-                setState(() => _selectedIslandIndex = i);
-              },
-              backgroundColor: _selectedIslandIndex == i
-                  ? tokens.badgeAccent
-                  : tokens.surface,
-              borderColor: _selectedIslandIndex == i
-                  ? tokens.badgeAccentBorder
-                  : tokens.border,
-              borderRadius: IeumRadius.m,
-              padding: const EdgeInsets.symmetric(
-                vertical: IeumSpace.xsPlus,
-                horizontal: IeumSpace.xs,
-              ),
-              child: Column(
-                children: [
-                  SpriteSheetPlayer(
-                    assetId: stages[i].islandSpriteId,
-                    frameCount: 8,
-                    fps: 6,
-                    loop: true,
-                    playing: _selectedIslandIndex == i,
-                    size: 44,
-                  ),
-                  const SizedBox(height: IeumSpace.xxs),
-                  Text(
-                    '${i + 1}',
-                    style: textTheme.labelSmall?.copyWith(
-                      color: _selectedIslandIndex == i
-                          ? tokens.onBadgeAccent
-                          : tokens.textPrimary,
-                      fontWeight: FontWeight.w700,
+  Widget _buildIslandMap(IeumThemeTokens tokens, List<DashboardStage> stages) {
+    return Container(
+      key: const ValueKey('dashboard_island_map'),
+      padding: const EdgeInsets.all(IeumSpace.xsPlus),
+      decoration: BoxDecoration(
+        color: tokens.surface,
+        borderRadius: BorderRadius.circular(IeumRadius.m),
+        border: Border.all(color: tokens.border),
+      ),
+      child: Column(
+        children: [
+          for (var row = 0; row < stages.length ~/ 2; row++)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var col = 0; col < 2; col++)
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        top: col == 1 ? DashboardLayout.islandStaggerOffset : 0,
+                        bottom: IeumSpace.s,
+                      ),
+                      child: _buildIsland(tokens, stages, row * 2 + col),
                     ),
                   ),
-                ],
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildIsland(
+    IeumThemeTokens tokens,
+    List<DashboardStage> stages,
+    int index,
+  ) {
+    final stage = stages[index];
+    final selected = index == _selectedIslandIndex;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: stage.title,
+      child: GestureDetector(
+        key: ValueKey('dashboard_island_${stage.number}'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          IeumFeedback.play(FeedbackType.open);
+          setState(() => _selectedIslandIndex = index);
+          context.push(stage.route);
+        },
+        child: Column(
+          children: [
+            AnimatedVoxelIcon(
+              assetId: stage.islandSpriteId,
+              size: DashboardLayout.islandSize,
+              playing: selected,
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: IeumSpace.s,
+                vertical: IeumSpace.xs,
+              ),
+              decoration: BoxDecoration(
+                color: stage.pillColor,
+                borderRadius: BorderRadius.circular(IeumRadius.s),
+                border: selected ? Border.all(color: tokens.textPrimary) : null,
+              ),
+              child: Text(
+                stage.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: IeumTypography.captionSize,
+                  fontWeight: FontWeight.w700,
+                  color: stage.pillText,
+                ),
               ),
             ),
-          ),
-        ],
-      ],
+            const SizedBox(height: IeumSpace.xxs),
+            Text(
+              stage.badge,
+              style: TextStyle(
+                fontSize: IeumTypography.labelSize,
+                color: tokens.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
-  Widget _buildQuickAccessRow(
-    IeumThemeTokens tokens,
-    int readiness,
-    IeumL10n l10n,
-    TextTheme textTheme,
-  ) {
-    return Row(
-      children: [
-        Expanded(
-          child: PressableBlock(
-            onTap: () => context.push(IeumRoutes.voxelRoom),
-            feedbackType: FeedbackType.open,
-            padding: const EdgeInsets.symmetric(
-              vertical: IeumSpace.sPlus,
-              horizontal: IeumSpace.xs,
-            ),
-            semanticLabel: l10n.voxelRoomTitle,
-            child: Column(
-              children: [
-                Image.asset(
-                  AssetCatalog.resolve('ui.icon.menu_room'),
-                  width: 32,
-                  height: 32,
-                  cacheWidth: 96,
-                  cacheHeight: 96,
-                ),
-                const SizedBox(height: IeumSpace.xs),
-                Text(
-                  l10n.voxelRoomTitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: textTheme.labelSmall?.copyWith(
-                    color: tokens.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(width: IeumSpace.s),
-        Expanded(
-          child: PressableBlock(
-            onTap: () => context.push(IeumRoutes.contentLibrary),
-            feedbackType: FeedbackType.open,
-            padding: const EdgeInsets.symmetric(
-              vertical: IeumSpace.sPlus,
-              horizontal: IeumSpace.xs,
-            ),
-            semanticLabel: l10n.contentLibraryTitle,
-            child: Column(
-              children: [
-                const AnimatedVoxelIcon(
-                  assetId: 'sprite.v04.ui_book_flip',
-                  size: 32,
-                ),
-                const SizedBox(height: IeumSpace.xs),
-                Text(
-                  l10n.contentLibraryTitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: textTheme.labelSmall?.copyWith(
-                    color: tokens.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(width: IeumSpace.s),
-        Expanded(
-          child: PressableBlock(
-            onTap: () => context.push(IeumRoutes.stats),
-            feedbackType: FeedbackType.open,
-            padding: const EdgeInsets.symmetric(
-              vertical: IeumSpace.sPlus,
-              horizontal: IeumSpace.xs,
-            ),
-            semanticLabel: l10n.statsTitle,
-            child: Column(
-              children: [
-                const AnimatedVoxelIcon(
-                  assetId: 'sprite.v04.ui_trophy_shine',
-                  size: 32,
-                ),
-                const SizedBox(height: IeumSpace.xs),
-                Text(
-                  '$readiness% TOPIK',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: textTheme.labelSmall?.copyWith(
-                    color: tokens.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildDailyQuestsCard(
+  Widget _buildDailyQuestRow(
     IeumThemeTokens tokens,
     UserProfile profile,
     IeumL10n l10n,
-    TextTheme textTheme,
   ) {
     final questState = ref.watch(dailyQuestProvider);
-    String labelFor(DailyQuestKind kind) => switch (kind) {
-          DailyQuestKind.reviewCards => l10n.questReview5,
-          DailyQuestKind.tutorChat => l10n.questTutor1,
-          DailyQuestKind.drillPractice => l10n.questPractice1,
-        };
-    return PressableBlock(
-      padding: const EdgeInsets.all(IeumSpace.m),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final textTheme = Theme.of(context).textTheme;
+    final done = questState.quests.where((q) => q.progress >= q.target).length;
+    final total = questState.quests.length;
+    final claimable = questState.allCompleted && !questState.rewardClaimed;
+    return Container(
+      key: const ValueKey('dashboard_daily_quest'),
+      padding: const EdgeInsets.all(IeumSpace.mMinus),
+      decoration: BoxDecoration(
+        color: tokens.surface,
+        borderRadius: BorderRadius.circular(IeumRadius.m),
+        border: Border.all(color: tokens.border),
+      ),
+      child: Row(
         children: [
-          Row(
-            children: [
-              AnimatedVoxelIcon(
-                assetId: 'sprite.v04.ui_chest_open',
-                size: 32,
-                playing: questState.allCompleted && !questState.rewardClaimed,
-              ),
-              const SizedBox(width: IeumSpace.s),
-              Expanded(
-                child: Text(l10n.dailyQuestTitle, style: textTheme.titleMedium),
-              ),
-              if (questState.allCompleted && !questState.rewardClaimed)
-                VoxelButton(
-                  label: l10n.claimChestCta,
-                  variant: VoxelButtonVariant.primary,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: IeumSpace.m,
-                    vertical: IeumSpace.xsPlus,
-                  ),
-                  onTap: () {
-                    ref.read(dailyQuestProvider.notifier).claimReward();
-                    showCelebrationMoment(
-                      context: context,
-                      kind: CelebrationKind.rewardChest,
-                      profile: profile,
-                      l10n: l10n,
-                      onChestOpened: () => ref
-                          .read(profileProvider.notifier)
-                          .addExp(
-                              ExpPolicy.expFor(ExpAwardEvent.dailyQuestClaim)),
-                    );
-                  },
-                )
-              else if (questState.rewardClaimed)
-                Text(
-                  l10n.questClaimedLabel,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: tokens.successText,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-            ],
+          AnimatedVoxelIcon(
+            assetId: 'sprite.v04.ui_chest_open',
+            size: DashboardLayout.chestSize,
+            playing: claimable,
           ),
-          const SizedBox(height: IeumSpace.s),
-          for (final q in questState.quests) ...[
-            Row(
+          const SizedBox(width: IeumSpace.s),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Text(labelFor(q.kind), style: textTheme.bodySmall),
-                ),
                 Text(
-                  '${q.progress}/${q.target}',
-                  style: textTheme.bodySmall?.copyWith(
+                  '${l10n.dailyQuestTitle} $done/$total',
+                  style: textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: tokens.textPrimary,
                   ),
+                ),
+                const SizedBox(height: IeumSpace.xsPlus),
+                BlockProgress(
+                  value: total == 0 ? 0 : done / total,
+                  totalBlocks: total == 0 ? 1 : total,
+                  height: IeumSpace.sPlus,
                 ),
               ],
             ),
-            const SizedBox(height: IeumSpace.xs),
-            BlockProgress(
-              value: q.target == 0 ? 1 : q.progress / q.target,
-              totalBlocks: q.target,
-              height: IeumSpace.s,
+          ),
+          const SizedBox(width: IeumSpace.s),
+          if (claimable)
+            VoxelButton(
+              label: l10n.claimChestCta,
+              variant: VoxelButtonVariant.primary,
+              padding: const EdgeInsets.symmetric(
+                horizontal: IeumSpace.mMinus,
+                vertical: IeumSpace.xsPlus,
+              ),
+              onTap: () => _claimChest(profile, l10n),
+            )
+          else if (questState.rewardClaimed)
+            Text(
+              l10n.questClaimedLabel,
+              style: textTheme.bodySmall?.copyWith(
+                color: tokens.successText,
+                fontWeight: FontWeight.w700,
+              ),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: IeumSpace.s,
+                vertical: IeumSpace.xs,
+              ),
+              decoration: BoxDecoration(
+                color: tokens.successFill,
+                borderRadius: BorderRadius.circular(IeumRadius.s),
+              ),
+              child: Text(
+                '+${DashboardLayout.dailyQuestExp} EXP',
+                style: TextStyle(
+                  fontSize: IeumTypography.captionSize,
+                  fontWeight: FontWeight.w700,
+                  color: tokens.onSuccessFill,
+                ),
+              ),
             ),
-            const SizedBox(height: IeumSpace.xs),
-          ],
+        ],
+      ),
+    );
+  }
+
+  void _claimChest(UserProfile profile, IeumL10n l10n) {
+    ref.read(dailyQuestProvider.notifier).claimReward();
+    showCelebrationMoment(
+      context: context,
+      kind: CelebrationKind.rewardChest,
+      profile: profile,
+      l10n: l10n,
+      onChestOpened: () => ref
+          .read(profileProvider.notifier)
+          .addExp(ExpPolicy.expFor(ExpAwardEvent.dailyQuestClaim)),
+    );
+  }
+
+  Widget _buildLinkRow({
+    required IeumThemeTokens tokens,
+    required String iconAssetId,
+    required String label,
+    required VoidCallback onTap,
+    String? semanticLabel,
+  }) {
+    return PressableBlock(
+      onTap: onTap,
+      feedbackType: FeedbackType.open,
+      backgroundColor: tokens.surface,
+      borderColor: tokens.border,
+      borderRadius: IeumRadius.m,
+      padding: const EdgeInsets.symmetric(
+        horizontal: IeumSpace.mMinus,
+        vertical: IeumSpace.sPlus,
+      ),
+      semanticLabel: semanticLabel,
+      child: Row(
+        children: [
+          AnimatedVoxelIcon(
+            assetId: iconAssetId,
+            size: DashboardLayout.rowIconSize,
+            playing: false,
+          ),
+          const SizedBox(width: IeumSpace.s),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: tokens.textPrimary,
+              ),
+            ),
+          ),
+          Icon(Icons.chevron_right, color: tokens.textSecondary),
         ],
       ),
     );

@@ -14,7 +14,7 @@ class VoxelAvatar extends StatelessWidget {
     this.state = IeumCharacterState.idle,
     this.amplitude = 0,
     this.enableRotateDrag = false,
-    this.useAnimatedSprite = false,
+    this.useAnimatedSprite = true,
     this.onTap,
     this.semanticLabel,
   });

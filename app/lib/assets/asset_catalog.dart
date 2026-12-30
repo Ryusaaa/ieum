@@ -85,32 +85,6 @@ class AssetCatalog {
         'assets/characters/avatar/outfit/avatar_outfit_jacket_01.webp',
     'characters.avatar_accessory_cap_01':
         'assets/characters/avatar/accessory/avatar_accessory_cap_01.webp',
-    'model3d.voxel_room_floor_tile':
-        'assets/models_3d/voxel_room_floor_tile.glb',
-    'model3d.voxel_avatar_learner': 'assets/models_3d/voxel_avatar_learner.glb',
-    'model3d.voxel_tutor_ieum': 'assets/models_3d/voxel_tutor_ieum.glb',
-    'model3d.voxel_study_desk': 'assets/models_3d/voxel_study_desk.glb',
-    'model3d.voxel_vocab_book': 'assets/models_3d/voxel_vocab_book.glb',
-    'model3d.voxel_srs_flashcard': 'assets/models_3d/voxel_srs_flashcard.glb',
-    'model3d.voxel_progress_trophy':
-        'assets/models_3d/voxel_progress_trophy.glb',
-    'model3d.voxel_hangul_tile_block':
-        'assets/models_3d/voxel_hangul_tile_block.glb',
-    'model3d.voxel_topik_target': 'assets/models_3d/voxel_topik_target.glb',
-    'model3d.voxel_reward_chest': 'assets/models_3d/voxel_reward_chest.glb',
-    'model3d.voxel_streak_flame': 'assets/models_3d/voxel_streak_flame.glb',
-    'model3d.voxel_mic_voice': 'assets/models_3d/voxel_mic_voice.glb',
-    'model3d.voxel_speaker_sound': 'assets/models_3d/voxel_speaker_sound.glb',
-    'model3d.voxel_learning_path_node':
-        'assets/models_3d/voxel_learning_path_node.glb',
-    'model3d.voxel_tutor_chat_bubble':
-        'assets/models_3d/voxel_tutor_chat_bubble.glb',
-    'model3d.voxel_topik_listening':
-        'assets/models_3d/voxel_topik_listening.glb',
-    'model3d.voxel_topik_reading': 'assets/models_3d/voxel_topik_reading.glb',
-    'model3d.voxel_topik_writing': 'assets/models_3d/voxel_topik_writing.glb',
-    'model3d.voxel_stage_backdrop': 'assets/models_3d/voxel_stage_backdrop.glb',
-    'model3d.voxel_sky_clouds': 'assets/models_3d/voxel_sky_clouds.glb',
     'sprite.v04.ui_nav_home_active':
         'assets/sprites/v0_4/ui_nav_home_active.webp',
     'sprite.v04.ui_nav_learn_active':
@@ -177,6 +151,13 @@ class AssetCatalog {
         'assets/sprites/v0_4/world_island3_float.webp',
     'sprite.v04.world_island4_float':
         'assets/sprites/v0_4/world_island4_float.webp',
+    'sprite.v04.world_voxel_room': 'assets/sprites/v0_4/world_voxel_room.webp',
+    'sprite.v04.chr_avatar_outfit_hoodie':
+        'assets/sprites/v0_4/chr_avatar_outfit_hoodie.webp',
+    'sprite.v04.chr_avatar_outfit_uniform':
+        'assets/sprites/v0_4/chr_avatar_outfit_uniform.webp',
+    'sprite.v04.chr_avatar_outfit_hanbok':
+        'assets/sprites/v0_4/chr_avatar_outfit_hanbok.webp',
   };
 
   static String resolve(String assetId) {

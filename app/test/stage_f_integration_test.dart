@@ -1,20 +1,19 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ieum_app/assets/asset_catalog.dart';
+import 'package:ieum_app/assets/v04_sprite_manifest.dart';
 import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/widgets/animated_voxel_icon.dart';
 import 'package:ieum_app/core/widgets/sprite_sheet_player.dart';
-import 'package:ieum_app/core/widgets/voxel_orbit_camera.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_avatar.dart';
 import 'package:ieum_app/features/avatar/voxel_tutor.dart';
 import 'package:ieum_app/features/dashboard/dashboard_screen.dart';
-import 'package:ieum_app/features/room/voxel_room_controller.dart';
 import 'package:ieum_app/features/room/voxel_room_screen.dart';
 import 'package:ieum_app/features/settings/settings_screen.dart';
 import 'package:ieum_app/features/social/social_feeds_screen.dart';
@@ -23,21 +22,12 @@ import 'package:ieum_app/main.dart';
 import 'package:ieum_app/models/profile_models.dart';
 import 'package:ieum_app/screens/hangul_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vector_math/vector_math.dart' as vm;
-
-Map<String, dynamic> _readGlbJson(String relativePath) {
-  final bytes = File(relativePath).readAsBytesSync();
-  final view = ByteData.sublistView(Uint8List.fromList(bytes));
-  final jsonLen = view.getUint32(12, Endian.little);
-  final jsonBytes = bytes.sublist(20, 20 + jsonLen);
-  return jsonDecode(utf8.decode(jsonBytes)) as Map<String, dynamic>;
-}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   SharedPreferences.setMockInitialValues({});
 
-  test('AssetCatalog registers all v0.4 sprite sheets and 3D models', () {
+  test('AssetCatalog registers all v0.4 sprite sheets and mockup assets', () {
     const spriteKeys = [
       'sprite.v04.chr_tutor_idle',
       'sprite.v04.chr_tutor_talk',
@@ -45,90 +35,75 @@ void main() {
       'sprite.v04.chr_tutor_think',
       'sprite.v04.chr_avatar_idle_preview',
       'sprite.v04.chr_avatar_walk_preview',
+      'sprite.v04.chr_avatar_wave_preview',
       'sprite.v04.chr_avatar_cheer_preview',
       'sprite.v04.ui_streak_flame_burn',
       'sprite.v04.ui_mic_pulse',
       'sprite.v04.ui_speaker_wave',
       'sprite.v04.ui_trophy_shine',
       'sprite.v04.ui_chest_open',
+      'sprite.v04.world_voxel_room',
+      'sprite.v04.chr_avatar_outfit_hoodie',
+      'sprite.v04.chr_avatar_outfit_uniform',
+      'sprite.v04.chr_avatar_outfit_hanbok',
     ];
     for (final key in spriteKeys) {
-      expect(AssetCatalog.resolve(key), endsWith('.webp'));
+      final path = AssetCatalog.resolve(key);
+      expect(path, endsWith('.webp'));
+      expect(File(path).existsSync(), isTrue, reason: '$path must exist');
     }
 
-    for (final binding in VoxelRoomCatalog.modelBindings.values) {
-      expect(AssetCatalog.resolve(binding.modelId), endsWith('.glb'));
-    }
-    expect(
-      AssetCatalog.resolve('model3d.voxel_room_floor_tile'),
-      'assets/models_3d/voxel_room_floor_tile.glb',
-    );
-    expect(
-      AssetCatalog.resolve('model3d.voxel_avatar_learner'),
-      'assets/models_3d/voxel_avatar_learner.glb',
-    );
-    expect(
-      AssetCatalog.resolve('model3d.voxel_tutor_ieum'),
-      'assets/models_3d/voxel_tutor_ieum.glb',
-    );
-    expect(
-      AssetCatalog.resolve('model3d.voxel_reward_chest'),
-      'assets/models_3d/voxel_reward_chest.glb',
-    );
-    expect(
-      AssetCatalog.resolve('model3d.voxel_stage_backdrop'),
-      'assets/models_3d/voxel_stage_backdrop.glb',
-    );
-    expect(
-      AssetCatalog.resolve('model3d.voxel_sky_clouds'),
-      'assets/models_3d/voxel_sky_clouds.glb',
-    );
     expect(
       AssetCatalog.resolve('world.voxel_stage_bg'),
       'assets/world/backgrounds/voxel_stage_bg.webp',
     );
   });
 
-  test('Animated GLB binaries avoid root collision and bind valid clips', () {
-    const expectedClips = {
-      'assets/models_3d/voxel_avatar_learner.glb': ['idle', 'walk', 'cheer'],
-      'assets/models_3d/voxel_tutor_ieum.glb': [
-        'idle',
-        'walk',
-        'cheer',
-        'talk',
-        'think',
-      ],
-      'assets/models_3d/voxel_reward_chest.glb': ['open'],
-      'assets/models_3d/voxel_streak_flame.glb': ['pulse'],
-      'assets/models_3d/voxel_learning_path_node.glb': ['hover'],
-      'assets/models_3d/voxel_sky_clouds.glb': ['drift'],
-    };
+  testWidgets('V04SpriteManifest frameCounts match decoded image dimensions',
+      (WidgetTester tester) async {
+    expect(
+      V04SpriteManifest.resolve('sprite.v04.chr_avatar_idle_preview')
+          ?.frameCount,
+      6,
+    );
+    expect(
+      V04SpriteManifest.resolve('sprite.v04.chr_avatar_walk_preview')
+          ?.frameCount,
+      4,
+    );
+    expect(
+      V04SpriteManifest.resolve('sprite.v04.chr_avatar_wave_preview')
+          ?.frameCount,
+      4,
+    );
+    expect(
+      V04SpriteManifest.resolve('sprite.v04.chr_avatar_cheer_preview')
+          ?.frameCount,
+      4,
+    );
 
-    for (final entry in expectedClips.entries) {
-      final doc = _readGlbJson(entry.key);
-      final nodes = (doc['nodes'] as List<dynamic>)
-          .map((n) => (n as Map<String, dynamic>)['name'] as String)
-          .toList();
-      expect(nodes, isNot(contains('root')));
-      expect(nodes, contains('rig_root'));
-
-      final animations = (doc['animations'] as List<dynamic>)
-          .map((a) => a as Map<String, dynamic>)
-          .toList();
-      final names = animations.map((a) => a['name'] as String).toList();
-      expect(names, entry.value);
-      for (final anim in animations) {
-        final channels = anim['channels'] as List<dynamic>;
-        expect(channels, isNotEmpty);
-        for (final ch in channels) {
-          final target =
-              (ch as Map<String, dynamic>)['target'] as Map<String, dynamic>;
-          final nodeIndex = target['node'] as int;
-          expect(nodeIndex, inInclusiveRange(0, nodes.length - 1));
-        }
+    await tester.runAsync(() async {
+      for (final spec in V04SpriteManifest.specs.values) {
+        final path = AssetCatalog.resolve(spec.assetId);
+        final file = File(path);
+        expect(file.existsSync(), isTrue, reason: '$path must exist');
+        final bytes = file.readAsBytesSync();
+        final codec = await ui.instantiateImageCodec(bytes);
+        final frame = await codec.getNextFrame();
+        expect(
+          frame.image.width,
+          spec.frameSizePx * spec.frameCount,
+          reason: '${spec.assetId} width mismatch',
+        );
+        expect(
+          frame.image.height,
+          spec.frameSizePx,
+          reason: '${spec.assetId} height mismatch',
+        );
+        frame.image.dispose();
+        codec.dispose();
       }
-    }
+    });
   });
 
   testWidgets('SpriteSheetPlayer advances frames and respects Reduce Motion',
@@ -206,7 +181,7 @@ void main() {
     expect(find.byType(SpriteSheetPlayer), findsNWidgets(4));
   });
 
-  testWidgets('VoxelRoomScreen mounts 3D stage controls and updates clip state',
+  testWidgets('VoxelRoomScreen mounts v0.4 room stage, categories, and reset',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       const ProviderScope(
@@ -218,23 +193,30 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 200));
 
-    expect(find.byKey(const ValueKey('room_3d_play_toggle')), findsOneWidget);
-    expect(find.byKey(const ValueKey('room_3d_touch_surface')), findsOneWidget);
-    expect(find.byIcon(Icons.add_rounded), findsNothing);
-    expect(find.byIcon(Icons.remove_rounded), findsNothing);
-    expect(find.text('Avatar: walk'), findsOneWidget);
-    expect(find.text('Tutor: talk'), findsOneWidget);
+    expect(find.byKey(const ValueKey('room_stage')), findsOneWidget);
+    expect(find.byKey(const ValueKey('room_reset_camera')), findsOneWidget);
+    expect(find.text('Reset kamera'), findsOneWidget);
+    await tester.ensureVisible(find.text('Furnitur'));
+    expect(find.text('Furnitur'), findsOneWidget);
+    expect(find.text('Dekor'), findsOneWidget);
+    expect(find.text('Musim'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('room_3d_play_toggle')));
-    await tester.pump(const Duration(milliseconds: 50));
-    await tester.tap(find.text('Avatar: cheer'));
+    await tester
+        .ensureVisible(find.byKey(const ValueKey('room_category_Dekor')));
+    await tester.tap(find.byKey(const ValueKey('room_category_Dekor')));
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.ensureVisible(find.text('Tutor: think'));
-    await tester.tap(find.text('Tutor: think'));
+    expect(find.text('Speaker'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('room_tile_0')));
+    await tester.tap(find.byKey(const ValueKey('room_tile_0')));
     await tester.pump(const Duration(milliseconds: 100));
+
+    await tester.tap(find.byKey(const ValueKey('room_reset_camera')));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Dashboard mounts 4-island map, switches islands, and opens Room',
+  testWidgets('Dashboard mounts 4-island map and opens Room',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       const ProviderScope(child: IeumApp(reduceMotion: true)),
@@ -243,15 +225,17 @@ void main() {
     await tester.tap(find.text('Lanjut Mode Offline'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Tahap 1 • Hangul Dasar'), findsOneWidget);
-    await tester.tap(find.text('2'));
-    await tester.pumpAndSettle();
-    expect(find.text('Tahap 2 • Kosakata & SRS'), findsOneWidget);
+    expect(find.byKey(const ValueKey('dashboard_island_map')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dashboard_island_1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dashboard_island_2')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dashboard_island_3')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dashboard_island_4')), findsOneWidget);
 
     await tester.ensureVisible(find.text('Ruang Voxel Saya'));
     await tester.tap(find.text('Ruang Voxel Saya'));
     await tester.pumpAndSettle();
     expect(find.text('Ruang Voxel Saya'), findsOneWidget);
+    expect(find.text('Reset kamera'), findsOneWidget);
   });
 
   testWidgets(
@@ -317,81 +301,5 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     }
-  });
-
-  testWidgets(
-      'VoxelOrbitTouchSurface handles finger drag orbit and two-finger pinch inside scroll view',
-      (WidgetTester tester) async {
-    final cam = VoxelOrbitCamera(
-      initialAzimuth: 3.4,
-      initialElevation: 1.8,
-      initialDistance: 4.0,
-      target: vm.Vector3(0, 0.7, 0),
-      minDistance: 2.0,
-      maxDistance: 7.0,
-      minElevation: 1.0,
-      maxElevation: 4.0,
-    );
-    final scrollCtrl = ScrollController();
-    addTearDown(scrollCtrl.dispose);
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SingleChildScrollView(
-            controller: scrollCtrl,
-            child: Column(
-              children: [
-                SizedBox(
-                  width: 360,
-                  height: 240,
-                  child: VoxelOrbitTouchSurface(
-                    key: const ValueKey('test_touch_surface'),
-                    camera: cam,
-                    onCameraChanged: () {},
-                    child: const ColoredBox(color: Colors.indigo),
-                  ),
-                ),
-                const SizedBox(height: 900),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-
-    final center =
-        tester.getCenter(find.byKey(const ValueKey('test_touch_surface')));
-    final drag = await tester.startGesture(center);
-    await drag.moveBy(const Offset(60, 0));
-    await drag.moveBy(const Offset(30, 12));
-    await drag.up();
-    await tester.pump();
-    expect(cam.azimuth, greaterThan(3.4));
-    expect(scrollCtrl.offset, 0.0);
-
-    final vDrag = await tester.startGesture(center);
-    await vDrag.moveBy(const Offset(0, -32));
-    await vDrag.moveBy(const Offset(0, -96));
-    await vDrag.up();
-    await tester.pump();
-    expect(scrollCtrl.offset, greaterThan(0.0));
-
-    final p1 = await tester.startGesture(center - const Offset(30, 0));
-    final p2 = await tester.startGesture(center + const Offset(30, 0));
-    await p1.moveBy(const Offset(-30, 0));
-    await p2.moveBy(const Offset(30, 0));
-    await p1.up();
-    await p2.up();
-    await tester.pump();
-    expect(cam.distance, lessThan(4.0));
-
-    cam.applyWheelZoom(500);
-    expect(cam.distance, greaterThan(2.0));
-
-    cam.reset();
-    expect(cam.azimuth, 3.4);
-    expect(cam.elevation, 1.8);
-    expect(cam.distance, 4.0);
   });
 }

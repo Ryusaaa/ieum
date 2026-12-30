@@ -16,11 +16,12 @@ import 'package:ieum_app/core/widgets/voxel_button.dart';
 import 'package:ieum_app/domain/topik_scoring_engine.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/content/content_models.dart';
-import 'package:ieum_app/features/dashboard/dashboard_voxel_showcase.dart';
+import 'package:ieum_app/features/dashboard/dashboard_screen.dart';
 import 'package:ieum_app/features/practice/flashcard_screen.dart';
 import 'package:ieum_app/features/practice/grammar_screen.dart';
 import 'package:ieum_app/features/practice/topik_content_adapter.dart';
 import 'package:ieum_app/features/practice/topik_setup_sheet.dart';
+import 'package:ieum_app/features/profile/profile_screen.dart';
 import 'package:ieum_app/models/profile_models.dart';
 import 'package:ieum_app/state/topik_controller.dart';
 import 'package:ieum_app/theme/ieum_theme.dart';
@@ -103,45 +104,42 @@ void main() {
     });
 
     testWidgets(
-        'DashboardVoxelShowcase hides debug controls by default and reacts on tap',
+        'DashboardScreen mounts 4-island map and UserProfileScreen mounts student card and v0.4 outfits',
         (tester) async {
       await tester.pumpWidget(
-        MotionScope(
-          reduceMotionOverride: true,
-          child: MaterialApp(
-            theme: IeumTheme.light(),
-            home: Scaffold(
-              body: DashboardVoxelShowcase(
-                profile: const UserProfile(
-                  userId: 'u1',
-                  displayName: 'Learner',
-                  targetTopikLevel: 1,
-                  preferredLanguage: PreferredLanguage.id,
-                  avatarConfig: AvatarConfig(
-                    base: 'default',
-                    preset: 'preset_01',
-                    palette: {'primary': 'indigo'},
-                  ),
-                  stats: ProfileStats(
-                    level: 1,
-                    exp: 0,
-                    streakDays: 0,
-                    longestStreakDays: 0,
-                  ),
-                ),
-                l10n: IeumL10n.of(PreferredLanguage.id),
-                onOpenRoom: () {},
-              ),
+        ProviderScope(
+          child: MotionScope(
+            reduceMotionOverride: true,
+            child: MaterialApp(
+              theme: IeumTheme.light(),
+              home: const DashboardScreen(),
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
+      expect(
+          find.byKey(const ValueKey('dashboard_island_map')), findsOneWidget);
+      expect(find.byKey(const ValueKey('dashboard_island_1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('dashboard_island_4')), findsOneWidget);
+      expect(tester.takeException(), isNull);
 
-      expect(find.byKey(const ValueKey('dashboard_3d_preset_cheer')),
-          findsNothing);
-      await tester.tap(find.byKey(const ValueKey('dashboard_3d_react_tap')));
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MotionScope(
+            reduceMotionOverride: true,
+            child: MaterialApp(
+              theme: IeumTheme.light(),
+              home: const UserProfileScreen(),
+            ),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
+      expect(find.text('이음 학생증'), findsOneWidget);
+      expect(find.text('Hoodie'), findsOneWidget);
+      expect(find.text('Seragam'), findsOneWidget);
+      expect(find.text('Hanbok'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

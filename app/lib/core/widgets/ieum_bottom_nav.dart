@@ -136,20 +136,17 @@ class _IeumBottomNavState extends State<IeumBottomNav>
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
-          IeumSpace.m,
+          IeumSpace.mMinus,
           IeumSpace.xs,
-          IeumSpace.m,
-          IeumSpace.s,
+          IeumSpace.mMinus,
+          IeumSpace.mMinus,
         ),
         child: Container(
           height: _barHeight,
+          padding: const EdgeInsets.all(IeumSpace.xsPlus),
           decoration: BoxDecoration(
-            color: tokens.surface,
+            color: tokens.bannerBackground,
             borderRadius: BorderRadius.circular(IeumRadius.l),
-            border: Border.all(
-              color: tokens.border,
-              width: tokens.cardBorderWidth,
-            ),
             boxShadow: IeumShadows.floatingNav,
           ),
           child: LayoutBuilder(
@@ -161,24 +158,16 @@ class _IeumBottomNavState extends State<IeumBottomNav>
                     AnimatedBuilder(
                       animation: _positionAnim,
                       builder: (context, _) {
-                        final left =
-                            (_positionAnim.value * slotWidth) + IeumSpace.xs;
+                        final left = _positionAnim.value * slotWidth;
                         return Positioned(
                           left: left,
-                          top: IeumSpace.xs,
-                          bottom: IeumSpace.xs,
-                          width: (slotWidth - IeumSpace.xs * 2).clamp(
-                            0.0,
-                            constraints.maxWidth,
-                          ),
+                          top: 0,
+                          bottom: 0,
+                          width: slotWidth,
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              color: tokens.surfaceMuted,
+                              color: tokens.surface,
                               borderRadius: BorderRadius.circular(IeumRadius.m),
-                              border: Border.all(
-                                color: tokens.border,
-                                width: tokens.cardBorderWidth,
-                              ),
                             ),
                             child: Align(
                               alignment: Alignment.bottomCenter,
@@ -253,7 +242,7 @@ class _IeumBottomNavState extends State<IeumBottomNav>
                                           : FontWeight.w500,
                                       color: active
                                           ? tokens.textPrimary
-                                          : tokens.textSecondary,
+                                          : tokens.onBannerPrimary,
                                     ),
                                   ),
                                 ],

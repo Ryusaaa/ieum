@@ -7,6 +7,7 @@ import 'package:ieum_app/core/feedback/voice_service.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/core/widgets/animated_voxel_icon.dart';
+import 'package:ieum_app/core/widgets/ieum_top_bar.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
 import 'package:ieum_app/domain/exp_policy.dart';
@@ -130,67 +131,84 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
     final l10n = IeumL10n.of(profile.preferredLanguage);
     final textTheme = Theme.of(context).textTheme;
 
+    final masteredCount = mastery.values.where((v) => v >= 100).length;
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.hangulTitle),
-        leading: IconButton(
-          tooltip: 'Back',
-          onPressed: () {
-            IeumFeedback.play(FeedbackType.tap);
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go(IeumRoutes.home);
-            }
-          },
-          icon: const Icon(Icons.arrow_back),
-        ),
-      ),
-      body: ListView(
-        physics: _isDrawing ? const NeverScrollableScrollPhysics() : null,
-        padding: const EdgeInsets.all(IeumSpace.m),
-        children: [
-          _buildTracingCard(tokens, profile.avatarConfig, l10n, textTheme),
-          const SizedBox(height: IeumSpace.m),
-          VoxelButton(
-            label: l10n.hangulReinforceCta,
-            variant: VoxelButtonVariant.secondary,
-            expand: true,
-            leading: Image.asset(
-              AssetCatalog.resolve('world.hangul.hangul_tile_syllable'),
-              width: 24,
-              height: 24,
+      body: SafeArea(
+        child: Column(
+          children: [
+            IeumTopBar(
+              title: l10n.hangulTitle,
+              trailing: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: IeumSpace.s,
+                  vertical: IeumSpace.xs,
+                ),
+                decoration: BoxDecoration(
+                  color: tokens.successFill,
+                  borderRadius: BorderRadius.circular(IeumRadius.s),
+                ),
+                child: Text(
+                  '$masteredCount/${HangulCatalog.entries.length}',
+                  style: textTheme.labelSmall?.copyWith(
+                    color: tokens.onSuccessFill,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
             ),
-            onTap: () => context.push(IeumRoutes.hangulReinforcement),
-          ),
-          const SizedBox(height: IeumSpace.m),
-          _section(
-            tokens,
-            l10n.consonants,
-            'world.hangul.hangul_tile_consonant',
-            HangulKind.consonant,
-            mastery,
-            textTheme,
-          ),
-          const SizedBox(height: IeumSpace.m),
-          _section(
-            tokens,
-            l10n.vowels,
-            'world.hangul.hangul_tile_vowel',
-            HangulKind.vowel,
-            mastery,
-            textTheme,
-          ),
-          const SizedBox(height: IeumSpace.m),
-          _section(
-            tokens,
-            l10n.syllables,
-            'world.hangul.hangul_tile_syllable',
-            HangulKind.syllable,
-            mastery,
-            textTheme,
-          ),
-        ],
+            Expanded(
+              child: ListView(
+                physics:
+                    _isDrawing ? const NeverScrollableScrollPhysics() : null,
+                padding: const EdgeInsets.all(IeumSpace.m),
+                children: [
+                  _buildTracingCard(
+                      tokens, profile.avatarConfig, l10n, textTheme),
+                  const SizedBox(height: IeumSpace.m),
+                  VoxelButton(
+                    label: l10n.hangulReinforceCta,
+                    variant: VoxelButtonVariant.secondary,
+                    expand: true,
+                    leading: Image.asset(
+                      AssetCatalog.resolve('world.hangul.hangul_tile_syllable'),
+                      width: 24,
+                      height: 24,
+                    ),
+                    onTap: () => context.push(IeumRoutes.hangulReinforcement),
+                  ),
+                  const SizedBox(height: IeumSpace.m),
+                  _section(
+                    tokens,
+                    l10n.consonants,
+                    'world.hangul.hangul_tile_consonant',
+                    HangulKind.consonant,
+                    mastery,
+                    textTheme,
+                  ),
+                  const SizedBox(height: IeumSpace.m),
+                  _section(
+                    tokens,
+                    l10n.vowels,
+                    'world.hangul.hangul_tile_vowel',
+                    HangulKind.vowel,
+                    mastery,
+                    textTheme,
+                  ),
+                  const SizedBox(height: IeumSpace.m),
+                  _section(
+                    tokens,
+                    l10n.syllables,
+                    'world.hangul.hangul_tile_syllable',
+                    HangulKind.syllable,
+                    mastery,
+                    textTheme,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -209,19 +227,30 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
         children: [
           Row(
             children: [
+              Text(
+                _selected.glyph,
+                style: TextStyle(
+                  fontFamily: IeumTypography.displayFontFamily,
+                  fontSize: IeumTypography.displayHeroSize,
+                  color: tokens.textPrimary,
+                ),
+              ),
+              const SizedBox(width: IeumSpace.mMinus),
               VoxelAvatar(
                 config: avatarConfig,
-                size: 56,
+                size: 48,
                 state: _avatarState,
               ),
-              const SizedBox(width: IeumSpace.m),
+              const SizedBox(width: IeumSpace.mMinus),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       '${_selected.glyph}  (${_selected.romanization})',
-                      style: textTheme.headlineMedium,
+                      style: textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     if (_selected.sampleWord.isNotEmpty)
                       Text(
@@ -246,8 +275,8 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
                 padding: const EdgeInsets.all(IeumSpace.s),
                 semanticLabel: l10n.playVoiceOver,
                 child: const AnimatedVoxelIcon(
-                  assetId: 'ui.icon.speaker',
-                  size: 24,
+                  assetId: 'sprite.v04.ui_speaker_wave',
+                  size: 32,
                   playing: false,
                 ),
               ),
