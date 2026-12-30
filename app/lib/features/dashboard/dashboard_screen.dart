@@ -285,11 +285,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               children: [
                 Text(
                   l10n.greeting(profile.displayName),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontFamily: IeumTypography.displayFontFamily,
-                    fontSize: IeumTypography.titleSize,
+                    fontSize: IeumTypography.headingSize,
                     color: tokens.textPrimary,
                   ),
                 ),
@@ -370,34 +370,45 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   Widget _buildIslandMap(IeumThemeTokens tokens, List<DashboardStage> stages) {
-    return Container(
-      key: const ValueKey('dashboard_island_map'),
-      padding: const EdgeInsets.all(IeumSpace.xsPlus),
-      decoration: BoxDecoration(
-        color: tokens.surface,
-        borderRadius: BorderRadius.circular(IeumRadius.m),
-        border: Border.all(color: tokens.border),
-      ),
-      child: Column(
-        children: [
-          for (var row = 0; row < stages.length ~/ 2; row++)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var col = 0; col < 2; col++)
-                  Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        top: col == 1 ? DashboardLayout.islandStaggerOffset : 0,
-                        bottom: IeumSpace.s,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final islandSize =
+            ((constraints.maxWidth / 2) - IeumSpace.m).clamp(112.0, 168.0);
+        return Container(
+          key: const ValueKey('dashboard_island_map'),
+          padding: const EdgeInsets.all(IeumSpace.xsPlus),
+          decoration: BoxDecoration(
+            color: tokens.surface,
+            borderRadius: BorderRadius.circular(IeumRadius.m),
+            border: Border.all(color: tokens.border),
+          ),
+          child: Column(
+            children: [
+              for (var row = 0; row < stages.length ~/ 2; row++)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (var col = 0; col < 2; col++)
+                      Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.only(
+                            top: col == 1 ? IeumSpace.m : 0,
+                            bottom: IeumSpace.s,
+                          ),
+                          child: _buildIsland(
+                            tokens,
+                            stages,
+                            row * 2 + col,
+                            islandSize,
+                          ),
+                        ),
                       ),
-                      child: _buildIsland(tokens, stages, row * 2 + col),
-                    ),
-                  ),
-              ],
-            ),
-        ],
-      ),
+                  ],
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -405,6 +416,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     IeumThemeTokens tokens,
     List<DashboardStage> stages,
     int index,
+    double islandSize,
   ) {
     final stage = stages[index];
     final selected = index == _selectedIslandIndex;
@@ -424,7 +436,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           children: [
             AnimatedVoxelIcon(
               assetId: stage.islandSpriteId,
-              size: DashboardLayout.islandSize,
+              size: islandSize,
               playing: selected,
             ),
             Container(
@@ -592,7 +604,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           Expanded(
             child: Text(
               label,
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontWeight: FontWeight.w700,

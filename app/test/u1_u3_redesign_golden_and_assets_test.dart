@@ -22,6 +22,7 @@ import 'package:ieum_app/features/practice/grammar_screen.dart';
 import 'package:ieum_app/features/practice/topik_content_adapter.dart';
 import 'package:ieum_app/features/practice/topik_setup_sheet.dart';
 import 'package:ieum_app/features/profile/profile_screen.dart';
+import 'package:ieum_app/features/voxel/voxel_avatar_view.dart';
 import 'package:ieum_app/models/profile_models.dart';
 import 'package:ieum_app/state/topik_controller.dart';
 import 'package:ieum_app/theme/ieum_theme.dart';
@@ -117,11 +118,12 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(
           find.byKey(const ValueKey('dashboard_island_map')), findsOneWidget);
       expect(find.byKey(const ValueKey('dashboard_island_1')), findsOneWidget);
       expect(find.byKey(const ValueKey('dashboard_island_4')), findsOneWidget);
+      expect(find.byType(VoxelAvatarView), findsWidgets);
       expect(tester.takeException(), isNull);
 
       await tester.pumpWidget(
@@ -135,11 +137,12 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('이음 학생증'), findsOneWidget);
       expect(find.text('Hoodie'), findsOneWidget);
       expect(find.text('Seragam'), findsOneWidget);
       expect(find.text('Hanbok'), findsOneWidget);
+      expect(find.byType(VoxelAvatarView), findsWidgets);
       expect(tester.takeException(), isNull);
     });
 
@@ -264,8 +267,9 @@ void main() {
   });
 
   group('U3 Sprites, Reduce Motion & Avatar Layer Matrix', () {
-    test('all 41 v0.4 sprite sheets exist on disk and match manifest', () {
-      expect(V04SpriteManifest.specs.length, 41);
+    test('all 34 active v0.4 sprite sheets exist on disk and match manifest',
+        () {
+      expect(V04SpriteManifest.specs.length, 34);
       for (final entry in V04SpriteManifest.specs.entries) {
         final assetPath = AssetCatalog.resolve(entry.key);
         final file = File(assetPath).existsSync()

@@ -31,12 +31,21 @@ class IeumTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.ieumTokens;
-    return Padding(
+    return Container(
       padding: const EdgeInsets.fromLTRB(
         IeumSpace.m,
+        IeumSpace.sPlus,
         IeumSpace.m,
-        IeumSpace.m,
-        0,
+        IeumSpace.sPlus,
+      ),
+      decoration: BoxDecoration(
+        color: tokens.background,
+        border: Border(
+          bottom: BorderSide(
+            color: tokens.border,
+            width: tokens.cardBorderWidth,
+          ),
+        ),
       ),
       child: Row(
         children: [

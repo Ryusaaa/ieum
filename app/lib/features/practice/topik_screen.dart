@@ -2,20 +2,21 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
 import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
+import 'package:ieum_app/core/widgets/animated_voxel_icon.dart';
+import 'package:ieum_app/core/widgets/block_progress.dart';
 import 'package:ieum_app/core/widgets/ieum_bottom_nav.dart';
 import 'package:ieum_app/core/widgets/ieum_dialog.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
 import 'package:ieum_app/domain/topik_scoring_engine.dart';
+import 'package:ieum_app/domain/topik_session.dart';
 import 'package:ieum_app/features/content/content_controller.dart';
 import 'package:ieum_app/features/practice/topik_fullscreen_session.dart';
 import 'package:ieum_app/features/practice/topik_setup_sheet.dart';
-import 'package:ieum_app/routing/app_router.dart';
 import 'package:ieum_app/state/session_controller.dart';
 import 'package:ieum_app/state/topik_controller.dart';
 
@@ -34,6 +35,9 @@ class TopikPracticeScreen extends ConsumerStatefulWidget {
 
 class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
   static const int _levelCount = 6;
+  static const double _badgeSize = 52;
+  static const int _quickCount = 10;
+  static const int _readinessBlocks = 6;
 
   int? _pendingLevel;
   Timer? _timer;
@@ -52,6 +56,21 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
   void dispose() {
     _timer?.cancel();
     super.dispose();
+  }
+
+  TopikExamTier _tierForLevel(int level) =>
+      level <= 2 ? TopikExamTier.topik1 : TopikExamTier.topik2;
+
+  Future<void> _selectLevel(
+    int level,
+    TopikSessionController topikCtrl,
+  ) async {
+    IeumFeedback.play(FeedbackType.tab);
+    setState(() => _pendingLevel = level);
+    await topikCtrl.applyTargetLevel(level);
+    if (mounted) {
+      IeumFeedback.play(FeedbackType.complete);
+    }
   }
 
   Future<void> _openInlineSetupSheet(
@@ -103,131 +122,283 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
       );
     }
 
+    final tier = _tierForLevel(chosenTarget);
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.topikTitle),
-        leading: IconButton(
-          onPressed: () {
-            IeumFeedback.play(FeedbackType.tap);
-            context.go(IeumRoutes.home);
-          },
-          icon: const Icon(Icons.arrow_back),
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildTopHeader(tokens, l10n.topikTitle),
+            Expanded(
+              child: ClipRect(
+                child: ListView(
+                  padding: const EdgeInsets.all(IeumSpace.m),
+                  children: [
+                    _buildLevelTabs(tokens, chosenTarget, topikCtrl),
+                    if (topikState.isRefreshing) ...[
+                      const SizedBox(height: IeumSpace.s),
+                      const LinearProgressIndicator(),
+                    ],
+                    const SizedBox(height: IeumSpace.mMinus),
+                    _buildQuickHeroCard(
+                      tokens: tokens,
+                      textTheme: textTheme,
+                      chosenTarget: chosenTarget,
+                      tier: tier,
+                      topikState: topikState,
+                      topikCtrl: topikCtrl,
+                    ),
+                    if (topikState.hasSavedSession) ...[
+                      const SizedBox(height: IeumSpace.s),
+                      VoxelButton(
+                        label: 'Lanjutkan Sesi Tersimpan',
+                        leading: const Icon(Icons.restore_rounded, size: 18),
+                        variant: VoxelButtonVariant.secondary,
+                        expand: true,
+                        onTap: () {
+                          IeumFeedback.play(FeedbackType.open);
+                          topikCtrl.resumeSavedSession();
+                        },
+                      ),
+                    ],
+                    const SizedBox(height: IeumSpace.mMinus),
+                    _buildPresetTile(
+                      tokens: tokens,
+                      textTheme: textTheme,
+                      title: 'Simulasi penuh ${tier.label}',
+                      subtitle: 'PBT · Listening + Reading · berwaktu',
+                      onTap: () {
+                        IeumFeedback.play(FeedbackType.open);
+                        topikCtrl.startConfiguredSession(
+                          topikState.config.copyWith(
+                            scheme: TopikExamScheme.pbt,
+                            tier: tier,
+                            mode: TopikPracticeMode.simulation,
+                            clearSection: true,
+                            instantFeedback: false,
+                            timerEnabled: true,
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: IeumSpace.mMinus),
+                    _buildPresetTile(
+                      tokens: tokens,
+                      textTheme: textTheme,
+                      title: 'Ulangi yang salah',
+                      subtitle: 'Latihan ulang soal yang perlu diperkuat',
+                      onTap: () {
+                        IeumFeedback.play(FeedbackType.open);
+                        topikCtrl.startConfiguredSession(
+                          topikState.config.copyWith(
+                            tier: tier,
+                            mode: TopikPracticeMode.practice,
+                            clearSection: true,
+                            questionCount: _quickCount,
+                            instantFeedback: true,
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: IeumSpace.mMinus),
+                    VoxelButton(
+                      label: 'Atur sendiri: bagian, sumber buku, jumlah',
+                      variant: VoxelButtonVariant.surface,
+                      expand: true,
+                      onTap: () => _openInlineSetupSheet(topikState, topikCtrl),
+                    ),
+                    const SizedBox(height: IeumSpace.mMinus),
+                    _buildReadinessCard(
+                      tokens: tokens,
+                      textTheme: textTheme,
+                      readiness: topikState.readiness,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(IeumSpace.m),
-        children: [
-          _buildHeroLaunchCard(
-            tokens: tokens,
-            textTheme: textTheme,
-            topikState: topikState,
-            topikCtrl: topikCtrl,
-          ),
-          const SizedBox(height: IeumSpace.m),
-          _buildReadinessCard(
-            tokens: tokens,
-            textTheme: textTheme,
-            readiness: topikState.readiness,
-          ),
-          const SizedBox(height: IeumSpace.m),
-          _buildTargetLevelCard(
-            tokens: tokens,
-            textTheme: textTheme,
-            l10n: l10n,
-            chosenTarget: chosenTarget,
-            isRefreshing: topikState.isRefreshing,
-            onApply: () async {
-              IeumFeedback.play(FeedbackType.open);
-              await topikCtrl.applyTargetLevel(chosenTarget);
-              if (mounted) {
-                IeumFeedback.play(FeedbackType.complete);
-              }
-            },
-          ),
-        ],
       ),
       bottomNavigationBar: IeumBottomNav(currentIndex: 2, l10n: l10n),
     );
   }
 
-  Widget _buildHeroLaunchCard({
+  Widget _buildTopHeader(IeumThemeTokens tokens, String title) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(
+        IeumSpace.m,
+        IeumSpace.sPlus,
+        IeumSpace.m,
+        IeumSpace.sPlus,
+      ),
+      decoration: BoxDecoration(
+        color: tokens.background,
+        border: Border(
+          bottom: BorderSide(
+            color: tokens.border,
+            width: tokens.cardBorderWidth,
+          ),
+        ),
+      ),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontFamily: IeumTypography.displayFontFamily,
+          fontSize: IeumTypography.titleSize,
+          color: tokens.textPrimary,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLevelTabs(
+    IeumThemeTokens tokens,
+    int chosenTarget,
+    TopikSessionController topikCtrl,
+  ) {
+    return Row(
+      children: [
+        for (var level = 1; level <= _levelCount; level++) ...[
+          if (level > 1) const SizedBox(width: IeumSpace.xsPlus),
+          Expanded(
+            child: PressableBlock(
+              key: ValueKey('topik_level_$level'),
+              onTap: () => _selectLevel(level, topikCtrl),
+              feedbackType: FeedbackType.tab,
+              backgroundColor: chosenTarget == level
+                  ? tokens.bannerBackground
+                  : tokens.surface,
+              borderColor: chosenTarget == level
+                  ? tokens.bannerBackground
+                  : tokens.border,
+              borderRadius: IeumRadius.s,
+              shadowDepth: IeumElevation.none,
+              padding: const EdgeInsets.symmetric(vertical: IeumSpace.mMinus),
+              child: Center(
+                child: Text(
+                  '$level',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: chosenTarget == level
+                        ? tokens.onBannerPrimary
+                        : tokens.textPrimary,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildQuickHeroCard({
     required IeumThemeTokens tokens,
     required TextTheme textTheme,
+    required int chosenTarget,
+    required TopikExamTier tier,
     required TopikSessionState topikState,
     required TopikSessionController topikCtrl,
   }) {
-    final cfg = topikState.config;
-    final modeLabel = cfg.isSimulation ? 'Simulasi' : 'Latihan';
-    final sectionLabel = cfg.selectedSection?.label ?? 'Semua bagian';
-
-    return PressableBlock(
+    return Container(
       padding: const EdgeInsets.all(IeumSpace.m),
-      backgroundColor: tokens.surface,
-      borderColor: tokens.border,
+      decoration: BoxDecoration(
+        color: tokens.bannerBackground,
+        borderRadius: BorderRadius.circular(IeumRadius.m),
+        border: Border.all(
+          color: tokens.bannerBorder,
+          width: tokens.cardBorderWidth,
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'Latihan & Simulasi TOPIK',
-            style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+          Row(
+            children: [
+              AnimatedVoxelIcon(
+                assetId:
+                    'sprite.v04.ui_badge_topik${chosenTarget.clamp(1, _levelCount)}_shine',
+                size: _badgeSize,
+              ),
+              const SizedBox(width: IeumSpace.mMinus),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Latihan cepat',
+                      style: textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: tokens.onBannerPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: IeumSpace.xxs),
+                    Text(
+                      '10 soal · Reading · dengan pembahasan',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: tokens.onBannerAccent,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: IeumSpace.xs),
-          Text(
-            'Pilih format, bagian, dan sumber buku langsung di sini. Sesi berjalan layar penuh tanpa distraksi.',
-            style: textTheme.bodySmall?.copyWith(color: tokens.textSecondary),
-          ),
-          const SizedBox(height: IeumSpace.m),
-          if (topikState.hasSavedSession) ...[
-            VoxelButton(
-              label: 'Lanjutkan Sesi Tersimpan',
-              leading: const Icon(Icons.restore_rounded, size: 18),
-              variant: VoxelButtonVariant.secondary,
-              expand: true,
-              onTap: () {
-                IeumFeedback.play(FeedbackType.open);
-                topikCtrl.resumeSavedSession();
-              },
-            ),
-            const SizedBox(height: IeumSpace.s),
-          ],
+          const SizedBox(height: IeumSpace.mMinus),
           VoxelButton(
-            label: 'Mulai latihan',
-            leading: const Icon(Icons.tune_rounded, size: 18),
+            label: 'Mulai',
             variant: VoxelButtonVariant.primary,
             expand: true,
-            onTap: () => _openInlineSetupSheet(topikState, topikCtrl),
-          ),
-          const SizedBox(height: IeumSpace.s),
-          PressableBlock(
             onTap: () {
               IeumFeedback.play(FeedbackType.open);
-              topikCtrl.startConfiguredSession(cfg);
+              topikCtrl.startConfiguredSession(
+                topikState.config.copyWith(
+                  scheme: TopikExamScheme.pbt,
+                  tier: tier,
+                  mode: TopikPracticeMode.practice,
+                  selectedSection: TopikSection.reading,
+                  questionCount: _quickCount,
+                  instantFeedback: true,
+                  timerEnabled: false,
+                ),
+              );
             },
-            backgroundColor: tokens.surfaceMuted,
-            borderColor: tokens.border,
-            borderRadius: IeumRadius.s,
-            shadowDepth: IeumElevation.none,
-            padding: const EdgeInsets.symmetric(
-              horizontal: IeumSpace.m,
-              vertical: IeumSpace.s,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPresetTile({
+    required IeumThemeTokens tokens,
+    required TextTheme textTheme,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return PressableBlock(
+      onTap: onTap,
+      backgroundColor: tokens.surface,
+      borderColor: tokens.border,
+      borderRadius: IeumRadius.m,
+      padding: const EdgeInsets.all(IeumSpace.m),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: textTheme.bodyLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: tokens.textPrimary,
             ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.replay_rounded,
-                  size: 18,
-                  color: tokens.primaryAction,
-                ),
-                const SizedBox(width: IeumSpace.s),
-                Expanded(
-                  child: Text(
-                    'Ulangi terakhir: ${cfg.tier.label} · ${cfg.scheme.label} · $modeLabel · $sectionLabel',
-                    style: textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
+          ),
+          const SizedBox(height: IeumSpace.xxs),
+          Text(
+            subtitle,
+            style: textTheme.bodySmall?.copyWith(
+              color: tokens.textSecondary,
             ),
           ),
         ],
@@ -240,93 +411,38 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
     required TextTheme textTheme,
     required TopikReadinessResult readiness,
   }) {
+    final pct = readiness.weightedPercent.clamp(0, 100);
     final subtitle = readiness.attemptCount == 0
-        ? 'Selesaikan minimal ${TopikReadinessEvaluator.minimumAttemptsForPointEstimate} sesi untuk estimasi kesiapan.'
-        : (readiness.isRange
-            ? 'Rentang estimasi ${readiness.minPercent}%–${readiness.maxPercent}% (${readiness.attemptCount}/${TopikReadinessEvaluator.minimumAttemptsForPointEstimate} sesi)'
-            : 'Estimasi kesiapan ${readiness.weightedPercent}% (${readiness.attemptCount} sesi)');
+        ? 'Selesaikan minimal ${TopikReadinessEvaluator.minimumAttemptsForPointEstimate} sesi. Perkiraan, bukan skor resmi.'
+        : 'Dari ${readiness.attemptCount} sesi. Perkiraan, bukan skor resmi.';
 
-    return PressableBlock(
+    return Container(
       padding: const EdgeInsets.all(IeumSpace.m),
-      child: Row(
-        children: [
-          Icon(Icons.insights_outlined, color: tokens.primaryAction),
-          const SizedBox(width: IeumSpace.s),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Penguasaan Materi (Estimasi)',
-                    style: textTheme.titleSmall),
-                const SizedBox(height: IeumSpace.xs),
-                Text(
-                  subtitle,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: tokens.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+      decoration: BoxDecoration(
+        color: tokens.surface,
+        borderRadius: BorderRadius.circular(IeumRadius.m),
+        border: Border.all(
+          color: tokens.border,
+          width: tokens.cardBorderWidth,
+        ),
       ),
-    );
-  }
-
-  Widget _buildTargetLevelCard({
-    required IeumThemeTokens tokens,
-    required TextTheme textTheme,
-    required IeumL10n l10n,
-    required int chosenTarget,
-    required bool isRefreshing,
-    required Future<void> Function() onApply,
-  }) {
-    return PressableBlock(
-      padding: const EdgeInsets.all(IeumSpace.m),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Target Level TOPIK', style: textTheme.titleSmall),
-          const SizedBox(height: IeumSpace.s),
-          Wrap(
-            spacing: IeumSpace.xs,
-            runSpacing: IeumSpace.xs,
-            children: [
-              for (var level = 1; level <= _levelCount; level++)
-                PressableBlock(
-                  onTap: () => setState(() => _pendingLevel = level),
-                  feedbackType: FeedbackType.tab,
-                  backgroundColor: chosenTarget == level
-                      ? tokens.secondaryAction
-                      : tokens.surfaceMuted,
-                  borderColor: chosenTarget == level
-                      ? tokens.secondaryActionBorder
-                      : tokens.border,
-                  borderRadius: IeumRadius.s,
-                  shadowDepth: IeumElevation.none,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: IeumSpace.m,
-                    vertical: IeumSpace.s,
-                  ),
-                  child: Text(
-                    'L$level',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: chosenTarget == level
-                          ? tokens.onSecondaryAction
-                          : tokens.textPrimary,
-                    ),
-                  ),
-                ),
-            ],
+          Text(
+            'Perkiraan kesiapan $pct%',
+            style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: IeumSpace.m),
-          VoxelButton(
-            label: isRefreshing ? 'Memperbarui...' : 'Terapkan Target',
-            variant: VoxelButtonVariant.secondary,
-            isLoading: isRefreshing,
-            expand: true,
-            onTap: isRefreshing ? null : onApply,
+          const SizedBox(height: IeumSpace.s),
+          BlockProgress(
+            value: pct / 100,
+            totalBlocks: _readinessBlocks,
+            height: IeumSpace.sPlus,
+          ),
+          const SizedBox(height: IeumSpace.s),
+          Text(
+            subtitle,
+            style: textTheme.bodySmall?.copyWith(color: tokens.textSecondary),
           ),
         ],
       ),

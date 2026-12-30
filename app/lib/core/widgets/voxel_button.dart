@@ -51,7 +51,10 @@ class VoxelButton extends StatelessWidget {
           ),
           const SizedBox(width: IeumSpace.s),
         ] else if (leading != null) ...[
-          leading!,
+          IconTheme(
+            data: IconThemeData(color: colors.foreground),
+            child: leading!,
+          ),
           const SizedBox(width: IeumSpace.s),
         ],
         Flexible(

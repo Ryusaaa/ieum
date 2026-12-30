@@ -12,6 +12,8 @@ class SignalOrbPainter extends CustomPainter {
     this.level,
     this.primaryColor,
     this.accentColor,
+    this.speakingColor,
+    this.mutedColor,
     this.reduceMotion,
   ) : super(repaint: Listenable.merge([phase, level]));
 
@@ -20,6 +22,8 @@ class SignalOrbPainter extends CustomPainter {
   final ValueListenable<double> level;
   final Color primaryColor;
   final Color accentColor;
+  final Color speakingColor;
+  final Color mutedColor;
   final bool reduceMotion;
 
   @override
@@ -43,7 +47,12 @@ class SignalOrbPainter extends CustomPainter {
       _ => 0.16,
     };
 
-    final ringColor = state == OrbState.listening ? accentColor : primaryColor;
+    final ringColor = switch (state) {
+      OrbState.listening => primaryColor,
+      OrbState.speaking => speakingColor,
+      OrbState.thinking || OrbState.idle => accentColor,
+      OrbState.paused || OrbState.offline => mutedColor,
+    };
     for (var ring = 0; ring < 4; ring++) {
       final t = (phase.value + ring / 4) % 1.0;
       final radius = base + base * t * amplitudeScale;
@@ -61,10 +70,20 @@ class SignalOrbPainter extends CustomPainter {
     final corePulse = 1.0 + math.sin(phase.value * math.pi * 2) * 0.06;
     canvas.drawCircle(
       center,
-      base * 0.65 * corePulse,
+      base * 0.72 * corePulse,
       Paint()
         ..style = PaintingStyle.fill
-        ..color = ringColor.withValues(alpha: 0.22),
+        ..color = state == OrbState.speaking
+            ? speakingColor.withValues(alpha: 0.9)
+            : ringColor.withValues(alpha: 0.22),
+    );
+    canvas.drawCircle(
+      center,
+      base * 0.72 * corePulse,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.0
+        ..color = ringColor,
     );
   }
 
@@ -111,11 +130,12 @@ class SignalOrbPainter extends CustomPainter {
       OrbState.offline => 2.0,
       OrbState.idle => 3.0,
     };
-    final ringColor = state == OrbState.listening
-        ? accentColor
-        : state == OrbState.offline
-            ? primaryColor.withValues(alpha: 0.35)
-            : primaryColor;
+    final ringColor = switch (state) {
+      OrbState.listening => primaryColor,
+      OrbState.speaking => speakingColor,
+      OrbState.thinking || OrbState.idle => accentColor,
+      OrbState.paused || OrbState.offline => mutedColor,
+    };
 
     canvas.drawCircle(
       center,
@@ -139,5 +159,7 @@ class SignalOrbPainter extends CustomPainter {
       old.state != state ||
       old.primaryColor != primaryColor ||
       old.accentColor != accentColor ||
+      old.speakingColor != speakingColor ||
+      old.mutedColor != mutedColor ||
       old.reduceMotion != reduceMotion;
 }

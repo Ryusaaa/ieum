@@ -18,6 +18,9 @@ import 'package:ieum_app/features/room/voxel_room_screen.dart';
 import 'package:ieum_app/features/settings/settings_screen.dart';
 import 'package:ieum_app/features/social/social_feeds_screen.dart';
 import 'package:ieum_app/features/tutor/tutor_screen.dart';
+import 'package:ieum_app/features/voxel/voxel_avatar_view.dart';
+import 'package:ieum_app/features/voxel/voxel_room_view.dart';
+import 'package:ieum_app/features/voxel/voxel_scene.dart';
 import 'package:ieum_app/main.dart';
 import 'package:ieum_app/models/profile_models.dart';
 import 'package:ieum_app/screens/hangul_screen.dart';
@@ -27,31 +30,28 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   SharedPreferences.setMockInitialValues({});
 
-  test('AssetCatalog registers all v0.4 sprite sheets and mockup assets', () {
+  test('AssetCatalog registers all v0.4 sprite sheets and voxel scene', () {
     const spriteKeys = [
       'sprite.v04.chr_tutor_idle',
       'sprite.v04.chr_tutor_talk',
       'sprite.v04.chr_tutor_cheer',
       'sprite.v04.chr_tutor_think',
-      'sprite.v04.chr_avatar_idle_preview',
-      'sprite.v04.chr_avatar_walk_preview',
-      'sprite.v04.chr_avatar_wave_preview',
-      'sprite.v04.chr_avatar_cheer_preview',
       'sprite.v04.ui_streak_flame_burn',
       'sprite.v04.ui_mic_pulse',
       'sprite.v04.ui_speaker_wave',
       'sprite.v04.ui_trophy_shine',
       'sprite.v04.ui_chest_open',
-      'sprite.v04.world_voxel_room',
-      'sprite.v04.chr_avatar_outfit_hoodie',
-      'sprite.v04.chr_avatar_outfit_uniform',
-      'sprite.v04.chr_avatar_outfit_hanbok',
     ];
     for (final key in spriteKeys) {
       final path = AssetCatalog.resolve(key);
       expect(path, endsWith('.webp'));
       expect(File(path).existsSync(), isTrue, reason: '$path must exist');
     }
+
+    expect(File(VoxelScene.assetPath).existsSync(), isTrue);
+    final scene =
+        VoxelScene.parse(File(VoxelScene.assetPath).readAsStringSync());
+    expect(scene.furniture.length, 12);
 
     expect(
       AssetCatalog.resolve('world.voxel_stage_bg'),
@@ -61,26 +61,7 @@ void main() {
 
   testWidgets('V04SpriteManifest frameCounts match decoded image dimensions',
       (WidgetTester tester) async {
-    expect(
-      V04SpriteManifest.resolve('sprite.v04.chr_avatar_idle_preview')
-          ?.frameCount,
-      6,
-    );
-    expect(
-      V04SpriteManifest.resolve('sprite.v04.chr_avatar_walk_preview')
-          ?.frameCount,
-      4,
-    );
-    expect(
-      V04SpriteManifest.resolve('sprite.v04.chr_avatar_wave_preview')
-          ?.frameCount,
-      4,
-    );
-    expect(
-      V04SpriteManifest.resolve('sprite.v04.chr_avatar_cheer_preview')
-          ?.frameCount,
-      4,
-    );
+    expect(V04SpriteManifest.specs.length, 34);
 
     await tester.runAsync(() async {
       for (final spec in V04SpriteManifest.specs.values) {
@@ -178,10 +159,11 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 200));
-    expect(find.byType(SpriteSheetPlayer), findsNWidgets(4));
+    expect(find.byType(SpriteSheetPlayer), findsNWidgets(3));
+    expect(find.byType(VoxelAvatarView), findsOneWidget);
   });
 
-  testWidgets('VoxelRoomScreen mounts v0.4 room stage, categories, and reset',
+  testWidgets('VoxelRoomScreen mounts v0.4 room stage and categories',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       const ProviderScope(
@@ -194,8 +176,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
 
     expect(find.byKey(const ValueKey('room_stage')), findsOneWidget);
-    expect(find.byKey(const ValueKey('room_reset_camera')), findsOneWidget);
-    expect(find.text('Reset kamera'), findsOneWidget);
+    expect(find.byType(VoxelRoomView), findsOneWidget);
     await tester.ensureVisible(find.text('Furnitur'));
     expect(find.text('Furnitur'), findsOneWidget);
     expect(find.text('Dekor'), findsOneWidget);
@@ -205,14 +186,9 @@ void main() {
         .ensureVisible(find.byKey(const ValueKey('room_category_Dekor')));
     await tester.tap(find.byKey(const ValueKey('room_category_Dekor')));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('Speaker'), findsOneWidget);
-
-    await tester.ensureVisible(find.byKey(const ValueKey('room_tile_0')));
-    await tester.tap(find.byKey(const ValueKey('room_tile_0')));
-    await tester.pump(const Duration(milliseconds: 100));
-
-    await tester.tap(find.byKey(const ValueKey('room_reset_camera')));
-    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Jendela'), findsOneWidget);
+    expect(find.text('Poster'), findsOneWidget);
+    expect(find.text('Karpet'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -235,7 +211,7 @@ void main() {
     await tester.tap(find.text('Ruang Voxel Saya'));
     await tester.pumpAndSettle();
     expect(find.text('Ruang Voxel Saya'), findsOneWidget);
-    expect(find.text('Reset kamera'), findsOneWidget);
+    expect(find.byType(VoxelRoomView), findsOneWidget);
   });
 
   testWidgets(

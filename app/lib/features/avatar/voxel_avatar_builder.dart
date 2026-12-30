@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:ieum_app/assets/asset_catalog.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
+import 'package:ieum_app/features/voxel/voxel_avatar_view.dart';
+import 'package:ieum_app/features/voxel/voxel_scene.dart';
 import 'package:ieum_app/models/profile_models.dart';
 
 class VoxelAvatarBuilder extends StatefulWidget {
@@ -18,7 +19,10 @@ class VoxelAvatarBuilder extends StatefulWidget {
       AvatarLayerCategory.expression: 'Mood',
     },
     this.itemLabelResolver,
+    this.skin = 'base_skin_2',
   });
+
+  final String skin;
 
   final AvatarLayers layers;
   final ValueChanged<AvatarLayers> onChanged;
@@ -106,15 +110,13 @@ class _VoxelAvatarBuilderState extends State<VoxelAvatarBuilder> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Expanded(
-                    child: item.assetId == null
-                        ? Icon(
-                            Icons.block,
-                            color: tokens.textSecondary,
-                          )
-                        : Image.asset(
-                            AssetCatalog.resolve(item.assetId!),
-                            fit: BoxFit.contain,
-                          ),
+                    child: LayoutBuilder(
+                      builder: (_, box) => VoxelAvatarView(
+                        look: _lookWith(item.id),
+                        size: box.biggest.shortestSide,
+                        animate: false,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: IeumSpace.xs),
                   Text(
@@ -134,6 +136,19 @@ class _VoxelAvatarBuilderState extends State<VoxelAvatarBuilder> {
           },
         ),
       ],
+    );
+  }
+
+  AvatarLook _lookWith(String itemId) {
+    final layers = widget.layers;
+    String pick(AvatarLayerCategory category, String current) =>
+        _category == category ? itemId : current;
+    return AvatarLook(
+      hair: pick(AvatarLayerCategory.hair, layers.hair),
+      outfit: pick(AvatarLayerCategory.outfit, layers.outfit),
+      accessory: pick(AvatarLayerCategory.accessory, layers.accessory),
+      expression: pick(AvatarLayerCategory.expression, layers.expression),
+      skin: widget.skin,
     );
   }
 

@@ -444,7 +444,13 @@ class TutorController extends Notifier<TutorState> {
 
   @override
   TutorState build() {
-    return const TutorState(messages: [], isStreaming: false);
+    final auth = ref.watch(authProvider);
+    final isLive = !auth.isOfflineMode && auth.accessToken.isNotEmpty;
+    return TutorState(
+      messages: const [],
+      isStreaming: false,
+      isLiveMode: isLive,
+    );
   }
 
   void setListening(bool active, {double amplitude = 0}) {

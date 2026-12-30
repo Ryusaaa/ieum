@@ -418,8 +418,11 @@ class _TopikFullscreenSessionViewState
                         alignment: Alignment.centerLeft,
                         child: VoxelButton(
                           label: 'Putar Audio (TTS)',
-                          leading:
-                              const Icon(Icons.volume_up_rounded, size: 18),
+                          leading: Icon(
+                            Icons.volume_up_rounded,
+                            size: 18,
+                            color: tokens.onSecondaryAction,
+                          ),
                           variant: VoxelButtonVariant.secondary,
                           onTap: () {
                             ref

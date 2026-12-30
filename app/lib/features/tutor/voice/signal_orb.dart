@@ -13,6 +13,8 @@ class SignalOrb extends StatefulWidget {
     required this.hintLabel,
     required this.onTap,
     this.size = 180,
+    this.child,
+    this.onDarkStage = false,
   });
 
   final OrbState orbState;
@@ -21,6 +23,8 @@ class SignalOrb extends StatefulWidget {
   final String hintLabel;
   final VoidCallback onTap;
   final double size;
+  final Widget? child;
+  final bool onDarkStage;
 
   @override
   State<SignalOrb> createState() => _SignalOrbState();
@@ -90,10 +94,15 @@ class _SignalOrbState extends State<SignalOrb>
     final tokens = context.ieumTokens;
     final textTheme = Theme.of(context).textTheme;
     final reduceMotion = MotionScope.of(context).reduceMotion;
-    final primaryColor = widget.orbState == OrbState.offline
-        ? tokens.textSecondary
-        : tokens.secondaryAction;
-    final accentColor = tokens.primaryAction;
+    final primaryColor = tokens.successFill;
+    final accentColor = tokens.badgeAccent;
+    final speakingColor = tokens.primaryAction;
+    final mutedColor =
+        widget.onDarkStage ? tokens.onBannerAccent : tokens.textSecondary;
+    final labelColor =
+        widget.onDarkStage ? tokens.onBannerPrimary : tokens.textPrimary;
+    final hintColor =
+        widget.onDarkStage ? tokens.onBannerAccent : tokens.textSecondary;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -115,8 +124,12 @@ class _SignalOrbState extends State<SignalOrb>
                     widget.level,
                     primaryColor,
                     accentColor,
+                    speakingColor,
+                    mutedColor,
                     reduceMotion,
                   ),
+                  child:
+                      widget.child != null ? Center(child: widget.child) : null,
                 ),
               ),
             ),
@@ -126,7 +139,7 @@ class _SignalOrbState extends State<SignalOrb>
         Text(
           widget.stateLabel,
           style: textTheme.titleSmall?.copyWith(
-            color: tokens.textPrimary,
+            color: labelColor,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -135,7 +148,7 @@ class _SignalOrbState extends State<SignalOrb>
           widget.hintLabel,
           textAlign: TextAlign.center,
           style: textTheme.bodySmall?.copyWith(
-            color: tokens.textSecondary,
+            color: hintColor,
           ),
         ),
       ],

@@ -20,6 +20,7 @@ import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_avatar.dart';
 import 'package:ieum_app/features/avatar/voxel_avatar_builder.dart';
 import 'package:ieum_app/features/social/social_controller.dart';
+import 'package:ieum_app/features/voxel/voxel_avatar_view.dart';
 import 'package:ieum_app/models/profile_models.dart';
 import 'package:ieum_app/routing/app_router.dart';
 import 'package:ieum_app/state/session_controller.dart';
@@ -42,7 +43,6 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
 
   _ProfileTab _tab = _ProfileTab.avatar;
   IeumCharacterState _previewState = IeumCharacterState.idle;
-  bool _useAnimatedPreview = true;
   bool _saving = false;
   String? _statusMessage;
 
@@ -271,7 +271,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
               config: profile.avatarConfig,
               size: _passportAvatarSize,
               state: _previewState,
-              useAnimatedSprite: _useAnimatedPreview,
+              useAnimatedSprite: true,
               enableRotateDrag: true,
               onTap: () => setState(
                 () => _previewState = IeumCharacterState.cheer,
@@ -414,98 +414,42 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
             children: [
               Row(
                 children: [
-                  Expanded(
-                    child: PressableBlock(
-                      onTap: () => setState(() => _useAnimatedPreview = false),
-                      backgroundColor: !_useAnimatedPreview
-                          ? tokens.secondaryAction
-                          : tokens.surfaceMuted,
-                      borderColor: !_useAnimatedPreview
-                          ? tokens.secondaryActionBorder
-                          : tokens.border,
-                      borderRadius: IeumRadius.s,
-                      padding:
-                          const EdgeInsets.symmetric(vertical: IeumSpace.s),
-                      child: Center(
-                        child: Text(
-                          l10n.avatarLayersPreviewLabel,
-                          style: textTheme.labelMedium?.copyWith(
-                            color: !_useAnimatedPreview
-                                ? tokens.onSecondaryAction
-                                : tokens.textPrimary,
-                          ),
+                  for (final entry in [
+                    (IeumCharacterState.wave, l10n.avatarPoseWave),
+                    (IeumCharacterState.cheer, l10n.avatarPoseCheer),
+                    (IeumCharacterState.celebrate, l10n.avatarPoseCelebrate),
+                  ]) ...[
+                    if (entry.$1 != IeumCharacterState.wave)
+                      const SizedBox(width: IeumSpace.xs),
+                    Expanded(
+                      child: PressableBlock(
+                        onTap: () => setState(() => _previewState = entry.$1),
+                        backgroundColor: _previewState == entry.$1
+                            ? tokens.badgeAccent
+                            : tokens.surfaceMuted,
+                        borderColor: _previewState == entry.$1
+                            ? tokens.badgeAccentBorder
+                            : tokens.border,
+                        borderRadius: IeumRadius.s,
+                        padding: const EdgeInsets.symmetric(
+                          vertical: IeumSpace.xsPlus,
                         ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: IeumSpace.s),
-                  Expanded(
-                    child: PressableBlock(
-                      onTap: () => setState(() => _useAnimatedPreview = true),
-                      backgroundColor: _useAnimatedPreview
-                          ? tokens.primaryAction
-                          : tokens.surfaceMuted,
-                      borderColor: _useAnimatedPreview
-                          ? tokens.primaryActionBorder
-                          : tokens.border,
-                      borderRadius: IeumRadius.s,
-                      padding:
-                          const EdgeInsets.symmetric(vertical: IeumSpace.s),
-                      child: Center(
-                        child: Text(
-                          l10n.avatarAnimatedPreviewLabel,
-                          style: textTheme.labelMedium?.copyWith(
-                            color: _useAnimatedPreview
-                                ? tokens.onPrimaryAction
-                                : tokens.textPrimary,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              if (_useAnimatedPreview) ...[
-                const SizedBox(height: IeumSpace.s),
-                Row(
-                  children: [
-                    for (final entry in [
-                      (IeumCharacterState.wave, 'Wave'),
-                      (IeumCharacterState.cheer, 'Cheer'),
-                      (IeumCharacterState.celebrate, 'Celebrate'),
-                    ]) ...[
-                      if (entry.$1 != IeumCharacterState.wave)
-                        const SizedBox(width: IeumSpace.xs),
-                      Expanded(
-                        child: PressableBlock(
-                          onTap: () => setState(() => _previewState = entry.$1),
-                          backgroundColor: _previewState == entry.$1
-                              ? tokens.badgeAccent
-                              : tokens.surfaceMuted,
-                          borderColor: _previewState == entry.$1
-                              ? tokens.badgeAccentBorder
-                              : tokens.border,
-                          borderRadius: IeumRadius.s,
-                          padding: const EdgeInsets.symmetric(
-                            vertical: IeumSpace.xsPlus,
-                          ),
-                          child: Center(
-                            child: Text(
-                              entry.$2,
-                              style: textTheme.labelSmall?.copyWith(
-                                color: _previewState == entry.$1
-                                    ? tokens.onBadgeAccent
-                                    : tokens.textPrimary,
-                                fontWeight: FontWeight.w700,
-                              ),
+                        child: Center(
+                          child: Text(
+                            entry.$2,
+                            style: textTheme.labelSmall?.copyWith(
+                              color: _previewState == entry.$1
+                                  ? tokens.onBadgeAccent
+                                  : tokens.textPrimary,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
                       ),
-                    ],
+                    ),
                   ],
-                ),
-              ],
+                ],
+              ),
               const SizedBox(height: IeumSpace.m),
               Text(l10n.avatarSkinToneTitle, style: textTheme.titleSmall),
               const SizedBox(height: IeumSpace.s),
@@ -553,25 +497,12 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
               const SizedBox(height: IeumSpace.s),
               Row(
                 children: const [
-                  (
-                    'preset_01',
-                    'Hoodie',
-                    'sprite.v04.chr_avatar_outfit_hoodie'
-                  ),
-                  (
-                    'preset_02',
-                    'Seragam',
-                    'sprite.v04.chr_avatar_outfit_uniform'
-                  ),
-                  (
-                    'preset_03',
-                    'Hanbok',
-                    'sprite.v04.chr_avatar_outfit_hanbok'
-                  ),
+                  ('preset_01', 'Hoodie'),
+                  ('preset_02', 'Seragam'),
+                  ('preset_03', 'Hanbok'),
                 ].map((entry) {
                   final preset = entry.$1;
                   final label = entry.$2;
-                  final spriteId = entry.$3;
                   final selected = profile.avatarConfig.preset == preset;
                   return Expanded(
                     child: Padding(
@@ -598,11 +529,15 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Image.asset(
-                              AssetCatalog.resolve(spriteId),
-                              width: _presetImageSize,
-                              height: _presetImageSize,
-                              fit: BoxFit.contain,
+                            VoxelAvatarView(
+                              look: avatarLookFrom(
+                                profile.avatarConfig.copyWith(
+                                  preset: preset,
+                                  layers: AvatarLayers.fromPreset(preset),
+                                ),
+                              ),
+                              size: _presetImageSize,
+                              animate: false,
                             ),
                             const SizedBox(height: IeumSpace.xs),
                             Text(
@@ -631,6 +566,14 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
           padding: const EdgeInsets.all(IeumSpace.m),
           child: VoxelAvatarBuilder(
             layers: profile.avatarConfig.layers,
+            skin: selectedSkin,
+            categoryLabels: {
+              AvatarLayerCategory.hair: l10n.avatarCatHair,
+              AvatarLayerCategory.outfit: l10n.avatarCatOutfit,
+              AvatarLayerCategory.accessory: l10n.avatarCatAccessory,
+              AvatarLayerCategory.expression: l10n.avatarCatExpression,
+            },
+            itemLabelResolver: l10n.avatarItemLabel,
             onChanged: (layers) {
               controller.updateAvatarLayers(layers);
               setState(() => _previewState = IeumCharacterState.tryOn);

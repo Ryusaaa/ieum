@@ -129,20 +129,6 @@ class AssetCatalog {
     'sprite.v04.chr_tutor_talk': 'assets/sprites/v0_4/chr_tutor_talk.webp',
     'sprite.v04.chr_tutor_sleep': 'assets/sprites/v0_4/chr_tutor_sleep.webp',
     'sprite.v04.chr_tutor_cheer': 'assets/sprites/v0_4/chr_tutor_cheer.webp',
-    'sprite.v04.chr_avatar_idle_preview':
-        'assets/sprites/v0_4/chr_avatar_idle_preview.webp',
-    'sprite.v04.chr_avatar_walk_preview':
-        'assets/sprites/v0_4/chr_avatar_walk_preview.webp',
-    'sprite.v04.chr_avatar_wave_preview':
-        'assets/sprites/v0_4/chr_avatar_wave_preview.webp',
-    'sprite.v04.chr_avatar_study_preview':
-        'assets/sprites/v0_4/chr_avatar_study_preview.webp',
-    'sprite.v04.chr_avatar_think_preview':
-        'assets/sprites/v0_4/chr_avatar_think_preview.webp',
-    'sprite.v04.chr_avatar_cheer_preview':
-        'assets/sprites/v0_4/chr_avatar_cheer_preview.webp',
-    'sprite.v04.chr_avatar_celebrate_preview':
-        'assets/sprites/v0_4/chr_avatar_celebrate_preview.webp',
     'sprite.v04.world_island1_float':
         'assets/sprites/v0_4/world_island1_float.webp',
     'sprite.v04.world_island2_float':
@@ -151,13 +137,6 @@ class AssetCatalog {
         'assets/sprites/v0_4/world_island3_float.webp',
     'sprite.v04.world_island4_float':
         'assets/sprites/v0_4/world_island4_float.webp',
-    'sprite.v04.world_voxel_room': 'assets/sprites/v0_4/world_voxel_room.webp',
-    'sprite.v04.chr_avatar_outfit_hoodie':
-        'assets/sprites/v0_4/chr_avatar_outfit_hoodie.webp',
-    'sprite.v04.chr_avatar_outfit_uniform':
-        'assets/sprites/v0_4/chr_avatar_outfit_uniform.webp',
-    'sprite.v04.chr_avatar_outfit_hanbok':
-        'assets/sprites/v0_4/chr_avatar_outfit_hanbok.webp',
   };
 
   static String resolve(String assetId) {

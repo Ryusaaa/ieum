@@ -242,6 +242,37 @@ class IeumL10n {
       );
   String get profileSaved =>
       _pick('Profil tersimpan!', 'Profile saved!', '프로필이 저장되었습니다!');
+  String get avatarCatHair => _pick('Rambut', 'Hair', '머리');
+  String get avatarCatOutfit => _pick('Pakaian', 'Outfit', '의상');
+  String get avatarCatAccessory => _pick('Aksesori', 'Accessory', '액세서리');
+  String get avatarCatExpression => _pick('Ekspresi', 'Mood', '표정');
+  String get avatarPoseWave => _pick('Sapa', 'Wave', '인사');
+  String get avatarPoseCheer => _pick('Semangat', 'Cheer', '응원');
+  String get avatarPoseCelebrate => _pick('Rayakan', 'Celebrate', '축하');
+  String avatarItemLabel(String code) => switch (code) {
+        'short' => _pick('Pendek', 'Short', '단발'),
+        'bob' => _pick('Bob', 'Bob', '보브'),
+        'bun' => _pick('Sanggul', 'Bun', '만두머리'),
+        'parted' => _pick('Belah', 'Parted', '가르마'),
+        'wave' => _pick('Ikal', 'Wave', '웨이브'),
+        'casual' => _pick('Santai', 'Casual', '캐주얼'),
+        'hoodie' => _pick('Hoodie', 'Hoodie', '후드티'),
+        'cardigan' => _pick('Kardigan', 'Cardigan', '카디건'),
+        'hanbok' => _pick('Hanbok', 'Hanbok', '한복'),
+        'jacket' => _pick('Jaket', 'Jacket', '재킷'),
+        'none' => _pick('Tanpa', 'None', '없음'),
+        'glasses' => _pick('Kacamata', 'Glasses', '안경'),
+        'beanie' => _pick('Kupluk', 'Beanie', '비니'),
+        'headphones' => _pick('Headphone', 'Headphones', '헤드폰'),
+        'scarf' => _pick('Syal', 'Scarf', '목도리'),
+        'cap' => _pick('Topi', 'Cap', '모자'),
+        'happy' => _pick('Senang', 'Happy', '기쁨'),
+        'neutral' => _pick('Tenang', 'Neutral', '보통'),
+        'proud' => _pick('Bangga', 'Proud', '뿌듯'),
+        'thinking' => _pick('Berpikir', 'Thinking', '생각'),
+        'surprised' => _pick('Kaget', 'Surprised', '놀람'),
+        _ => code,
+      };
   String get friendsCountLabel => _pick('12 Teman', '12 Friends', '친구 12명');
   String get feedCountLabel => _pick(
       '3 kiriman feed (pratinjau)', '3 feed posts (preview)', '피드 3건 (미리보기)');
@@ -341,9 +372,9 @@ class IeumL10n {
       );
   String get openVoxelRoomCta => _pick('Buka Ruang', 'Open Room', '방 열기');
   String get voxelRoomHint => _pick(
-        'Pilih objek lalu ketuk ubin lantai untuk menata ruangan.',
-        'Select an object, then tap a floor tile to place it.',
-        '오브젝트를 선택하고 바닥 타일을 눌러 배치하세요.',
+        'Ketuk lantai atau dinding untuk menaruh benda, ketuk lagi untuk memutar, tahan lalu geser untuk memindahkan.',
+        'Tap the floor or wall to place an item, tap again to rotate, long-press and drag to move.',
+        '바닥이나 벽을 눌러 물건을 놓고, 다시 눌러 회전하며, 길게 눌러 끌어 이동하세요.',
       );
   String get voxelRoomDevBadge => _pick(
         'Ruang 3D Interaktif',
@@ -374,6 +405,9 @@ class IeumL10n {
   String get grammarSampleLabel =>
       _pick('Contoh Kalimat', 'Example Sentence', '예문');
 
+  String tutorStatusOnline(int level) => 'Online · TOPIK $level';
+  String get tutorStatusOffline =>
+      _pick('Mode offline', 'Offline mode', '오프라인 모드');
   String get tutorModeLive => _pick('Live Agnes AI • Real-time',
       'Live Agnes AI • Real-time', '실시간 Agnes AI 연결됨');
   String get tutorModeOffline => _pick(

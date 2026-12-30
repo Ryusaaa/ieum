@@ -253,7 +253,8 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
     final textTheme = Theme.of(context).textTheme;
     final total = deck.cards.length;
     final completed = (total - due.length).clamp(0, total);
-    final progressValue = total == 0 ? 1.0 : completed / total;
+    final currentIndex = due.isEmpty ? total : (completed + 1).clamp(1, total);
+    final progressValue = total == 0 ? 1.0 : currentIndex / total;
 
     return Scaffold(
       body: SafeArea(
@@ -266,7 +267,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
                 tokens: tokens,
                 context: context,
                 profile: profile,
-                completed: completed,
+                completed: currentIndex,
                 total: total,
                 progressValue: progressValue,
               ),
@@ -481,14 +482,6 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
                 padding: const EdgeInsets.all(IeumSpace.l),
                 child: Column(
                   children: [
-                    Image.asset(
-                      AssetCatalog.resolve(
-                        'world.learning_objects.srs_flashcard',
-                      ),
-                      width: 68,
-                      height: 68,
-                    ),
-                    const SizedBox(height: IeumSpace.s),
                     Text(
                       card.hangul,
                       style: textTheme.headlineMedium?.copyWith(
@@ -577,10 +570,10 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
                     VoxelButton(
                       label: l10n.playVoiceOver,
                       variant: VoxelButtonVariant.secondary,
-                      leading: const AnimatedVoxelIcon(
-                        assetId: 'ui.icon.speaker',
-                        size: 22,
-                        playing: false,
+                      leading: Icon(
+                        Icons.volume_up_rounded,
+                        size: 20,
+                        color: tokens.onSecondaryAction,
                       ),
                       onTap: () => _speakCard(card.hangul),
                     ),

@@ -443,7 +443,14 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
         body: SafeArea(
           child: Column(
             children: [
-              _buildHeaderBar(tokens, tutorState, l10n, textTheme),
+              _buildHeaderBar(
+                tokens,
+                tutorState,
+                profile.targetTopikLevel,
+                l10n,
+                textTheme,
+              ),
+              _buildModeBar(tokens, l10n),
               if (!koreanTtsReady)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
@@ -540,9 +547,74 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
     );
   }
 
+  Widget _buildModeBar(IeumThemeTokens tokens, IeumL10n l10n) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        IeumSpace.m,
+        IeumSpace.s,
+        IeumSpace.m,
+        0,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: PressableBlock(
+              onTap: () => _switchMode(false),
+              backgroundColor: !_isVoiceConversationMode
+                  ? tokens.bannerBackground
+                  : tokens.surface,
+              borderColor: !_isVoiceConversationMode
+                  ? tokens.bannerBackground
+                  : tokens.border,
+              borderRadius: IeumRadius.s,
+              padding: const EdgeInsets.symmetric(vertical: IeumSpace.s),
+              child: Center(
+                child: Text(
+                  l10n.tutorModeChatLabel,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: !_isVoiceConversationMode
+                        ? tokens.onBannerPrimary
+                        : tokens.textPrimary,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: IeumSpace.s),
+          Expanded(
+            child: PressableBlock(
+              onTap: () => _switchMode(true),
+              backgroundColor: _isVoiceConversationMode
+                  ? tokens.bannerBackground
+                  : tokens.surface,
+              borderColor: _isVoiceConversationMode
+                  ? tokens.bannerBackground
+                  : tokens.border,
+              borderRadius: IeumRadius.s,
+              padding: const EdgeInsets.symmetric(vertical: IeumSpace.s),
+              child: Center(
+                child: Text(
+                  l10n.tutorModeVoiceLabel,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: _isVoiceConversationMode
+                        ? tokens.onBannerPrimary
+                        : tokens.textPrimary,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildHeaderBar(
     IeumThemeTokens tokens,
     TutorState tutorState,
+    int targetTopikLevel,
     IeumL10n l10n,
     TextTheme textTheme,
   ) {
@@ -550,7 +622,9 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
       IeumCharacterState.listen => l10n.tutorListening,
       IeumCharacterState.think || IeumCharacterState.talk => l10n.tutorTyping,
       IeumCharacterState.sleep => l10n.tutorSleeping,
-      _ => tutorState.isLiveMode ? l10n.tutorModeLive : l10n.tutorModeOffline,
+      _ => tutorState.isLiveMode
+          ? l10n.tutorStatusOnline(targetTopikLevel)
+          : l10n.tutorStatusOffline,
     };
     final dotColor = tutorState.characterState == IeumCharacterState.sleep
         ? tokens.badgeAccent
@@ -644,32 +718,6 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
             ),
           ),
           const SizedBox(width: IeumSpace.s),
-          PressableBlock(
-            onTap: () => _switchMode(!_isVoiceConversationMode),
-            backgroundColor: _isVoiceConversationMode
-                ? tokens.secondaryAction
-                : tokens.surfaceMuted,
-            borderColor: _isVoiceConversationMode
-                ? tokens.secondaryActionBorder
-                : tokens.border,
-            borderRadius: IeumRadius.s,
-            padding: const EdgeInsets.symmetric(
-              horizontal: IeumSpace.s,
-              vertical: IeumSpace.xsPlus,
-            ),
-            child: Text(
-              _isVoiceConversationMode
-                  ? l10n.tutorModeChatLabel
-                  : l10n.tutorModeVoiceLabel,
-              style: textTheme.labelSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: _isVoiceConversationMode
-                    ? tokens.onSecondaryAction
-                    : tokens.textPrimary,
-              ),
-            ),
-          ),
-          const SizedBox(width: IeumSpace.xs),
           PressableBlock(
             onTap: () => _openSandboxSheet(l10n, textTheme),
             backgroundColor: tokens.surfaceMuted,
@@ -1297,125 +1345,141 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
       OrbState.offline => (l10n.tutorOrbOfflineLabel, l10n.tutorOrbOfflineHint),
     };
 
-    return ListView(
-      padding: const EdgeInsets.all(IeumSpace.m),
-      children: [
-        if (!voiceState.micNoticeAccepted) ...[
-          Container(
-            padding: const EdgeInsets.all(IeumSpace.sPlus),
-            decoration: BoxDecoration(
-              color: tokens.surfaceMuted,
-              borderRadius: BorderRadius.circular(IeumRadius.m),
-              border: Border.all(color: tokens.border),
+    return Container(
+      margin: const EdgeInsets.only(top: IeumSpace.s),
+      decoration: BoxDecoration(
+        color: tokens.bannerBackground,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(IeumRadius.l),
+        ),
+      ),
+      child: ListView(
+        padding: const EdgeInsets.all(IeumSpace.m),
+        children: [
+          if (!voiceState.micNoticeAccepted) ...[
+            Container(
+              padding: const EdgeInsets.all(IeumSpace.sPlus),
+              decoration: BoxDecoration(
+                color: tokens.surface,
+                borderRadius: BorderRadius.circular(IeumRadius.m),
+                border: Border.all(color: tokens.border),
+              ),
+              child: Text(
+                l10n.tutorVoiceMicNotice,
+                style:
+                    textTheme.bodySmall?.copyWith(color: tokens.textSecondary),
+              ),
             ),
-            child: Text(
-              l10n.tutorVoiceMicNotice,
-              style: textTheme.bodySmall?.copyWith(color: tokens.textSecondary),
+            const SizedBox(height: IeumSpace.m),
+          ],
+          if (voiceState.statusBanner.isNotEmpty) ...[
+            _buildWarningBanner(
+              tokens,
+              voiceState.statusBanner == 'offline'
+                  ? l10n.tutorVoiceOfflineFallback
+                  : voiceState.statusBanner,
+              textTheme,
+            ),
+            const SizedBox(height: IeumSpace.s),
+          ],
+          Center(
+            child: SignalOrb(
+              orbState: voiceState.orbState,
+              level: _voiceSession.levelSource.level,
+              stateLabel: orbLabel,
+              hintLabel: orbHint,
+              onDarkStage: true,
+              onTap: () => _voiceSession.handleOrbTap(),
+              child: VoxelTutor(
+                size: 88,
+                state: tutorState.characterState,
+                amplitude: tutorState.amplitude,
+              ),
             ),
           ),
           const SizedBox(height: IeumSpace.m),
-        ],
-        if (voiceState.statusBanner.isNotEmpty) ...[
-          _buildWarningBanner(
-            tokens,
-            voiceState.statusBanner == 'offline'
-                ? l10n.tutorVoiceOfflineFallback
-                : voiceState.statusBanner,
-            textTheme,
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: IeumSpace.s,
+            runSpacing: IeumSpace.xs,
+            children: [
+              PressableBlock(
+                onTap: () => voiceState.orbState == OrbState.paused
+                    ? _voiceSession.handleOrbTap()
+                    : _voiceSession.pause(),
+                backgroundColor: tokens.surfaceMuted,
+                borderColor: tokens.border,
+                borderRadius: IeumRadius.s,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: IeumSpace.m,
+                  vertical: IeumSpace.xsPlus,
+                ),
+                child: Text(
+                  voiceState.orbState == OrbState.paused
+                      ? l10n.tutorVoiceResumeCta
+                      : l10n.tutorVoicePauseCta,
+                  style: textTheme.labelSmall?.copyWith(
+                    color: tokens.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              PressableBlock(
+                onTap: () => _voiceSession.toggleTranscript(),
+                backgroundColor: voiceState.showTranscript
+                    ? tokens.secondaryAction
+                    : tokens.surfaceMuted,
+                borderColor: voiceState.showTranscript
+                    ? tokens.secondaryActionBorder
+                    : tokens.border,
+                borderRadius: IeumRadius.s,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: IeumSpace.m,
+                  vertical: IeumSpace.xsPlus,
+                ),
+                child: Text(
+                  l10n.tutorVoiceTranscriptCta,
+                  style: textTheme.labelSmall?.copyWith(
+                    color: voiceState.showTranscript
+                        ? tokens.onSecondaryAction
+                        : tokens.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              PressableBlock(
+                onTap: () => _switchMode(false),
+                backgroundColor: tokens.surfaceMuted,
+                borderColor: tokens.border,
+                borderRadius: IeumRadius.s,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: IeumSpace.m,
+                  vertical: IeumSpace.xsPlus,
+                ),
+                child: Text(
+                  l10n.tutorModeChatLabel,
+                  style: textTheme.labelSmall?.copyWith(
+                    color: tokens.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: IeumSpace.s),
-        ],
-        Center(
-          child: SignalOrb(
-            orbState: voiceState.orbState,
-            level: _voiceSession.levelSource.level,
-            stateLabel: orbLabel,
-            hintLabel: orbHint,
-            onTap: () => _voiceSession.handleOrbTap(),
-          ),
-        ),
-        const SizedBox(height: IeumSpace.m),
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: IeumSpace.s,
-          runSpacing: IeumSpace.xs,
-          children: [
-            PressableBlock(
-              onTap: () => voiceState.orbState == OrbState.paused
-                  ? _voiceSession.handleOrbTap()
-                  : _voiceSession.pause(),
-              backgroundColor: tokens.surfaceMuted,
-              borderColor: tokens.border,
-              borderRadius: IeumRadius.s,
-              padding: const EdgeInsets.symmetric(
-                horizontal: IeumSpace.m,
-                vertical: IeumSpace.xsPlus,
-              ),
-              child: Text(
-                voiceState.orbState == OrbState.paused
-                    ? l10n.tutorVoiceResumeCta
-                    : l10n.tutorVoicePauseCta,
-                style: textTheme.labelSmall?.copyWith(
-                  color: tokens.textPrimary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            PressableBlock(
-              onTap: () => _voiceSession.toggleTranscript(),
-              backgroundColor: voiceState.showTranscript
-                  ? tokens.secondaryAction
-                  : tokens.surfaceMuted,
-              borderColor: voiceState.showTranscript
-                  ? tokens.secondaryActionBorder
-                  : tokens.border,
-              borderRadius: IeumRadius.s,
-              padding: const EdgeInsets.symmetric(
-                horizontal: IeumSpace.m,
-                vertical: IeumSpace.xsPlus,
-              ),
-              child: Text(
-                l10n.tutorVoiceTranscriptCta,
-                style: textTheme.labelSmall?.copyWith(
-                  color: voiceState.showTranscript
-                      ? tokens.onSecondaryAction
-                      : tokens.textPrimary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            PressableBlock(
-              onTap: () => _switchMode(false),
-              backgroundColor: tokens.surfaceMuted,
-              borderColor: tokens.border,
-              borderRadius: IeumRadius.s,
-              padding: const EdgeInsets.symmetric(
-                horizontal: IeumSpace.m,
-                vertical: IeumSpace.xsPlus,
-              ),
-              child: Text(
-                l10n.tutorModeChatLabel,
-                style: textTheme.labelSmall?.copyWith(
-                  color: tokens.textPrimary,
-                  fontWeight: FontWeight.w700,
-                ),
+          if (voiceState.showTranscript) ...[
+            const SizedBox(height: IeumSpace.m),
+            TranscriptPanel(
+              messages: tutorState.messages,
+              liveTranscript: voiceState.liveTranscript,
+              lastCorrection: voiceState.lastCorrection,
+              l10n: l10n,
+              onReplayKorean: (text) => _speakMessage(
+                KoreanSpeechNormalizer.extractKoreanPreview(text),
               ),
             ),
           ],
-        ),
-        if (voiceState.showTranscript) ...[
-          const SizedBox(height: IeumSpace.m),
-          TranscriptPanel(
-            messages: tutorState.messages,
-            liveTranscript: voiceState.liveTranscript,
-            lastCorrection: voiceState.lastCorrection,
-            l10n: l10n,
-            onReplayKorean: (text) => _speakMessage(
-              KoreanSpeechNormalizer.extractKoreanPreview(text),
-            ),
-          ),
         ],
-      ],
+      ),
     );
   }
 }

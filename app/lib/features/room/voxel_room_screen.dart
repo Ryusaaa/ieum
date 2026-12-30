@@ -1,26 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:ieum_app/assets/asset_catalog.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
-import 'package:ieum_app/core/widgets/animated_voxel_icon.dart';
 import 'package:ieum_app/core/widgets/ieum_top_bar.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
+import 'package:ieum_app/features/avatar/voxel_avatar.dart';
 import 'package:ieum_app/features/room/voxel_room_controller.dart';
+import 'package:ieum_app/features/voxel/voxel_avatar_view.dart';
+import 'package:ieum_app/features/voxel/voxel_room_view.dart';
 import 'package:ieum_app/state/session_controller.dart';
 
 class VoxelRoomLayout {
   VoxelRoomLayout._();
 
-  static const double roomCardHeight = 360;
-  static const double roomImageSize = 330;
   static const double itemTileHeight = 84;
   static const double itemIconSize = 36;
-  static const double floorTileIconSize = 30;
   static const int itemColumns = 4;
-  static const double minZoom = 0.8;
-  static const double maxZoom = 3;
 }
 
 class VoxelRoomScreen extends ConsumerStatefulWidget {
@@ -31,19 +27,7 @@ class VoxelRoomScreen extends ConsumerStatefulWidget {
 }
 
 class _VoxelRoomScreenState extends ConsumerState<VoxelRoomScreen> {
-  final TransformationController _camera = TransformationController();
   String _category = VoxelRoomCatalog.categories.first;
-
-  @override
-  void dispose() {
-    _camera.dispose();
-    super.dispose();
-  }
-
-  void _resetCamera() {
-    IeumFeedback.play(FeedbackType.tap);
-    _camera.value = Matrix4.identity();
-  }
 
   void _selectCategory(String category) {
     IeumFeedback.play(FeedbackType.tap);
@@ -63,28 +47,38 @@ class _VoxelRoomScreenState extends ConsumerState<VoxelRoomScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            IeumTopBar(
-              title: l10n.voxelRoomTitle,
-              trailing: _ResetCameraButton(onTap: _resetCamera),
-            ),
+            IeumTopBar(title: l10n.voxelRoomTitle),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(IeumSpace.m),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _RoomStage(camera: _camera, tiles: room.tiles),
+                    Container(
+                      key: const ValueKey('room_stage'),
+                      padding: const EdgeInsets.all(IeumSpace.xs),
+                      decoration: BoxDecoration(
+                        color: tokens.surface,
+                        border: Border.all(color: tokens.border),
+                        borderRadius: BorderRadius.circular(IeumRadius.m),
+                      ),
+                      child: VoxelRoomView(
+                        items: room.tiles,
+                        look: avatarLookFrom(profile.avatarConfig),
+                        semanticLabel: l10n.voxelRoomTitle,
+                        onTapSlot: (slot) {
+                          IeumFeedback.play(FeedbackType.blockPlace);
+                          roomCtrl.tapTile(slot);
+                        },
+                        onMove: roomCtrl.moveItem,
+                      ),
+                    ),
                     const SizedBox(height: IeumSpace.mMinus),
                     Text(
                       l10n.voxelRoomHint,
                       style: textTheme.bodySmall?.copyWith(
                         color: tokens.textSecondary,
                       ),
-                    ),
-                    const SizedBox(height: IeumSpace.mMinus),
-                    _FloorGrid(
-                      tiles: room.tiles,
-                      onTapTile: roomCtrl.tapTile,
                     ),
                     const SizedBox(height: IeumSpace.mMinus),
                     _CategoryTabs(
@@ -110,172 +104,6 @@ class _VoxelRoomScreenState extends ConsumerState<VoxelRoomScreen> {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _ResetCameraButton extends StatelessWidget {
-  const _ResetCameraButton({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.ieumTokens;
-    return PressableBlock(
-      key: const ValueKey('room_reset_camera'),
-      onTap: onTap,
-      backgroundColor: tokens.surface,
-      borderColor: tokens.border,
-      borderRadius: IeumRadius.s,
-      padding: const EdgeInsets.symmetric(
-        horizontal: IeumSpace.mMinus,
-        vertical: IeumSpace.mMinus,
-      ),
-      child: Text(
-        'Reset kamera',
-        style: TextStyle(
-          fontWeight: FontWeight.w700,
-          color: tokens.textPrimary,
-        ),
-      ),
-    );
-  }
-}
-
-class _RoomStage extends StatelessWidget {
-  const _RoomStage({required this.camera, required this.tiles});
-
-  final TransformationController camera;
-  final Map<int, String> tiles;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.ieumTokens;
-    return Container(
-      key: const ValueKey('room_stage'),
-      height: VoxelRoomLayout.roomCardHeight,
-      padding: const EdgeInsets.all(IeumSpace.xs),
-      decoration: BoxDecoration(
-        color: tokens.surface,
-        border: Border.all(color: tokens.border),
-        borderRadius: BorderRadius.circular(IeumRadius.m),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(IeumRadius.s),
-        child: InteractiveViewer(
-          transformationController: camera,
-          minScale: VoxelRoomLayout.minZoom,
-          maxScale: VoxelRoomLayout.maxZoom,
-          child: Center(
-            child: SizedBox.square(
-              dimension: VoxelRoomLayout.roomImageSize,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: Image.asset(
-                      AssetCatalog.resolve('sprite.v04.world_voxel_room'),
-                      fit: BoxFit.contain,
-                      gaplessPlayback: true,
-                      semanticLabel:
-                          'Kamar belajar voxel dengan meja, rak buku, jendela Seoul, dan avatar',
-                    ),
-                  ),
-                  Positioned(
-                    left: IeumSpace.s,
-                    right: IeumSpace.s,
-                    bottom: IeumSpace.s,
-                    child: _PlacedItemsStrip(tiles: tiles),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PlacedItemsStrip extends StatelessWidget {
-  const _PlacedItemsStrip({required this.tiles});
-
-  final Map<int, String> tiles;
-
-  @override
-  Widget build(BuildContext context) {
-    final placed = tiles.entries.toList()
-      ..sort((a, b) => a.key.compareTo(b.key));
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: IeumSpace.xs,
-      runSpacing: IeumSpace.xs,
-      children: [
-        for (final entry in placed)
-          AnimatedVoxelIcon(
-            key: ValueKey('room_placed_${entry.key}'),
-            assetId: entry.value,
-            size: VoxelRoomLayout.floorTileIconSize,
-          ),
-      ],
-    );
-  }
-}
-
-class _FloorGrid extends StatelessWidget {
-  const _FloorGrid({required this.tiles, required this.onTapTile});
-
-  final Map<int, String> tiles;
-  final ValueChanged<int> onTapTile;
-
-  String _tileCoord(int idx) {
-    final row = String.fromCharCode(65 + (idx ~/ VoxelRoomCatalog.gridSize));
-    final col = (idx % VoxelRoomCatalog.gridSize) + 1;
-    return '$row$col';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.ieumTokens;
-    final textTheme = Theme.of(context).textTheme;
-    const totalCells = VoxelRoomCatalog.gridSize * VoxelRoomCatalog.gridSize;
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: totalCells,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: VoxelRoomCatalog.gridSize,
-        mainAxisSpacing: IeumSpace.xsPlus,
-        crossAxisSpacing: IeumSpace.xsPlus,
-        childAspectRatio: 1.6,
-      ),
-      itemBuilder: (_, idx) {
-        final assetId = tiles[idx];
-        return PressableBlock(
-          key: ValueKey('room_tile_$idx'),
-          onTap: () => onTapTile(idx),
-          feedbackType: FeedbackType.blockPlace,
-          backgroundColor:
-              assetId == null ? tokens.surface : tokens.surfaceMuted,
-          borderColor: tokens.border,
-          borderRadius: IeumRadius.s,
-          padding: const EdgeInsets.all(IeumSpace.xxs),
-          child: Center(
-            child: assetId == null
-                ? Text(
-                    _tileCoord(idx),
-                    style: textTheme.labelSmall?.copyWith(
-                      color: tokens.textSecondary,
-                    ),
-                  )
-                : AnimatedVoxelIcon(
-                    assetId: assetId,
-                    size: VoxelRoomLayout.floorTileIconSize,
-                    playing: false,
-                  ),
-          ),
-        );
-      },
     );
   }
 }
@@ -363,10 +191,9 @@ class _ItemGrid extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              AnimatedVoxelIcon(
-                assetId: item.assetId,
+              VoxelItemIcon(
+                itemId: item.assetId,
                 size: VoxelRoomLayout.itemIconSize,
-                playing: selected,
               ),
               const SizedBox(height: IeumSpace.xxs),
               Text(

@@ -183,33 +183,30 @@ void main() {
     await tester.tap(find.text('TOPIK'));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('L4'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('L4'));
+    await tester.ensureVisible(find.text('4'));
     await tester.pump();
-    await tester.ensureVisible(find.text('Terapkan Target'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Terapkan Target'));
+    await tester.tap(find.text('4'));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.byType(CircularProgressIndicator), findsAtLeastNWidgets(1));
+    expect(find.byType(LinearProgressIndicator), findsAtLeastNWidgets(1));
 
-    await tester.pumpAndSettle();
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(LinearProgressIndicator), findsNothing);
 
-    await tester.drag(find.byType(ListView).first, const Offset(0, 300));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Mulai latihan'));
+    await tester.ensureVisible(
+      find.text('Atur sendiri: bagian, sumber buku, jumlah'),
+    );
+    await tester.tap(find.text('Atur sendiri: bagian, sumber buku, jumlah'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Opsi Lanjutan'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('읽기 (Reading)'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Mulai'),
+      find.text('Mulai').last,
       200,
       scrollable: find.byType(Scrollable).last,
     );
-    await tester.tap(find.text('Mulai'));
+    await tester.tap(find.text('Mulai').last);
     await tester.pumpAndSettle();
 
     expect(find.textContaining('1 / '), findsOneWidget);
