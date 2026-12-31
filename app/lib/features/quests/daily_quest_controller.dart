@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ieum_app/domain/study_streak.dart';
+import 'package:ieum_app/state/progress_store.dart';
 
 enum DailyQuestKind { reviewCards, tutorChat, drillPractice }
 
@@ -55,24 +55,17 @@ class DailyQuestState {
 }
 
 class DailyQuestController extends Notifier<DailyQuestState> {
-  static const String _prefsKeyPrefix = 'ieum.quests.';
-
   bool _disposed = false;
+  String _accountKey = 'local';
 
   @override
   DailyQuestState build() {
     _disposed = false;
     ref.onDispose(() => _disposed = true);
-    final today = _todayKey();
-    unawaited(Future<void>(() => _load(today)));
+    _accountKey = ref.watch(progressAccountIdProvider);
+    final today = localDateKey(ref.read(progressClockProvider)());
+    unawaited(_load(_accountKey, today));
     return _defaultFor(today);
-  }
-
-  static String _todayKey() {
-    final now = DateTime.now().toUtc();
-    final m = now.month.toString().padLeft(2, '0');
-    final d = now.day.toString().padLeft(2, '0');
-    return '${now.year}-$m-$d';
   }
 
   DailyQuestState _defaultFor(String dateKey) {
@@ -101,16 +94,13 @@ class DailyQuestController extends Notifier<DailyQuestState> {
     );
   }
 
-  Future<void> _load(String dateKey) async {
+  Future<void> _load(String accountKey, String dateKey) async {
+    final key = ProgressStore.dailyQuestKey(accountKey, dateKey);
+    final raw = await ref.read(progressStoreProvider).readRawString(key);
+    if (_disposed || _accountKey != accountKey || raw == null || raw.isEmpty) {
+      return;
+    }
     try {
-      final prefs = await SharedPreferences.getInstance();
-      if (_disposed) {
-        return;
-      }
-      final raw = prefs.getString('$_prefsKeyPrefix$dateKey');
-      if (raw == null || raw.isEmpty) {
-        return;
-      }
       final list = jsonDecode(raw) as List<dynamic>;
       final parsed = list.map((e) {
         final m = e as Map<String, dynamic>;
@@ -128,9 +118,7 @@ class DailyQuestController extends Notifier<DailyQuestState> {
       if (!_disposed && parsed.isNotEmpty) {
         state = DailyQuestState(dateKey: dateKey, quests: parsed);
       }
-    } on MissingPluginException {
-      return;
-    } on PlatformException {
+    } on FormatException {
       return;
     }
   }
@@ -156,16 +144,10 @@ class DailyQuestController extends Notifier<DailyQuestState> {
     unawaited(_save());
   }
 
-  Future<void> _save() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final encoded = jsonEncode(state.quests.map((q) => q.toJson()).toList());
-      await prefs.setString('$_prefsKeyPrefix${state.dateKey}', encoded);
-    } on MissingPluginException {
-      return;
-    } on PlatformException {
-      return;
-    }
+  Future<void> _save() {
+    final key = ProgressStore.dailyQuestKey(_accountKey, state.dateKey);
+    final encoded = jsonEncode(state.quests.map((q) => q.toJson()).toList());
+    return ref.read(progressStoreProvider).writeRawString(key, encoded);
   }
 }
 

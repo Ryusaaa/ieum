@@ -18,6 +18,7 @@ import 'package:ieum_app/core/widgets/practice_feedback_popup.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
 import 'package:ieum_app/domain/exp_policy.dart';
+import 'package:ieum_app/domain/study_streak.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_avatar.dart';
 import 'package:ieum_app/features/content/content_controller.dart';
@@ -28,6 +29,7 @@ import 'package:ieum_app/features/rewards/celebration_dialog.dart';
 import 'package:ieum_app/features/settings/settings_controller.dart';
 import 'package:ieum_app/models/profile_models.dart';
 import 'package:ieum_app/routing/app_router.dart';
+import 'package:ieum_app/state/progress_store.dart';
 import 'package:ieum_app/state/session_controller.dart';
 import 'package:ieum_app/state/srs_controller.dart';
 
@@ -167,11 +169,23 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
     IeumFeedback.play(isGood ? FeedbackType.correct : FeedbackType.wrong);
     ref.read(srsProvider.notifier).reviewCard(cardId, grade);
     ref.read(dailyQuestProvider.notifier).increment(DailyQuestKind.reviewCards);
+    var expAwarded = 0;
     if (isGood) {
-      ref
+      final delta = ExpPolicy.expFor(ExpAwardEvent.srsReviewGood);
+      final awarded = ref
           .read(profileProvider.notifier)
-          .addExp(ExpPolicy.expFor(ExpAwardEvent.srsReviewGood));
+          .addExp(delta, itemKey: 'srs:$cardId');
+      if (awarded) {
+        expAwarded = delta;
+      }
     }
+    ref.read(profileProvider.notifier).recordStudySession();
+    ref.read(studyActivityProvider.notifier).recordActivity(
+          kind: StudyActivityKind.vocab,
+          correct: isGood,
+          expEarned: expAwarded,
+          completedSession: true,
+        );
     final remaining =
         ref.read(srsProvider).dueCards(DateTime.now().toUtc()).length;
     setState(() {

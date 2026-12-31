@@ -12,12 +12,14 @@ import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
 import 'package:ieum_app/domain/exp_policy.dart';
 import 'package:ieum_app/domain/hangul_catalog.dart';
+import 'package:ieum_app/domain/study_streak.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_avatar.dart';
 import 'package:ieum_app/features/practice/hangul_mastery_controller.dart';
 import 'package:ieum_app/features/quests/daily_quest_controller.dart';
 import 'package:ieum_app/features/settings/settings_controller.dart';
 import 'package:ieum_app/routing/app_router.dart';
+import 'package:ieum_app/state/progress_store.dart';
 import 'package:ieum_app/state/session_controller.dart';
 
 class HangulStudioScreen extends ConsumerStatefulWidget {
@@ -101,6 +103,10 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
     final pointCount = _strokes.fold<int>(0, (sum, s) => sum + s.length);
     if (pointCount < 4) {
       IeumFeedback.play(FeedbackType.wrong);
+      ref.read(studyActivityProvider.notifier).recordActivity(
+            kind: StudyActivityKind.hangul,
+            correct: false,
+          );
       setState(() {
         _avatarState = IeumCharacterState.sadSoft;
         _strokeFeedback = l10n.wrongBanner;
@@ -108,18 +114,27 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
       return;
     }
     IeumFeedback.play(FeedbackType.correct);
-    ref
+    final expDelta = ExpPolicy.expFor(ExpAwardEvent.hangulStrokeComplete);
+    final awarded = ref
         .read(profileProvider.notifier)
-        .addExp(ExpPolicy.expFor(ExpAwardEvent.hangulStrokeComplete));
+        .addExp(expDelta, itemKey: 'hangul:${_selected.glyph}');
+    ref.read(profileProvider.notifier).recordStudySession();
     ref
         .read(hangulMasteryProvider.notifier)
         .recordSuccess(_selected.glyph, delta: 25);
     ref
         .read(dailyQuestProvider.notifier)
         .increment(DailyQuestKind.drillPractice);
+    ref.read(studyActivityProvider.notifier).recordActivity(
+          kind: StudyActivityKind.hangul,
+          correct: true,
+          expEarned: awarded ? expDelta : 0,
+          completedSession: true,
+        );
     setState(() {
       _avatarState = IeumCharacterState.cheer;
-      _strokeFeedback = '${l10n.correctBanner} +5 EXP';
+      _strokeFeedback =
+          awarded ? '${l10n.correctBanner} +$expDelta EXP' : l10n.correctBanner;
     });
   }
 

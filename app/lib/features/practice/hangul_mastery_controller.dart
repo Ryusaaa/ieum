@@ -1,51 +1,43 @@
 import 'dart:async';
-import 'dart:convert';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ieum_app/domain/hangul_catalog.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ieum_app/state/progress_store.dart';
 
 class HangulMasteryController extends Notifier<Map<String, int>> {
-  static const String _prefsKey = 'ieum.hangul.mastery';
   static const int masteryThreshold = 80;
 
   bool _disposed = false;
+  String _accountKey = 'local';
+  Future<void> _hydrateFuture = Future<void>.value();
+
+  Future<void> ensureHydrated() => _hydrateFuture;
 
   @override
   Map<String, int> build() {
     _disposed = false;
     ref.onDispose(() => _disposed = true);
-    unawaited(Future<void>(_load));
+    _accountKey = ref.watch(progressAccountIdProvider);
+    _hydrateFuture = _load(_accountKey);
     return const {};
   }
 
-  Future<void> _load() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      if (_disposed) {
-        return;
-      }
-      final raw = prefs.getString(_prefsKey);
-      if (raw == null || raw.isEmpty) {
-        return;
-      }
-      final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      final restored = <String, int>{};
-      for (final entry in decoded.entries) {
-        final pct = int.tryParse(entry.value.toString());
-        if (pct != null) {
-          restored[entry.key] = pct.clamp(0, 100);
-        }
-      }
-      if (!_disposed) {
-        state = restored;
-      }
-    } on MissingPluginException {
-      return;
-    } on PlatformException {
+  Future<void> _load(String accountKey) async {
+    final restored = await ref
+        .read(progressStoreProvider)
+        .loadHangulMasteryWithMigration(accountKey);
+    if (_disposed || _accountKey != accountKey || restored == null) {
       return;
     }
+    if (state.isEmpty) {
+      state = restored;
+      return;
+    }
+    final merged = Map<String, int>.from(restored);
+    for (final entry in state.entries) {
+      merged[entry.key] = entry.value;
+    }
+    state = merged;
   }
 
   int percentOf(String glyph) => (state[glyph] ?? 0).clamp(0, 100);
@@ -83,15 +75,8 @@ class HangulMasteryController extends Notifier<Map<String, int>> {
         .length;
   }
 
-  Future<void> _save(Map<String, int> data) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_prefsKey, jsonEncode(data));
-    } on MissingPluginException {
-      return;
-    } on PlatformException {
-      return;
-    }
+  Future<void> _save(Map<String, int> data) {
+    return ref.read(progressStoreProvider).saveHangulMastery(_accountKey, data);
   }
 }
 

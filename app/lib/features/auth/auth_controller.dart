@@ -6,6 +6,7 @@ import 'package:ieum_app/core/network/auth_refresh_interceptor.dart';
 import 'package:ieum_app/core/network/ieum_api_client.dart';
 import 'package:ieum_app/features/auth/google_auth_client.dart';
 import 'package:ieum_app/models/profile_models.dart';
+import 'package:ieum_app/state/progress_store.dart';
 import 'package:ieum_app/state/session_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -13,6 +14,7 @@ class AuthSessionState {
   const AuthSessionState({
     required this.isSignedIn,
     required this.isOfflineMode,
+    this.userId = '',
     required this.email,
     required this.accessToken,
     required this.refreshToken,
@@ -24,6 +26,7 @@ class AuthSessionState {
 
   final bool isSignedIn;
   final bool isOfflineMode;
+  final String userId;
   final String email;
   final String accessToken;
   final String refreshToken;
@@ -35,6 +38,7 @@ class AuthSessionState {
   AuthSessionState copyWith({
     bool? isSignedIn,
     bool? isOfflineMode,
+    String? userId,
     String? email,
     String? accessToken,
     String? refreshToken,
@@ -48,6 +52,7 @@ class AuthSessionState {
     return AuthSessionState(
       isSignedIn: isSignedIn ?? this.isSignedIn,
       isOfflineMode: isOfflineMode ?? this.isOfflineMode,
+      userId: userId ?? this.userId,
       email: email ?? this.email,
       accessToken: accessToken ?? this.accessToken,
       refreshToken: refreshToken ?? this.refreshToken,
@@ -64,6 +69,7 @@ class AuthSessionState {
 class AuthController extends Notifier<AuthSessionState> {
   static const String _signedInKey = 'ieum.auth.signed_in';
   static const String _offlineModeKey = 'ieum.auth.offline_mode';
+  static const String _userIdKey = 'ieum.auth.user_id';
   static const String _emailKey = 'ieum.auth.email';
   static const String _accessTokenKey = 'ieum.auth.access_token';
   static const String _refreshTokenKey = 'ieum.auth.refresh_token';
@@ -88,6 +94,17 @@ class AuthController extends Notifier<AuthSessionState> {
     return _signedOutState;
   }
 
+  @override
+  set state(AuthSessionState value) {
+    super.state = value;
+    ref.read(progressAccountIdProvider.notifier).syncFromAuth(
+          isSignedIn: value.isSignedIn,
+          isOfflineMode: value.isOfflineMode,
+          userId: value.userId,
+          email: value.email,
+        );
+  }
+
   Future<void> _restoreSession() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -97,17 +114,21 @@ class AuthController extends Notifier<AuthSessionState> {
         return;
       }
       final rawProfile = prefs.getString(_profileJsonKey);
+      var restoredUserId = prefs.getString(_userIdKey) ?? '';
       if (rawProfile != null && rawProfile.isNotEmpty) {
         try {
           final decoded = jsonDecode(rawProfile) as Map<String, dynamic>;
-          ref.read(profileProvider.notifier).applyProfile(
-                UserProfile.fromJson(decoded),
-              );
+          final profile = UserProfile.fromJson(decoded);
+          if (restoredUserId.isEmpty) {
+            restoredUserId = profile.userId;
+          }
+          ref.read(profileProvider.notifier).applyProfile(profile);
         } catch (_) {}
       }
       final restored = AuthSessionState(
         isSignedIn: true,
         isOfflineMode: prefs.getBool(_offlineModeKey) ?? false,
+        userId: restoredUserId,
         email: prefs.getString(_emailKey) ?? '',
         accessToken: prefs.getString(_accessTokenKey) ?? '',
         refreshToken: prefs.getString(_refreshTokenKey) ?? '',
@@ -185,7 +206,10 @@ class AuthController extends Notifier<AuthSessionState> {
       if (_disposed || !state.isSignedIn) {
         return;
       }
-      ref.read(profileProvider.notifier).applyProfile(freshProfile);
+      ref.read(profileProvider.notifier).applyProfile(
+            freshProfile,
+            fromServer: true,
+          );
       await _persistSession(state, freshProfile);
     } catch (_) {
       return;
@@ -200,6 +224,7 @@ class AuthController extends Notifier<AuthSessionState> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_signedInKey, true);
       await prefs.setBool(_offlineModeKey, session.isOfflineMode);
+      await prefs.setString(_userIdKey, session.userId);
       await prefs.setString(_emailKey, session.email);
       await prefs.setString(_accessTokenKey, session.accessToken);
       await prefs.setString(_refreshTokenKey, session.refreshToken);
@@ -214,6 +239,7 @@ class AuthController extends Notifier<AuthSessionState> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_signedInKey);
       await prefs.remove(_offlineModeKey);
+      await prefs.remove(_userIdKey);
       await prefs.remove(_emailKey);
       await prefs.remove(_accessTokenKey);
       await prefs.remove(_refreshTokenKey);
@@ -237,10 +263,14 @@ class AuthController extends Notifier<AuthSessionState> {
       final res = await ref
           .read(ieumApiClientProvider)
           .login(email: trimmed, password: password);
-      ref.read(profileProvider.notifier).applyProfile(res.profile);
+      ref.read(profileProvider.notifier).applyProfile(
+            res.profile,
+            fromServer: true,
+          );
       state = state.copyWith(
         isSignedIn: true,
         isOfflineMode: false,
+        userId: res.profile.userId,
         email: trimmed,
         accessToken: res.tokens.accessToken,
         refreshToken: res.tokens.refreshToken,
@@ -296,10 +326,14 @@ class AuthController extends Notifier<AuthSessionState> {
             targetTopikLevel: profile.targetTopikLevel,
             preferredLanguage: profile.preferredLanguage.code,
           );
-      ref.read(profileProvider.notifier).applyProfile(res.profile);
+      ref.read(profileProvider.notifier).applyProfile(
+            res.profile,
+            fromServer: true,
+          );
       state = state.copyWith(
         isSignedIn: true,
         isOfflineMode: false,
+        userId: res.profile.userId,
         email: trimmed,
         accessToken: res.tokens.accessToken,
         refreshToken: res.tokens.refreshToken,
@@ -415,13 +449,17 @@ class AuthController extends Notifier<AuthSessionState> {
     AuthResultDto res, {
     String fallbackEmail = '',
   }) async {
-    ref.read(profileProvider.notifier).applyProfile(res.profile);
+    ref.read(profileProvider.notifier).applyProfile(
+          res.profile,
+          fromServer: true,
+        );
     final email = fallbackEmail.trim().isNotEmpty
         ? fallbackEmail.trim()
         : res.profile.username;
     state = state.copyWith(
       isSignedIn: true,
       isOfflineMode: false,
+      userId: res.profile.userId,
       email: email,
       accessToken: res.tokens.accessToken,
       refreshToken: res.tokens.refreshToken,

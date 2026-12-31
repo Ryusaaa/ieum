@@ -563,15 +563,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   void _claimChest(UserProfile profile, IeumL10n l10n) {
+    final dateKey = ref.read(dailyQuestProvider).dateKey;
     ref.read(dailyQuestProvider.notifier).claimReward();
     showCelebrationMoment(
       context: context,
       kind: CelebrationKind.rewardChest,
       profile: profile,
       l10n: l10n,
-      onChestOpened: () => ref
-          .read(profileProvider.notifier)
-          .addExp(ExpPolicy.expFor(ExpAwardEvent.dailyQuestClaim)),
+      onChestOpened: () => ref.read(profileProvider.notifier).addExp(
+            ExpPolicy.expFor(ExpAwardEvent.dailyQuestClaim),
+            itemKey: 'daily_quest:$dateKey',
+          ),
     );
   }
 

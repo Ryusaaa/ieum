@@ -9,11 +9,13 @@ import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/domain/exp_policy.dart';
 import 'package:ieum_app/domain/grammar_catalog.dart';
+import 'package:ieum_app/domain/study_streak.dart';
 import 'package:ieum_app/features/content/book_content_organizer.dart';
 import 'package:ieum_app/features/content/content_controller.dart';
 import 'package:ieum_app/features/content/content_models.dart';
 import 'package:ieum_app/features/quests/daily_quest_controller.dart';
 import 'package:ieum_app/routing/app_router.dart';
+import 'package:ieum_app/state/progress_store.dart';
 import 'package:ieum_app/state/session_controller.dart';
 
 class GrammarStudioScreen extends ConsumerStatefulWidget {
@@ -81,14 +83,26 @@ class _GrammarStudioScreenState extends ConsumerState<GrammarStudioScreen> {
     final correct = index == unit.correctIndex;
     setState(() => _selectedOptions[unit.id] = index);
     IeumFeedback.play(correct ? FeedbackType.correct : FeedbackType.wrong);
+    var expEarned = 0;
     if (correct && _rewardedUnits.add(unit.id)) {
-      ref
+      final expDelta = ExpPolicy.expFor(ExpAwardEvent.grammarDrillCorrect);
+      final awarded = ref
           .read(profileProvider.notifier)
-          .addExp(ExpPolicy.expFor(ExpAwardEvent.grammarDrillCorrect));
+          .addExp(expDelta, itemKey: 'grammar:${unit.id}');
+      if (awarded) {
+        expEarned = expDelta;
+      }
+      ref.read(profileProvider.notifier).recordStudySession();
       ref
           .read(dailyQuestProvider.notifier)
           .increment(DailyQuestKind.drillPractice);
     }
+    ref.read(studyActivityProvider.notifier).recordActivity(
+          kind: StudyActivityKind.grammar,
+          correct: correct,
+          expEarned: expEarned,
+          completedSession: correct,
+        );
   }
 
   @override

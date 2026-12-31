@@ -11,11 +11,13 @@ import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
 import 'package:ieum_app/domain/exp_policy.dart';
 import 'package:ieum_app/domain/hangul_catalog.dart';
+import 'package:ieum_app/domain/study_streak.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_avatar.dart';
 import 'package:ieum_app/features/practice/hangul_mastery_controller.dart';
 import 'package:ieum_app/features/quests/daily_quest_controller.dart';
 import 'package:ieum_app/routing/app_router.dart';
+import 'package:ieum_app/state/progress_store.dart';
 import 'package:ieum_app/state/session_controller.dart';
 
 class HangulReinforcementScreen extends ConsumerStatefulWidget {
@@ -85,15 +87,27 @@ class _HangulReinforcementScreenState
       ref
           .read(hangulMasteryProvider.notifier)
           .recordSuccess(_target.glyph, delta: 25);
-      ref
+      final expDelta = ExpPolicy.expFor(ExpAwardEvent.hangulStrokeComplete);
+      final awarded = ref
           .read(profileProvider.notifier)
-          .addExp(ExpPolicy.expFor(ExpAwardEvent.hangulStrokeComplete));
+          .addExp(expDelta, itemKey: 'hangul_reinforce:${_target.glyph}');
+      ref.read(profileProvider.notifier).recordStudySession();
       ref
           .read(dailyQuestProvider.notifier)
           .increment(DailyQuestKind.drillPractice);
+      ref.read(studyActivityProvider.notifier).recordActivity(
+            kind: StudyActivityKind.hangul,
+            correct: true,
+            expEarned: awarded ? expDelta : 0,
+            completedSession: true,
+          );
     } else {
       IeumFeedback.play(FeedbackType.wrong);
       ref.read(hangulMasteryProvider.notifier).recordMiss(_target.glyph);
+      ref.read(studyActivityProvider.notifier).recordActivity(
+            kind: StudyActivityKind.hangul,
+            correct: false,
+          );
     }
   }
 

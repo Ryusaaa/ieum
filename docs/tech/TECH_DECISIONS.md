@@ -43,3 +43,7 @@ Mengacu pada `docs/PRODUCT_BRIEF.md`:
 1. **NIKL Korean Learners' Dictionary (`krdict.korean.go.kr`)** — materi teks berlisensi **CC BY-SA 2.0 KR** (wajib atribusi & ShareAlike; multimedia dikecualikan).
 2. **Kengdic (`github.com/garfieldnate/kengdic`)** — dataset kamus Korea–Inggris berlisensi ganda **MPL 2.0 / LGPL-2.0+**.
 3. **Konten buatan pengguna sendiri** (dek pribadi / impor CSV lokal) — bebas hak cipta pihak ketiga.
+
+## 4. Batasan Sinkronisasi SRS v0.4.1 (`Proposed`)
+
+- **Sinkronisasi `/v1/srs/sync` di luar cakupan v0.4.1:** ID kartu lokal (`seed-*`, `<bookSlug>:<itemKey>`) dan `clientEventId` pada klien Flutter masih berbentuk string komposit lokal, bukan UUID sesuai skema endpoint backend `/v1/srs/sync`. Seluruh status SRS, statistik harian, streak, quest harian, dan penguasaan Hangul disimpan offline-first per akun di `SharedPreferences` melalui `ProgressStore`.

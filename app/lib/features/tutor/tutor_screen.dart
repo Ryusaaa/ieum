@@ -17,6 +17,7 @@ import 'package:ieum_app/core/widgets/ieum_sheet.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/stagger_in.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
+import 'package:ieum_app/domain/study_streak.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_tutor.dart';
 import 'package:ieum_app/features/quests/daily_quest_controller.dart';
@@ -26,6 +27,7 @@ import 'package:ieum_app/features/tutor/voice/signal_orb_painter.dart';
 import 'package:ieum_app/features/tutor/voice/transcript_panel.dart';
 import 'package:ieum_app/features/tutor/voice/voice_session_controller.dart';
 import 'package:ieum_app/routing/app_router.dart';
+import 'package:ieum_app/state/progress_store.dart';
 import 'package:ieum_app/state/session_controller.dart';
 import 'package:ieum_app/state/tutor_controller.dart';
 
@@ -155,6 +157,12 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
     try {
       await ref.read(tutorProvider.notifier).sendMessage(text);
       ref.read(dailyQuestProvider.notifier).increment(DailyQuestKind.tutorChat);
+      ref.read(profileProvider.notifier).recordStudySession();
+      ref.read(studyActivityProvider.notifier).recordActivity(
+            kind: StudyActivityKind.tutor,
+            correct: true,
+            completedSession: true,
+          );
       if (!mounted) {
         return;
       }
