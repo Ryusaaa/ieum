@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
 import 'package:ieum_app/features/dashboard/dashboard_screen.dart';
 import 'package:ieum_app/features/settings/settings_screen.dart';
-import 'package:ieum_app/main.dart';
 import 'package:ieum_app/models/profile_models.dart';
 
 void main() {
@@ -36,7 +35,8 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(
@@ -51,21 +51,8 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('IeumApp respects system disableAnimations for Reduce Motion',
-      (WidgetTester tester) async {
-    await tester.pumpWidget(
-      const ProviderScope(
-        child: MediaQuery(
-          data: MediaQueryData(disableAnimations: true),
-          child: IeumApp(),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('이음'), findsOneWidget);
   });
 }

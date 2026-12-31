@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/motion/ieum_motion.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 
 class CountUp extends StatefulWidget {
   const CountUp({
@@ -47,12 +46,6 @@ class _CountUpState extends State<CountUp> with SingleTickerProviderStateMixin {
       return;
     }
     _fromValue = _currentValue();
-    final motion = MotionScope.of(context);
-    if (motion.reduceMotion) {
-      _fromValue = widget.value;
-      _controller.value = 1;
-      return;
-    }
     _controller.forward(from: 0);
   }
 
@@ -69,13 +62,6 @@ class _CountUpState extends State<CountUp> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final motion = MotionScope.of(context);
-    if (motion.reduceMotion) {
-      return Text(
-        '${widget.prefix}${widget.value}${widget.suffix}',
-        style: widget.style,
-      );
-    }
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, _) {

@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:ieum_app/core/feedback/audio_feedback_service.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/feedback/voice_service.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/features/auth/auth_controller.dart';
 import 'package:ieum_app/features/settings/settings_controller.dart';
 import 'package:ieum_app/routing/app_router.dart';
@@ -21,9 +20,7 @@ void main() {
 }
 
 class IeumApp extends ConsumerStatefulWidget {
-  const IeumApp({super.key, this.reduceMotion});
-
-  final bool? reduceMotion;
+  const IeumApp({super.key});
 
   @override
   ConsumerState<IeumApp> createState() => _IeumAppState();
@@ -95,17 +92,14 @@ class _IeumAppState extends ConsumerState<IeumApp> with WidgetsBindingObserver {
       IeumThemePreference.hanji =>
         ThemeMode.light,
     };
-    return MotionScope(
-      reduceMotionOverride: widget.reduceMotion ?? false,
-      child: MaterialApp.router(
-        title: 'Ieum 이음',
-        theme: lightTheme,
-        darkTheme: IeumTheme.dark(),
-        themeMode: themeMode,
-        themeAnimationDuration: Duration.zero,
-        routerConfig: _router,
-        debugShowCheckedModeBanner: false,
-      ),
+    return MaterialApp.router(
+      title: 'Ieum 이음',
+      theme: lightTheme,
+      darkTheme: IeumTheme.dark(),
+      themeMode: themeMode,
+      themeAnimationDuration: Duration.zero,
+      routerConfig: _router,
+      debugShowCheckedModeBanner: false,
     );
   }
 }

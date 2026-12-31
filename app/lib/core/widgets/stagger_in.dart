@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:ieum_app/core/motion/ieum_motion.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 
 class StaggerIn extends StatefulWidget {
   const StaggerIn({
@@ -37,12 +36,6 @@ class _StaggerInState extends State<StaggerIn>
       return;
     }
     _initialized = true;
-    final motion = MotionScope.of(context);
-    if (motion.reduceMotion) {
-      _controller.value = 1;
-      _progress = _controller;
-      return;
-    }
     final delayMs =
         (widget.index.clamp(0, 12)) * IeumMotion.stagger.inMilliseconds;
     final totalMs = delayMs + IeumMotion.base.inMilliseconds;
@@ -52,7 +45,11 @@ class _StaggerInState extends State<StaggerIn>
       parent: _controller,
       curve: Interval(start, 1, curve: IeumMotion.easeOutExpo),
     );
-    _controller.forward();
+    if (TickerMode.valuesOf(context).enabled) {
+      _controller.forward();
+    } else {
+      _controller.value = 1;
+    }
   }
 
   @override
@@ -63,10 +60,6 @@ class _StaggerInState extends State<StaggerIn>
 
   @override
   Widget build(BuildContext context) {
-    final motion = MotionScope.of(context);
-    if (motion.reduceMotion) {
-      return widget.child;
-    }
     final animation = _progress ?? _controller;
     return FadeTransition(
       opacity: animation,

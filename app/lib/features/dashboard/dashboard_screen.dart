@@ -166,14 +166,21 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   Widget build(BuildContext context) {
     final tokens = context.ieumTokens;
     final profile = ref.watch(profileProvider);
-    final deck = ref.watch(srsProvider);
+    final srsSummary = ref.watch(
+      srsProvider.select(
+        (d) => (
+          total: d.cards.length,
+          mastered: d.cards.where((c) => c.state.repetitions >= 2).length,
+        ),
+      ),
+    );
     final l10n = IeumL10n.of(profile.preferredLanguage);
-    final mastered = deck.cards.where((c) => c.state.repetitions >= 2).length;
-    final masteredPercent =
-        deck.cards.isEmpty ? 0 : (mastered * 100) ~/ deck.cards.length;
+    final masteredPercent = srsSummary.total == 0
+        ? 0
+        : (srsSummary.mastered * 100) ~/ srsSummary.total;
     final readiness = ReadinessCalculator.computePercent(
-      masteredCards: mastered,
-      totalCards: deck.cards.length,
+      masteredCards: srsSummary.mastered,
+      totalCards: srsSummary.total,
       avgTopikScore: 0,
     );
     final stages = _stagesFor(tokens, l10n, masteredPercent, readiness);
@@ -189,63 +196,66 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               child: _buildTopRow(tokens, profile, l10n),
             ),
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: IeumSpace.m,
-                  vertical: IeumSpace.s,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    StaggerIn(
-                      index: 1,
-                      child: _buildIslandMap(tokens, stages),
+              child: CustomScrollView(
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: IeumSpace.m,
+                      vertical: IeumSpace.s,
                     ),
-                    const SizedBox(height: IeumSpace.s),
-                    StaggerIn(
-                      index: 2,
-                      child: _buildDailyQuestRow(tokens, profile, l10n),
-                    ),
-                    const SizedBox(height: IeumSpace.s),
-                    _buildLinkRow(
-                      tokens: tokens,
-                      iconAssetId: 'sprite.v04.ui_book_flip',
-                      label: l10n.contentLibraryTitle,
-                      onTap: () => context.push(IeumRoutes.contentLibrary),
-                    ),
-                    const SizedBox(height: IeumSpace.s),
-                    Row(
+                    sliver: SliverList.list(
                       children: [
-                        Expanded(
-                          child: _buildLinkRow(
-                            tokens: tokens,
-                            iconAssetId: 'sprite.v04.ui_trophy_shine',
-                            label: '$readiness% TOPIK',
-                            semanticLabel: l10n.statsTitle,
-                            onTap: () => context.push(IeumRoutes.stats),
-                          ),
+                        StaggerIn(
+                          index: 1,
+                          child: _buildIslandMap(tokens, stages),
                         ),
-                        const SizedBox(width: IeumSpace.s),
-                        Expanded(
-                          child: _buildLinkRow(
-                            tokens: tokens,
-                            iconAssetId: 'ui.icon.menu_room',
-                            label: l10n.voxelRoomTitle,
-                            onTap: () => context.push(IeumRoutes.voxelRoom),
-                          ),
+                        const SizedBox(height: IeumSpace.s),
+                        StaggerIn(
+                          index: 2,
+                          child: _buildDailyQuestRow(tokens, profile, l10n),
+                        ),
+                        const SizedBox(height: IeumSpace.s),
+                        _buildLinkRow(
+                          tokens: tokens,
+                          iconAssetId: 'sprite.v04.ui_book_flip',
+                          label: l10n.contentLibraryTitle,
+                          onTap: () => context.push(IeumRoutes.contentLibrary),
+                        ),
+                        const SizedBox(height: IeumSpace.s),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _buildLinkRow(
+                                tokens: tokens,
+                                iconAssetId: 'sprite.v04.ui_trophy_shine',
+                                label: '$readiness% TOPIK',
+                                semanticLabel: l10n.statsTitle,
+                                onTap: () => context.push(IeumRoutes.stats),
+                              ),
+                            ),
+                            const SizedBox(width: IeumSpace.s),
+                            Expanded(
+                              child: _buildLinkRow(
+                                tokens: tokens,
+                                iconAssetId: 'ui.icon.menu_room',
+                                label: l10n.voxelRoomTitle,
+                                onTap: () => context.push(IeumRoutes.voxelRoom),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: IeumSpace.m),
+                        VoxelButton(
+                          label:
+                              '${l10n.continueLearningCta}: ${activeStage.shortTitle}',
+                          variant: VoxelButtonVariant.primary,
+                          expand: true,
+                          onTap: () => context.push(activeStage.route),
                         ),
                       ],
                     ),
-                    const SizedBox(height: IeumSpace.m),
-                    VoxelButton(
-                      label:
-                          '${l10n.continueLearningCta}: ${activeStage.shortTitle}',
-                      variant: VoxelButtonVariant.primary,
-                      expand: true,
-                      onTap: () => context.push(activeStage.route),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ],

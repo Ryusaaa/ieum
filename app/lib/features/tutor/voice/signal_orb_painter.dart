@@ -14,7 +14,6 @@ class SignalOrbPainter extends CustomPainter {
     this.accentColor,
     this.speakingColor,
     this.mutedColor,
-    this.reduceMotion,
   ) : super(repaint: Listenable.merge([phase, level]));
 
   final OrbState state;
@@ -24,14 +23,13 @@ class SignalOrbPainter extends CustomPainter {
   final Color accentColor;
   final Color speakingColor;
   final Color mutedColor;
-  final bool reduceMotion;
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
     final base = size.shortestSide * 0.28;
 
-    if (reduceMotion || state == OrbState.paused || state == OrbState.offline) {
+    if (state == OrbState.paused || state == OrbState.offline) {
       _paintStatic(canvas, center, base);
       return;
     }
@@ -160,6 +158,5 @@ class SignalOrbPainter extends CustomPainter {
       old.primaryColor != primaryColor ||
       old.accentColor != accentColor ||
       old.speakingColor != speakingColor ||
-      old.mutedColor != mutedColor ||
-      old.reduceMotion != reduceMotion;
+      old.mutedColor != mutedColor;
 }

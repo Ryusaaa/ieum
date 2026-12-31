@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/domain/exp_policy.dart';
 import 'package:ieum_app/features/practice/flashcard_screen.dart';
 import 'package:ieum_app/state/session_controller.dart';
@@ -47,8 +46,8 @@ void main() {
         await tester.pumpWidget(
           UncontrolledProviderScope(
             container: container,
-            child: MotionScope(
-              reduceMotionOverride: true,
+            child: TickerMode(
+              enabled: false,
               child: MaterialApp(
                 theme: IeumTheme.light(),
                 home: const LessonPracticeScreen(),

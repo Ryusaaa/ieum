@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:ieum_app/core/feedback/voice_service.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/network/auth_refresh_interceptor.dart';
 import 'package:ieum_app/core/network/ieum_api_client.dart';
 import 'package:ieum_app/features/auth/auth_controller.dart';
@@ -239,8 +238,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: IeumTheme.light(),
-        home: MotionScope(
-          reduceMotionOverride: true,
+        home: TickerMode(
+          enabled: false,
           child: Scaffold(
             body: SignalOrb(
               orbState: OrbState.listening,

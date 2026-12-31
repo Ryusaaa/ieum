@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/network/ieum_api_client.dart';
 import 'package:ieum_app/features/auth/auth_controller.dart';
 import 'package:ieum_app/features/auth/auth_screen.dart';
@@ -265,8 +264,8 @@ void main() {
   testWidgets('AuthScreen renders Continue with Google button', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
-        child: MotionScope(
-          reduceMotionOverride: true,
+        child: TickerMode(
+          enabled: false,
           child: MaterialApp(
             theme: IeumTheme.light(),
             home: const AuthScreen(),

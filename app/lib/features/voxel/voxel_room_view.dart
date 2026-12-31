@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/features/voxel/voxel_mesh.dart';
 import 'package:ieum_app/features/voxel/voxel_room_layout.dart';
 import 'package:ieum_app/features/voxel/voxel_scene.dart';
@@ -33,8 +32,10 @@ class _VoxelRoomViewState extends State<VoxelRoomView>
   int? _dragFrom;
   int? _dragTo;
   late final Ticker _ticker;
-  int _tick = 0;
-  double _avatarBob = 0;
+  final ValueNotifier<int> _tickNotifier = ValueNotifier<int>(0);
+  final ValueNotifier<double> _bobNotifier = ValueNotifier<double>(0);
+  late final Listenable _repaintListenable =
+      Listenable.merge([_tickNotifier, _bobNotifier]);
 
   @override
   void initState() {
@@ -52,8 +53,7 @@ class _VoxelRoomViewState extends State<VoxelRoomView>
   }
 
   void _syncTicker() {
-    final reduce = MotionScope.of(context).reduceMotion;
-    final shouldTick = _scene != null && !reduce && TickerMode.of(context);
+    final shouldTick = _scene != null && TickerMode.valuesOf(context).enabled;
     if (shouldTick && !_ticker.isActive) {
       _ticker.start();
     } else if (!shouldTick && _ticker.isActive) {
@@ -72,29 +72,28 @@ class _VoxelRoomViewState extends State<VoxelRoomView>
     if (scene == null) {
       return;
     }
-    final nextTick = (elapsed.inMicroseconds * scene.animFps * 2) ~/ 1000000;
-    final sec = elapsed.inMicroseconds / 1000000.0;
-    final nextBob = math.sin(sec * math.pi * 2.0) * 0.35;
-    if (mounted) {
-      setState(() {
-        _tick = nextTick;
-        _avatarBob = nextBob;
-      });
+    final nextTick = (elapsed.inMicroseconds * scene.animFps) ~/ 1000000;
+    if (nextTick != _tickNotifier.value) {
+      _tickNotifier.value = nextTick;
     }
+    final sec = elapsed.inMicroseconds / 1000000.0;
+    _bobNotifier.value = math.sin(sec * math.pi * 2.0) * 0.35;
   }
 
   @override
   void dispose() {
     _ticker.dispose();
+    _tickNotifier.dispose();
+    _bobNotifier.dispose();
     super.dispose();
   }
 
-  VoxelMesh? _itemMesh(VoxelScene scene, int slot, String value) {
+  VoxelMesh? _itemMesh(VoxelScene scene, int slot, String value, int tick) {
     final item = scene.furniture[roomItemId(value)];
     if (item == null) {
       return null;
     }
-    final frame = _tick % item.frames.length;
+    final frame = tick % item.frames.length;
     return VoxelMesh.cached('room|$value|$slot|$frame', () {
       final voxels = <(int, int, int), String>{};
       fillVoxels(
@@ -105,9 +104,9 @@ class _VoxelRoomViewState extends State<VoxelRoomView>
     });
   }
 
-  VoxelMesh _avatarMesh(VoxelScene scene, int slot) {
+  VoxelMesh _avatarMesh(VoxelScene scene, int slot, int tick) {
     final idle = scene.pose('idle');
-    final frame = _tick * idle.fps ~/ scene.animFps % idle.frames.length;
+    final frame = tick * idle.fps ~/ scene.animFps % idle.frames.length;
     return VoxelMesh.cached('roomAvatar|${widget.look.key}|$slot|$frame', () {
       final dx = (slot % scene.grid) * scene.tile + 1;
       final dy = (slot ~/ scene.grid) * scene.tile + 3;
@@ -136,7 +135,7 @@ class _VoxelRoomViewState extends State<VoxelRoomView>
     return items;
   }
 
-  List<(int?, VoxelMesh)> _ordered(VoxelScene scene) {
+  List<(int?, VoxelMesh)> _ordered(VoxelScene scene, int tick) {
     final items = _visibleItems();
     VoxelItemKind? kindOf(int slot) {
       final value = items[slot];
@@ -153,7 +152,7 @@ class _VoxelRoomViewState extends State<VoxelRoomView>
     );
     final result = <(int?, VoxelMesh)>[];
     void add(int slot) {
-      final mesh = _itemMesh(scene, slot, items[slot]!);
+      final mesh = _itemMesh(scene, slot, items[slot]!, tick);
       if (mesh != null) {
         result.add((slot, mesh));
       }
@@ -167,7 +166,7 @@ class _VoxelRoomViewState extends State<VoxelRoomView>
     ]..sort((a, b) => depth(a).compareTo(depth(b)));
     for (final slot in standing) {
       if (slot == avatarSlot && kindOf(slot) != VoxelItemKind.floor) {
-        result.add((null, _avatarMesh(scene, slot)));
+        result.add((null, _avatarMesh(scene, slot, tick)));
       } else {
         add(slot);
       }
@@ -177,7 +176,7 @@ class _VoxelRoomViewState extends State<VoxelRoomView>
 
   int? _hit(VoxelScene scene, VoxelViewport view, Offset local) {
     final world = view.toWorld(local);
-    for (final (slot, mesh) in _ordered(scene).reversed) {
+    for (final (slot, mesh) in _ordered(scene, _tickNotifier.value).reversed) {
       if (slot != null && mesh.contains(world)) {
         return slot;
       }
@@ -237,12 +236,15 @@ class _VoxelRoomViewState extends State<VoxelRoomView>
                       child: CustomPaint(
                         size: constraints.biggest,
                         painter: _RoomPainter(
-                          view,
-                          VoxelMesh.cached('shell', () => roomShell(scene)),
-                          _ordered(scene),
-                          avatarBob: MotionScope.of(context).reduceMotion
-                              ? 0
-                              : _avatarBob,
+                          view: view,
+                          shell: VoxelMesh.cached(
+                            'shell',
+                            () => roomShell(scene),
+                          ),
+                          orderForTick: (tick) => _ordered(scene, tick),
+                          tickNotifier: _tickNotifier,
+                          bobNotifier: _bobNotifier,
+                          repaint: _repaintListenable,
                         ),
                       ),
                     ),
@@ -255,17 +257,27 @@ class _VoxelRoomViewState extends State<VoxelRoomView>
 }
 
 class _RoomPainter extends CustomPainter {
-  _RoomPainter(this.view, this.shell, this.entries, {this.avatarBob = 0});
+  _RoomPainter({
+    required this.view,
+    required this.shell,
+    required this.orderForTick,
+    required this.tickNotifier,
+    required this.bobNotifier,
+    required Listenable repaint,
+  }) : super(repaint: repaint);
 
   final VoxelViewport view;
   final VoxelMesh shell;
-  final List<(int?, VoxelMesh)> entries;
-  final double avatarBob;
+  final List<(int?, VoxelMesh)> Function(int tick) orderForTick;
+  final ValueNotifier<int> tickNotifier;
+  final ValueNotifier<double> bobNotifier;
 
   @override
   void paint(Canvas canvas, Size size) {
     view.apply(canvas);
     canvas.drawPicture(shell.picture);
+    final entries = orderForTick(tickNotifier.value);
+    final avatarBob = bobNotifier.value;
     for (final (slot, mesh) in entries) {
       if (slot == null && avatarBob != 0) {
         canvas.save();

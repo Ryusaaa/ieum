@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/widgets/block_progress.dart';
 import 'package:ieum_app/core/widgets/count_up.dart';
 import 'package:ieum_app/core/widgets/stagger_in.dart';
@@ -50,13 +49,11 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: MotionScope(
-          child: Scaffold(
-            body: VoxelButton(
-              label: 'Aksi',
-              feedbackType: FeedbackType.correct,
-              onTap: () => tapped = true,
-            ),
+        home: Scaffold(
+          body: VoxelButton(
+            label: 'Aksi',
+            feedbackType: FeedbackType.correct,
+            onTap: () => tapped = true,
           ),
         ),
       ),
@@ -69,26 +66,21 @@ void main() {
     expect(spy.played, contains(FeedbackType.correct));
   });
 
-  testWidgets('CountUp updates value and respects reduce motion',
+  testWidgets('CountUp updates value smoothly over time',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       const MaterialApp(
-        home: MotionScope(
-          reduceMotionOverride: true,
-          child: Scaffold(body: CountUp(value: 250, suffix: ' EXP')),
-        ),
+        home: Scaffold(body: CountUp(value: 250, suffix: ' EXP')),
       ),
     );
     expect(find.text('250 EXP'), findsOneWidget);
 
     await tester.pumpWidget(
       const MaterialApp(
-        home: MotionScope(
-          reduceMotionOverride: true,
-          child: Scaffold(body: CountUp(value: 300, suffix: ' EXP')),
-        ),
+        home: Scaffold(body: CountUp(value: 300, suffix: ' EXP')),
       ),
     );
+    await tester.pumpAndSettle();
     expect(find.text('300 EXP'), findsOneWidget);
   });
 
@@ -96,18 +88,16 @@ void main() {
       (WidgetTester tester) async {
     await tester.pumpWidget(
       const MaterialApp(
-        home: MotionScope(
-          child: Scaffold(
-            body: Column(
-              children: [
-                BlockProgress(
-                  value: 0.6,
-                  totalBlocks: 5,
-                  semanticLabel: 'Progres',
-                ),
-                StaggerIn(index: 1, child: Text('Item Stagger')),
-              ],
-            ),
+        home: Scaffold(
+          body: Column(
+            children: [
+              BlockProgress(
+                value: 0.6,
+                totalBlocks: 5,
+                semanticLabel: 'Progres',
+              ),
+              StaggerIn(index: 1, child: Text('Item Stagger')),
+            ],
           ),
         ),
       ),
@@ -125,7 +115,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Widget Gallery'), findsOneWidget);
-    expect(find.text('Reduce Motion'), findsOneWidget);
 
     await tester.tap(find.text('+50 EXP'));
     await tester.pumpAndSettle();

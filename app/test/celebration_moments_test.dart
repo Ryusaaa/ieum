@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/features/rewards/celebration_dialog.dart';
 import 'package:ieum_app/models/profile_models.dart';
 
@@ -58,8 +57,8 @@ void main() {
     var chestOpened = false;
 
     await tester.pumpWidget(
-      MotionScope(
-        reduceMotionOverride: true,
+      TickerMode(
+        enabled: false,
         child: MaterialApp(
           home: Scaffold(
             body: Builder(

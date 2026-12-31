@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/core/widgets/animated_voxel_icon.dart';
 import 'package:ieum_app/core/widgets/block_progress.dart';
@@ -101,25 +100,27 @@ class _TopikPracticeScreenState extends ConsumerState<TopikPracticeScreen> {
   @override
   Widget build(BuildContext context) {
     final tokens = context.ieumTokens;
-    final profile = ref.watch(profileProvider);
+    final preferredLanguage = ref.watch(
+      profileProvider.select((p) => p.preferredLanguage),
+    );
+    final targetTopikLevel = ref.watch(
+      profileProvider.select((p) => p.targetTopikLevel),
+    );
     final topikState = ref.watch(topikSessionProvider);
     final topikCtrl = ref.read(topikSessionProvider.notifier);
-    final l10n = IeumL10n.of(profile.preferredLanguage);
+    final l10n = IeumL10n.of(preferredLanguage);
     final textTheme = Theme.of(context).textTheme;
-    final chosenTarget = _pendingLevel ?? profile.targetTopikLevel;
+    final chosenTarget = _pendingLevel ?? targetTopikLevel;
 
     if (topikState.examStarted) {
-      return MotionScope(
-        reduceMotionOverride: true,
-        child: widget.setSystemUiMode != null
-            ? TopikFullscreenSessionView(
-                preferredLanguage: profile.preferredLanguage,
-                setSystemUiMode: widget.setSystemUiMode!,
-              )
-            : TopikFullscreenSessionView(
-                preferredLanguage: profile.preferredLanguage,
-              ),
-      );
+      return widget.setSystemUiMode != null
+          ? TopikFullscreenSessionView(
+              preferredLanguage: preferredLanguage,
+              setSystemUiMode: widget.setSystemUiMode!,
+            )
+          : TopikFullscreenSessionView(
+              preferredLanguage: preferredLanguage,
+            );
     }
 
     final tier = _tierForLevel(chosenTarget);

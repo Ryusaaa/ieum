@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ieum_app/assets/v04_sprite_manifest.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/core/widgets/sprite_sheet_player.dart';
 import 'package:ieum_app/routing/app_router.dart';
@@ -69,9 +69,7 @@ class _IeumBottomNavState extends State<IeumBottomNav>
     }
     _startedInitialSlide = true;
     final clampedEnd = widget.currentIndex.clamp(0, _routes.length - 1);
-    final systemDisabled =
-        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    if (systemDisabled || _lastActiveIndex == clampedEnd) {
+    if (_lastActiveIndex == clampedEnd) {
       _slideController.value = 1;
     } else {
       _slideController.forward(from: 0);
@@ -88,13 +86,7 @@ class _IeumBottomNavState extends State<IeumBottomNav>
       _positionAnim = Tween<double>(begin: from, end: to).animate(
         CurvedAnimation(parent: _slideController, curve: Curves.easeOutCubic),
       );
-      final systemDisabled =
-          MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-      if (systemDisabled) {
-        _slideController.value = 1;
-      } else {
-        _slideController.forward(from: 0);
-      }
+      _slideController.forward(from: 0);
       _lastActiveIndex = widget.currentIndex.clamp(0, _routes.length - 1);
     }
   }
@@ -192,6 +184,7 @@ class _IeumBottomNavState extends State<IeumBottomNav>
                       children: List.generate(items.length, (idx) {
                         final active = idx == widget.currentIndex;
                         final item = items[idx];
+                        final spec = V04SpriteManifest.resolve(item.spriteId);
                         return Expanded(
                           child: Semantics(
                             button: true,
@@ -211,9 +204,7 @@ class _IeumBottomNavState extends State<IeumBottomNav>
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   AnimatedContainer(
-                                    duration: MotionScope.of(context).duration(
-                                      _slideDuration,
-                                    ),
+                                    duration: _slideDuration,
                                     curve: Curves.easeOutCubic,
                                     transform: Matrix4.translationValues(
                                       0,
@@ -222,9 +213,9 @@ class _IeumBottomNavState extends State<IeumBottomNav>
                                     ),
                                     child: SpriteSheetPlayer(
                                       assetId: item.spriteId,
-                                      frameCount: 6,
-                                      fps: 12,
-                                      loop: false,
+                                      frameCount: spec?.frameCount ?? 6,
+                                      fps: spec?.fps ?? 12,
+                                      loop: spec?.loop ?? false,
                                       playing: active,
                                       size: _iconSize,
                                     ),

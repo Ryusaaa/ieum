@@ -8,7 +8,6 @@ import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/feedback/voice_service.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
 import 'package:ieum_app/core/motion/ieum_motion.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/core/widgets/animated_voxel_icon.dart';
 import 'package:ieum_app/core/widgets/ieum_bottom_nav.dart';
@@ -231,7 +230,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
       IeumFeedback.play(FeedbackType.correct);
     } else {
       IeumFeedback.play(FeedbackType.wrong);
-      if (!MotionScope.of(context).reduceMotion) {
+      if (mounted) {
         _shakeController.forward(from: 0);
       }
     }
@@ -261,9 +260,14 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
   Widget build(BuildContext context) {
     final tokens = context.ieumTokens;
     final deck = ref.watch(srsProvider);
-    final profile = ref.watch(profileProvider);
+    final preferredLanguage = ref.watch(
+      profileProvider.select((p) => p.preferredLanguage),
+    );
+    final avatarConfig = ref.watch(
+      profileProvider.select((p) => p.avatarConfig),
+    );
     final due = deck.dueCards(DateTime.now().toUtc());
-    final l10n = IeumL10n.of(profile.preferredLanguage);
+    final l10n = IeumL10n.of(preferredLanguage);
     final textTheme = Theme.of(context).textTheme;
     final total = deck.cards.length;
     final completed = (total - due.length).clamp(0, total);
@@ -280,7 +284,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
               _buildTopProgress(
                 tokens: tokens,
                 context: context,
-                profile: profile,
+                avatarConfig: avatarConfig,
                 completed: currentIndex,
                 total: total,
                 progressValue: progressValue,
@@ -304,7 +308,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
                         tokens: tokens,
                         due: due,
                         allCards: deck.cards,
-                        profile: profile,
+                        preferredLanguage: preferredLanguage,
                         l10n: l10n,
                         textTheme: textTheme,
                       ),
@@ -320,7 +324,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
   Widget _buildTopProgress({
     required IeumThemeTokens tokens,
     required BuildContext context,
-    required UserProfile profile,
+    required AvatarConfig avatarConfig,
     required int completed,
     required int total,
     required double progressValue,
@@ -351,7 +355,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
         ),
         const SizedBox(width: IeumSpace.xs),
         VoxelAvatar(
-          config: profile.avatarConfig,
+          config: avatarConfig,
           size: IeumSpace.xxl,
           state: _avatarState,
         ),
@@ -457,15 +461,13 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
     required IeumThemeTokens tokens,
     required List<VocabCard> due,
     required List<VocabCard> allCards,
-    required UserProfile profile,
+    required PreferredLanguage preferredLanguage,
     required IeumL10n l10n,
     required TextTheme textTheme,
   }) {
     final card = due.first;
-    final motion = MotionScope.of(context);
-    final meaning = card.meaningFor(profile.preferredLanguage);
-    final exampleTranslation =
-        card.exampleTranslationFor(profile.preferredLanguage);
+    final meaning = card.meaningFor(preferredLanguage);
+    final exampleTranslation = card.exampleTranslationFor(preferredLanguage);
 
     return SingleChildScrollView(
       child: Column(
@@ -476,9 +478,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
           AnimatedBuilder(
             animation: _shakeController,
             builder: (context, child) {
-              final dx = motion.reduceMotion
-                  ? 0.0
-                  : math.sin(_shakeController.value * math.pi * 4) * 6.0;
+              final dx = math.sin(_shakeController.value * math.pi * 4) * 6.0;
               return Transform.translate(offset: Offset(dx, 0), child: child);
             },
             child: Dismissible(
@@ -514,8 +514,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
                         ),
                       ),
                       if (card.isMachineTranslated ||
-                          card.isFallbackEnglishFor(
-                              profile.preferredLanguage)) ...[
+                          card.isFallbackEnglishFor(preferredLanguage)) ...[
                         const SizedBox(height: IeumSpace.xs),
                         Wrap(
                           spacing: IeumSpace.s,
@@ -653,7 +652,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
               tokens,
               card,
               allCards,
-              profile.preferredLanguage,
+              preferredLanguage,
               meaning,
               l10n,
               textTheme,
@@ -725,66 +724,94 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: IeumSpace.s,
-          crossAxisSpacing: IeumSpace.s,
-          childAspectRatio: 2.3,
-          children: List.generate(options.length, (idx) {
-            final selected = _selectedOption == idx;
-            final isRight = selected && _answerCorrect == true;
-            final isWrong = selected && _answerCorrect == false;
-            return PressableBlock(
-              onTap: () => _selectQuizOption(idx, correctIndex, card, language),
-              backgroundColor: isRight
-                  ? tokens.successFill.withValues(alpha: 0.32)
-                  : isWrong
-                      ? tokens.dangerFill.withValues(alpha: 0.16)
-                      : tokens.surface,
-              borderColor: isRight
-                  ? tokens.successBorder
-                  : isWrong
-                      ? tokens.dangerFill
-                      : tokens.border,
-              padding: const EdgeInsets.all(IeumSpace.s),
-              child: Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (isRight) ...[
-                      Icon(
-                        Icons.check_circle_outline_rounded,
-                        size: 18,
-                        color: tokens.successText,
-                      ),
-                      const SizedBox(width: IeumSpace.xs),
-                    ] else if (isWrong) ...[
-                      Icon(
-                        Icons.cancel_outlined,
-                        size: 18,
-                        color: tokens.dangerText,
-                      ),
-                      const SizedBox(width: IeumSpace.xs),
-                    ],
-                    Flexible(
-                      child: Text(
-                        options[idx],
-                        textAlign: TextAlign.center,
-                        style: textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: tokens.textPrimary,
-                        ),
-                      ),
+        for (var row = 0; row < options.length; row += 2) ...[
+          if (row > 0) const SizedBox(height: IeumSpace.s),
+          Row(
+            children: [
+              for (var col = 0; col < 2; col++) ...[
+                if (col > 0) const SizedBox(width: IeumSpace.s),
+                if (row + col < options.length)
+                  Expanded(
+                    child: _buildQuizOptionTile(
+                      idx: row + col,
+                      label: options[row + col],
+                      correctIndex: correctIndex,
+                      card: card,
+                      language: language,
+                      tokens: tokens,
+                      textTheme: textTheme,
                     ),
-                  ],
+                  )
+                else
+                  const Spacer(),
+              ],
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildQuizOptionTile({
+    required int idx,
+    required String label,
+    required int correctIndex,
+    required VocabCard card,
+    required PreferredLanguage language,
+    required IeumThemeTokens tokens,
+    required TextTheme textTheme,
+  }) {
+    final selected = _selectedOption == idx;
+    final isRight = selected && _answerCorrect == true;
+    final isWrong = selected && _answerCorrect == false;
+    return PressableBlock(
+      onTap: () => _selectQuizOption(idx, correctIndex, card, language),
+      backgroundColor: isRight
+          ? tokens.successFill.withValues(alpha: 0.32)
+          : isWrong
+              ? tokens.dangerFill.withValues(alpha: 0.16)
+              : tokens.surface,
+      borderColor: isRight
+          ? tokens.successBorder
+          : isWrong
+              ? tokens.dangerFill
+              : tokens.border,
+      padding: const EdgeInsets.symmetric(
+        horizontal: IeumSpace.s,
+        vertical: IeumSpace.m,
+      ),
+      child: Center(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (isRight) ...[
+              Icon(
+                Icons.check_circle_outline_rounded,
+                size: 18,
+                color: tokens.successText,
+              ),
+              const SizedBox(width: IeumSpace.xs),
+            ] else if (isWrong) ...[
+              Icon(
+                Icons.cancel_outlined,
+                size: 18,
+                color: tokens.dangerText,
+              ),
+              const SizedBox(width: IeumSpace.xs),
+            ],
+            Flexible(
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: tokens.textPrimary,
                 ),
               ),
-            );
-          }),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

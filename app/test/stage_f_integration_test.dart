@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ieum_app/assets/asset_catalog.dart';
 import 'package:ieum_app/assets/v04_sprite_manifest.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/widgets/animated_voxel_icon.dart';
 import 'package:ieum_app/core/widgets/sprite_sheet_player.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
@@ -87,11 +86,11 @@ void main() {
     });
   });
 
-  testWidgets('SpriteSheetPlayer advances frames and respects Reduce Motion',
+  testWidgets('SpriteSheetPlayer advances frames and pauses on TickerMode',
       (WidgetTester tester) async {
     await tester.pumpWidget(
-      const MotionScope(
-        reduceMotionOverride: false,
+      TickerMode(
+        enabled: true,
         child: MaterialApp(
           home: Scaffold(
             body: SpriteSheetPlayer(
@@ -109,8 +108,8 @@ void main() {
     expect(moved.transform.storage[12], lessThan(0));
 
     await tester.pumpWidget(
-      const MotionScope(
-        reduceMotionOverride: true,
+      TickerMode(
+        enabled: false,
         child: MaterialApp(
           home: Scaffold(
             body: SpriteSheetPlayer(
@@ -124,17 +123,24 @@ void main() {
       ),
     );
     await tester.pump();
-    final staticTransform =
-        tester.widget<Transform>(find.byType(Transform).first);
-    expect(staticTransform.transform.storage[12], 0.0);
+    final afterPause = tester
+        .widget<Transform>(find.byType(Transform).first)
+        .transform
+        .storage[12];
+    await tester.pump(const Duration(milliseconds: 350));
+    final stillPaused = tester
+        .widget<Transform>(find.byType(Transform).first)
+        .transform
+        .storage[12];
+    expect(stillPaused, afterPause);
   });
 
   testWidgets(
       'VoxelTutor, VoxelAvatar, and AnimatedVoxelIcon render all states',
       (WidgetTester tester) async {
     await tester.pumpWidget(
-      const MotionScope(
-        reduceMotionOverride: false,
+      TickerMode(
+        enabled: true,
         child: MaterialApp(
           home: Scaffold(
             body: Column(
@@ -166,9 +172,9 @@ void main() {
   testWidgets('VoxelRoomScreen mounts v0.4 room stage and categories',
       (WidgetTester tester) async {
     await tester.pumpWidget(
-      const ProviderScope(
-        child: MotionScope(
-          reduceMotionOverride: false,
+      ProviderScope(
+        child: TickerMode(
+          enabled: true,
           child: MaterialApp(home: VoxelRoomScreen()),
         ),
       ),
@@ -195,11 +201,14 @@ void main() {
   testWidgets('Dashboard mounts 4-island map and opens Room',
       (WidgetTester tester) async {
     await tester.pumpWidget(
-      const ProviderScope(child: IeumApp(reduceMotion: true)),
+      const ProviderScope(child: IeumApp()),
     );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.ensureVisible(find.text('Lanjut Mode Offline'));
     await tester.tap(find.text('Lanjut Mode Offline'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.byKey(const ValueKey('dashboard_island_map')), findsOneWidget);
     expect(find.byKey(const ValueKey('dashboard_island_1')), findsOneWidget);
@@ -207,9 +216,12 @@ void main() {
     expect(find.byKey(const ValueKey('dashboard_island_3')), findsOneWidget);
     expect(find.byKey(const ValueKey('dashboard_island_4')), findsOneWidget);
 
+    await tester.scrollUntilVisible(find.text('Ruang Voxel Saya'), 200);
     await tester.ensureVisible(find.text('Ruang Voxel Saya'));
+    await tester.pump();
     await tester.tap(find.text('Ruang Voxel Saya'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Ruang Voxel Saya'), findsOneWidget);
     expect(find.byType(VoxelRoomView), findsOneWidget);
   });
@@ -267,8 +279,8 @@ void main() {
     for (final screen in screens) {
       await tester.pumpWidget(
         ProviderScope(
-          child: MotionScope(
-            reduceMotionOverride: true,
+          child: TickerMode(
+            enabled: false,
             child: MaterialApp(home: screen),
           ),
         ),

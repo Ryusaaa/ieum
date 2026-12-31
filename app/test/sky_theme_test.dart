@@ -38,22 +38,24 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
 
     await tester.pumpWidget(
-      const ProviderScope(
-        child: IeumApp(reduceMotion: true),
-      ),
+      const ProviderScope(child: IeumApp()),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     await tester.ensureVisible(find.text('Lanjut Mode Offline'));
     await tester.tap(find.text('Lanjut Mode Offline'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     await tester.tap(find.bySemanticsLabel('Pengaturan Aplikasi'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     await tester.ensureVisible(find.text('Biru Langit'));
     await tester.tap(find.text('Biru Langit'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     final context = tester.element(find.byType(Scaffold).first);
     expect(Theme.of(context).scaffoldBackgroundColor, IeumColors.skyPaper);
@@ -92,18 +94,19 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
 
     await tester.pumpWidget(
-      const ProviderScope(
-        child: IeumApp(reduceMotion: true),
-      ),
+      const ProviderScope(child: IeumApp()),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     await tester.ensureVisible(find.text('Lanjut Mode Offline'));
     await tester.tap(find.text('Lanjut Mode Offline'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     await tester.tap(find.bySemanticsLabel('Pengaturan Aplikasi'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     for (final (label, expectedBg, expectedPrimary) in [
       ('Sakura', IeumColors.sakuraPaper, IeumColors.sakuraPrimary),
@@ -113,7 +116,8 @@ void main() {
     ]) {
       await tester.ensureVisible(find.text(label));
       await tester.tap(find.text(label));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
 
       final ctx = tester.element(find.byType(Scaffold).first);
       expect(Theme.of(ctx).scaffoldBackgroundColor, expectedBg);

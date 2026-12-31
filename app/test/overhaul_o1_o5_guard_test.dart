@@ -4,7 +4,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ieum_app/core/motion/ieum_motion.dart';
 import 'package:ieum_app/core/theme/ieum_theme_tokens.dart';
 import 'package:ieum_app/core/widgets/ieum_connecting_progress.dart';
 import 'package:ieum_app/features/practice/topik_screen.dart';
@@ -121,25 +120,6 @@ void main() {
   });
 
   group('Overhaul motion & accessibility', () {
-    testWidgets(
-      'IeumMotion.resolve returns Duration.zero when disableAnimations is true',
-      (tester) async {
-        late Duration resolved;
-        await tester.pumpWidget(
-          MediaQuery(
-            data: const MediaQueryData(disableAnimations: true),
-            child: Builder(
-              builder: (context) {
-                resolved = IeumMotion.resolve(context, IeumMotion.medium);
-                return const SizedBox.shrink();
-              },
-            ),
-          ),
-        );
-        expect(resolved, Duration.zero);
-      },
-    );
-
     testWidgets(
       'IeumConnectingProgress, TopikPracticeScreen, and SettingsScreen render cleanly at 1.5x text scale in dark mode',
       (tester) async {

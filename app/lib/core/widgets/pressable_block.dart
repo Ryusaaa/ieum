@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/motion/ieum_motion.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
 
 class PressableBlock extends StatefulWidget {
@@ -58,11 +57,6 @@ class _PressableBlockState extends State<PressableBlock>
   }
 
   void _animateTo(double target, SpringDescription spring) {
-    final motion = MotionScope.of(context);
-    if (motion.reduceMotion) {
-      _controller.value = target;
-      return;
-    }
     final simulation = SpringSimulation(
       spring,
       _controller.value,
@@ -102,7 +96,6 @@ class _PressableBlockState extends State<PressableBlock>
     final resolvedBorder = widget.borderColor ?? tokens.border;
     final resolvedShadow = widget.shadowColor ?? IeumColors.blockShadow;
     final enabled = widget.onTap != null;
-    final motion = MotionScope.of(context);
     return Semantics(
       button: enabled,
       enabled: enabled,
@@ -117,8 +110,8 @@ class _PressableBlockState extends State<PressableBlock>
           animation: _controller,
           builder: (context, child) {
             final t = _controller.value.clamp(0.0, 1.2);
-            final scale = motion.reduceMotion ? 1.0 : lerpDouble(1, 0.98, t)!;
-            final shiftY = motion.reduceMotion || widget.shadowDepth <= 0
+            final scale = lerpDouble(1, 0.98, t)!;
+            final shiftY = widget.shadowDepth <= 0
                 ? 0.0
                 : lerpDouble(0, widget.shadowDepth * 0.75, t)!;
             final depth = widget.shadowDepth <= 0
@@ -132,31 +125,27 @@ class _PressableBlockState extends State<PressableBlock>
               offset: Offset(0, shiftY),
               child: Transform.scale(
                 scale: scale,
-                child: AnimatedOpacity(
-                  duration: IeumMotion.resolve(context, IeumMotion.exitMicro),
-                  opacity: motion.reduceMotion && t > 0.5 ? 0.85 : 1,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: resolvedBg,
-                      borderRadius: BorderRadius.circular(widget.borderRadius),
-                      border: Border.all(
-                        color: resolvedBorder,
-                        width: widget.borderWidth,
-                      ),
-                      boxShadow: shadows.isEmpty ? null : shadows,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: resolvedBg,
+                    borderRadius: BorderRadius.circular(widget.borderRadius),
+                    border: Border.all(
+                      color: resolvedBorder,
+                      width: widget.borderWidth,
                     ),
-                    child: ClipRRect(
-                      clipBehavior: widget.clipBehavior,
-                      borderRadius: BorderRadius.circular(
-                        (widget.borderRadius - widget.borderWidth).clamp(
-                          0,
-                          widget.borderRadius,
-                        ),
+                    boxShadow: shadows.isEmpty ? null : shadows,
+                  ),
+                  child: ClipRRect(
+                    clipBehavior: widget.clipBehavior,
+                    borderRadius: BorderRadius.circular(
+                      (widget.borderRadius - widget.borderWidth).clamp(
+                        0,
+                        widget.borderRadius,
                       ),
-                      child: Padding(
-                        padding: widget.padding,
-                        child: child,
-                      ),
+                    ),
+                    child: Padding(
+                      padding: widget.padding,
+                      child: child,
                     ),
                   ),
                 ),

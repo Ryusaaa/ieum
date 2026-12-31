@@ -25,8 +25,8 @@ class IeumConnectingProgress extends StatelessWidget {
     final filledCount =
         clamped <= 0 ? 0 : (clamped * blocks).ceil().clamp(1, blocks);
     final fillColor = activeColor ?? tokens.successFill;
-    final duration = IeumMotion.resolve(context, IeumMotion.small);
-    final curve = IeumMotion.resolveCurve(context, IeumMotion.click);
+    final duration = IeumMotion.small;
+    final curve = IeumMotion.click;
 
     return Semantics(
       label: semanticLabel,

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/features/auth/auth_controller.dart';
 import 'package:ieum_app/features/content/content_library_screen.dart';
 import 'package:ieum_app/features/content/content_local_store.dart';
@@ -242,8 +241,8 @@ Widget _buildTestApp({
       authProvider.overrideWith(() => _FakeAuthController(accessToken)),
       contentRepositoryProvider.overrideWithValue(repository),
     ],
-    child: MotionScope(
-      reduceMotionOverride: true,
+    child: TickerMode(
+      enabled: false,
       child: MaterialApp(
         theme: IeumTheme.light(),
         home: const ContentLibraryScreen(),

@@ -7,7 +7,7 @@ void main() {
   testWidgets('Profile tabs switch cleanly between Avatar, Stats, and Social',
       (WidgetTester tester) async {
     await tester.pumpWidget(
-      const ProviderScope(child: IeumApp(reduceMotion: true)),
+      ProviderScope(child: TickerMode(enabled: false, child: IeumApp())),
     );
     await tester.ensureVisible(find.text('Lanjut Mode Offline'));
     await tester.tap(find.text('Lanjut Mode Offline'));
@@ -33,15 +33,17 @@ void main() {
 
   testWidgets('Settings toggles SFX, Voice Over, and TOPIK target level',
       (WidgetTester tester) async {
-    await tester.pumpWidget(
-      const ProviderScope(child: IeumApp(reduceMotion: true)),
-    );
+    await tester.pumpWidget(const ProviderScope(child: IeumApp()));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.ensureVisible(find.text('Lanjut Mode Offline'));
     await tester.tap(find.text('Lanjut Mode Offline'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     await tester.tap(find.bySemanticsLabel('Pengaturan Aplikasi'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.text('Efek Suara Tombol'), findsOneWidget);
     expect(find.text('Voice Over & Ngobrol AI'), findsOneWidget);
@@ -52,9 +54,11 @@ void main() {
       scrollable: find.byType(Scrollable).last,
     );
     await tester.drag(find.byType(Scrollable).last, const Offset(0, -160));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('4'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
 
     await tester.scrollUntilVisible(
       find.text('KELUAR AKUN (LOGOUT)'),
@@ -62,14 +66,15 @@ void main() {
       scrollable: find.byType(Scrollable).last,
     );
     await tester.tap(find.text('KELUAR AKUN (LOGOUT)'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('MASUK & MULAI BELAJAR'), findsOneWidget);
   });
 
   testWidgets('Animated Dashboard renders smoothly without Reduce Motion',
       (WidgetTester tester) async {
     await tester.pumpWidget(
-      const ProviderScope(child: IeumApp(reduceMotion: false)),
+      const ProviderScope(child: IeumApp()),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 450));

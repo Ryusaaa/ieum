@@ -8,15 +8,13 @@ Future<T?> showIeumDialog<T>({
   required WidgetBuilder builder,
   bool barrierDismissible = true,
 }) {
-  final reduced = IeumMotion.isReduced(context);
   return showModal<T>(
     context: context,
     configuration: FadeScaleTransitionConfiguration(
       barrierDismissible: barrierDismissible,
       barrierColor: IeumColors.scrim,
-      transitionDuration: reduced ? Duration.zero : IeumMotion.medium,
-      reverseTransitionDuration:
-          reduced ? Duration.zero : IeumMotion.exitMedium,
+      transitionDuration: IeumMotion.medium,
+      reverseTransitionDuration: IeumMotion.exitMedium,
     ),
     builder: builder,
   );
@@ -28,18 +26,15 @@ Future<T?> showIeumBottomSheet<T>({
   bool isScrollControlled = true,
 }) {
   final tokens = context.ieumTokens;
-  final reduced = IeumMotion.isReduced(context);
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: isScrollControlled,
     backgroundColor: tokens.surface,
     barrierColor: IeumColors.scrim,
-    sheetAnimationStyle: reduced
-        ? AnimationStyle.noAnimation
-        : const AnimationStyle(
-            duration: IeumMotion.medium,
-            reverseDuration: IeumMotion.exitMedium,
-          ),
+    sheetAnimationStyle: const AnimationStyle(
+      duration: IeumMotion.medium,
+      reverseDuration: IeumMotion.exitMedium,
+    ),
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(IeumRadius.l)),
     ),

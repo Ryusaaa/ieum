@@ -12,15 +12,12 @@ Future<void> showPracticeFeedbackPopup({
   String continueLabel = 'Lanjut',
   int expAwarded = 0,
 }) {
-  final reduced = IeumMotion.isReduced(context);
-  final duration = reduced ? Duration.zero : IeumMotion.medium;
-
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: false,
     barrierLabel: continueLabel,
     barrierColor: IeumColors.scrim,
-    transitionDuration: duration,
+    transitionDuration: IeumMotion.medium,
     pageBuilder: (dialogContext, _, __) {
       return _PracticeFeedbackDialog(
         isCorrect: isCorrect,
@@ -31,9 +28,6 @@ Future<void> showPracticeFeedbackPopup({
       );
     },
     transitionBuilder: (dialogContext, animation, _, child) {
-      if (reduced) {
-        return child;
-      }
       final curved = CurvedAnimation(
         parent: animation,
         curve: IeumMotion.click,

@@ -69,9 +69,12 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
   @override
   Widget build(BuildContext context) {
     final tokens = context.ieumTokens;
-    final profile = ref.watch(profileProvider);
+    final preferredLanguage = ref.watch(
+      profileProvider.select((p) => p.preferredLanguage),
+    );
+    final profile = ref.read(profileProvider);
     final social = ref.watch(socialProvider);
-    final l10n = IeumL10n.of(profile.preferredLanguage);
+    final l10n = IeumL10n.of(preferredLanguage);
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(

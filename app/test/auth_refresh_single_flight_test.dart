@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -310,7 +311,7 @@ void main() {
             ),
           ),
         ],
-        child: const IeumApp(reduceMotion: true),
+        child: TickerMode(enabled: false, child: IeumApp()),
       ),
     );
     await tester.pumpAndSettle();

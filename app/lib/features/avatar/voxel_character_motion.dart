@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 
@@ -33,18 +32,7 @@ class VoxelPoseCalculator {
     IeumCharacterState state,
     double phase, {
     double amplitude = 0,
-    bool reduceMotion = false,
   }) {
-    if (reduceMotion) {
-      return const CharacterPose(
-        dx: 0,
-        dy: 0,
-        scaleX: 1,
-        scaleY: 1,
-        tiltZ: 0,
-        turnYaw: 0,
-      );
-    }
     final wave = math.sin(phase * math.pi * 2);
     final absWave = wave.abs();
     final smoothWave = 0.5 - 0.5 * math.cos(phase * math.pi * 2);
@@ -183,10 +171,15 @@ class _VoxelCharacterStageState extends State<VoxelCharacterStage>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final reduced = MotionScope.of(context).reduceMotion;
-    if (reduced) {
+    _syncTicker();
+  }
+
+  void _syncTicker() {
+    final enabled = TickerMode.valuesOf(context).enabled;
+    if (!enabled && _controller.isAnimating) {
       _controller.stop();
-    } else if (!_controller.isAnimating &&
+    } else if (enabled &&
+        !_controller.isAnimating &&
         widget.state != IeumCharacterState.tryOn) {
       _controller.repeat();
     }
@@ -197,7 +190,7 @@ class _VoxelCharacterStageState extends State<VoxelCharacterStage>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.state != widget.state) {
       _controller.duration = _durationFor(widget.state);
-      if (MotionScope.of(context).reduceMotion) {
+      if (!TickerMode.valuesOf(context).enabled) {
         _controller.stop();
       } else if (widget.state == IeumCharacterState.tryOn) {
         _controller.forward(from: 0);
@@ -235,14 +228,7 @@ class _VoxelCharacterStageState extends State<VoxelCharacterStage>
 
   @override
   Widget build(BuildContext context) {
-    final motion = MotionScope.of(context);
-    if (motion.reduceMotion && _controller.isAnimating) {
-      _controller.stop();
-    } else if (!motion.reduceMotion &&
-        !_controller.isAnimating &&
-        widget.state != IeumCharacterState.tryOn) {
-      _controller.repeat();
-    }
+    _syncTicker();
 
     return Semantics(
       label: widget.semanticLabel,
@@ -270,7 +256,6 @@ class _VoxelCharacterStageState extends State<VoxelCharacterStage>
                   widget.state,
                   _controller.value,
                   amplitude: _cappedAmplitude,
-                  reduceMotion: motion.reduceMotion,
                 );
                 final yaw = pose.turnYaw + _dragYaw;
                 final matrix = Matrix4.identity()
@@ -286,7 +271,6 @@ class _VoxelCharacterStageState extends State<VoxelCharacterStage>
                         painter: _VoxelOverlayPainter(
                           state: widget.state,
                           phase: _controller.value,
-                          reduceMotion: motion.reduceMotion,
                         ),
                       ),
                     ),
@@ -318,12 +302,10 @@ class _VoxelOverlayPainter extends CustomPainter {
   const _VoxelOverlayPainter({
     required this.state,
     required this.phase,
-    required this.reduceMotion,
   });
 
   final IeumCharacterState state;
   final double phase;
-  final bool reduceMotion;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -336,9 +318,6 @@ class _VoxelOverlayPainter extends CustomPainter {
       ),
       shadowPaint,
     );
-    if (reduceMotion) {
-      return;
-    }
     if (state == IeumCharacterState.celebrate ||
         state == IeumCharacterState.cheer) {
       _drawConfettiCubes(canvas, size);
@@ -399,8 +378,6 @@ class _VoxelOverlayPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _VoxelOverlayPainter oldDelegate) {
-    return oldDelegate.state != state ||
-        oldDelegate.phase != phase ||
-        oldDelegate.reduceMotion != reduceMotion;
+    return oldDelegate.state != state || oldDelegate.phase != phase;
   }
 }

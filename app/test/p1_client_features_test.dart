@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/features/practice/pronunciation_scorer.dart';
 import 'package:ieum_app/features/quests/daily_quest_controller.dart';
 import 'package:ieum_app/features/room/voxel_room_controller.dart';
@@ -97,9 +96,9 @@ void main() {
   testWidgets('VoxelRoomScreen renders room stage and VoxelRoomView',
       (WidgetTester tester) async {
     await tester.pumpWidget(
-      const ProviderScope(
-        child: MotionScope(
-          reduceMotionOverride: true,
+      ProviderScope(
+        child: TickerMode(
+          enabled: false,
           child: MaterialApp(home: VoxelRoomScreen()),
         ),
       ),
@@ -108,6 +107,7 @@ void main() {
 
     expect(find.text('Ruang Voxel Saya'), findsOneWidget);
     expect(find.byType(VoxelRoomView), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Kosongkan Ubin'), 200);
     expect(find.text('Kosongkan Ubin'), findsOneWidget);
   });
 }

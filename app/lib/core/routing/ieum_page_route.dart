@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ieum_app/core/motion/ieum_motion.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 
 enum IeumTransitionKind { fadeThrough, sharedAxisX, sharedAxisZ }
 
@@ -21,12 +20,6 @@ CustomTransitionPage<T> buildIeumTransitionPage<T>({
         Duration(milliseconds: isTabTransition ? 180 : 220),
     child: enableSwipeBack ? IeumSwipeBackWrapper(child: child) : child,
     transitionsBuilder: (context, animation, secondaryAnimation, pageChild) {
-      if (IeumMotion.isReduced(context)) {
-        return FadeTransition(
-          opacity: animation,
-          child: pageChild,
-        );
-      }
       final scaffoldBg = Theme.of(context).scaffoldBackgroundColor;
       return switch (transitionKind) {
         IeumTransitionKind.fadeThrough => FadeTransition(
@@ -136,11 +129,6 @@ class _IeumSwipeBackWrapperState extends State<IeumSwipeBackWrapper>
       } else {
         Navigator.of(context).maybePop();
       }
-      return;
-    }
-    final motion = MotionScope.of(context);
-    if (motion.reduceMotion) {
-      _dragOffset.value = 0;
       return;
     }
     final spring = SpringSimulation(

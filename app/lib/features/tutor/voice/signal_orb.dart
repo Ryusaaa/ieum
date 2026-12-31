@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/features/tutor/voice/signal_orb_painter.dart';
 
@@ -68,8 +67,7 @@ class _SignalOrbState extends State<SignalOrb>
   }
 
   void _syncTicker() {
-    final reduceMotion = MotionScope.of(context).reduceMotion;
-    final shouldAnimate = !reduceMotion &&
+    final shouldAnimate = TickerMode.valuesOf(context).enabled &&
         _appResumed &&
         widget.orbState != OrbState.paused &&
         widget.orbState != OrbState.offline;
@@ -93,7 +91,6 @@ class _SignalOrbState extends State<SignalOrb>
   Widget build(BuildContext context) {
     final tokens = context.ieumTokens;
     final textTheme = Theme.of(context).textTheme;
-    final reduceMotion = MotionScope.of(context).reduceMotion;
     final primaryColor = tokens.successFill;
     final accentColor = tokens.badgeAccent;
     final speakingColor = tokens.primaryAction;
@@ -126,7 +123,6 @@ class _SignalOrbState extends State<SignalOrb>
                     accentColor,
                     speakingColor,
                     mutedColor,
-                    reduceMotion,
                   ),
                   child:
                       widget.child != null ? Center(child: widget.child) : null,

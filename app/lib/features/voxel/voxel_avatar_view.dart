@@ -1,9 +1,7 @@
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/features/voxel/voxel_mesh.dart';
 import 'package:ieum_app/features/voxel/voxel_scene.dart';
 
@@ -42,8 +40,8 @@ class _VoxelAvatarViewState extends State<VoxelAvatarView>
     with SingleTickerProviderStateMixin {
   VoxelScene? _scene;
   late final Ticker _ticker;
-  int _frame = 0;
-  double _bobOffset = 0;
+  final ValueNotifier<int> _frameNotifier = ValueNotifier<int>(0);
+  late final ui.Rect _worldBounds = avatarWorldBounds();
 
   @override
   void initState() {
@@ -61,9 +59,9 @@ class _VoxelAvatarViewState extends State<VoxelAvatarView>
   }
 
   void _syncTicker() {
-    final reduce = MotionScope.of(context).reduceMotion;
-    final shouldTick =
-        _scene != null && widget.animate && !reduce && TickerMode.of(context);
+    final shouldTick = _scene != null &&
+        widget.animate &&
+        TickerMode.valuesOf(context).enabled;
     if (shouldTick && !_ticker.isActive) {
       _ticker.start();
     } else if (!shouldTick && _ticker.isActive) {
@@ -81,8 +79,7 @@ class _VoxelAvatarViewState extends State<VoxelAvatarView>
   void didUpdateWidget(VoxelAvatarView old) {
     super.didUpdateWidget(old);
     if (old.pose != widget.pose || old.animate != widget.animate) {
-      _frame = 0;
-      _bobOffset = 0;
+      _frameNotifier.value = 0;
       if (_ticker.isActive) {
         _ticker.stop();
       }
@@ -96,26 +93,22 @@ class _VoxelAvatarViewState extends State<VoxelAvatarView>
       return;
     }
     final pose = scene.pose(widget.pose);
-    final rawFrame = (elapsed.inMicroseconds * pose.fps * 2) ~/ 1000000;
+    final rawFrame = (elapsed.inMicroseconds * pose.fps) ~/ 1000000;
     final nextFrame = pose.loop
         ? rawFrame % pose.frames.length
         : rawFrame.clamp(0, pose.frames.length - 1);
     if (!pose.loop && nextFrame >= pose.frames.length - 1 && _ticker.isActive) {
       _ticker.stop();
     }
-    final sec = elapsed.inMicroseconds / 1000000.0;
-    final nextBob = math.sin(sec * math.pi * 2.0) * 0.45;
-    if (mounted) {
-      setState(() {
-        _frame = nextFrame;
-        _bobOffset = nextBob;
-      });
+    if (nextFrame != _frameNotifier.value) {
+      _frameNotifier.value = nextFrame;
     }
   }
 
   @override
   void dispose() {
     _ticker.dispose();
+    _frameNotifier.dispose();
     super.dispose();
   }
 
@@ -125,21 +118,15 @@ class _VoxelAvatarViewState extends State<VoxelAvatarView>
     if (scene == null) {
       return SizedBox.square(dimension: widget.size);
     }
-    final reduce = MotionScope.of(context).reduceMotion;
-    final mesh = VoxelMesh.cached(
-      'avatar|${widget.look.key}|${widget.pose}|$_frame',
-      () => buildFaces(
-        scene,
-        scene.composeAvatar(widget.look, widget.pose, _frame),
-      ),
-    );
     return RepaintBoundary(
       child: CustomPaint(
         size: Size.square(widget.size),
-        painter: _MeshPainter(
-          mesh,
-          avatarWorldBounds(),
-          bobOffset: (reduce || !widget.animate) ? 0 : _bobOffset,
+        painter: _AvatarMeshPainter(
+          scene: scene,
+          look: widget.look,
+          pose: widget.pose,
+          world: _worldBounds,
+          frameNotifier: _frameNotifier,
         ),
       ),
     );
@@ -166,8 +153,7 @@ class _VoxelItemIconState extends State<VoxelItemIcon>
     with SingleTickerProviderStateMixin {
   VoxelScene? _scene;
   late final Ticker _ticker;
-  int _frame = 0;
-  double _bobOffset = 0;
+  final ValueNotifier<int> _frameNotifier = ValueNotifier<int>(0);
 
   @override
   void initState() {
@@ -185,9 +171,9 @@ class _VoxelItemIconState extends State<VoxelItemIcon>
   }
 
   void _syncTicker() {
-    final reduce = MotionScope.of(context).reduceMotion;
-    final shouldTick =
-        _scene != null && widget.playing && !reduce && TickerMode.of(context);
+    final shouldTick = _scene != null &&
+        widget.playing &&
+        TickerMode.valuesOf(context).enabled;
     if (shouldTick && !_ticker.isActive) {
       _ticker.start();
     } else if (!shouldTick && _ticker.isActive) {
@@ -205,8 +191,7 @@ class _VoxelItemIconState extends State<VoxelItemIcon>
   void didUpdateWidget(VoxelItemIcon old) {
     super.didUpdateWidget(old);
     if (old.playing != widget.playing || old.itemId != widget.itemId) {
-      _frame = 0;
-      _bobOffset = 0;
+      _frameNotifier.value = 0;
       if (_ticker.isActive) {
         _ticker.stop();
       }
@@ -219,20 +204,16 @@ class _VoxelItemIconState extends State<VoxelItemIcon>
     if (scene == null || !widget.playing) {
       return;
     }
-    final nextFrame = (elapsed.inMicroseconds * scene.animFps * 2) ~/ 1000000;
-    final sec = elapsed.inMicroseconds / 1000000.0;
-    final nextBob = math.sin(sec * math.pi * 1.8) * 0.35;
-    if (mounted) {
-      setState(() {
-        _frame = nextFrame;
-        _bobOffset = nextBob;
-      });
+    final nextFrame = (elapsed.inMicroseconds * scene.animFps) ~/ 1000000;
+    if (nextFrame != _frameNotifier.value) {
+      _frameNotifier.value = nextFrame;
     }
   }
 
   @override
   void dispose() {
     _ticker.dispose();
+    _frameNotifier.dispose();
     super.dispose();
   }
 
@@ -251,7 +232,6 @@ class _VoxelItemIconState extends State<VoxelItemIcon>
     if (scene == null || item == null) {
       return SizedBox.square(dimension: widget.size);
     }
-    final reduce = MotionScope.of(context).reduceMotion;
     var world = _mesh(scene, item, 0).bounds;
     for (var f = 1; f < item.frames.length; f++) {
       world = world.expandToInclude(_mesh(scene, item, f).bounds);
@@ -259,33 +239,74 @@ class _VoxelItemIconState extends State<VoxelItemIcon>
     return RepaintBoundary(
       child: CustomPaint(
         size: Size.square(widget.size),
-        painter: _MeshPainter(
-          _mesh(scene, item, _frame % item.frames.length),
-          world,
-          bobOffset: (reduce || !widget.playing) ? 0 : _bobOffset,
+        painter: _FurnitureMeshPainter(
+          scene: scene,
+          item: item,
+          world: world,
+          frameNotifier: _frameNotifier,
         ),
       ),
     );
   }
 }
 
-class _MeshPainter extends CustomPainter {
-  _MeshPainter(this.mesh, this.world, {this.bobOffset = 0});
+class _AvatarMeshPainter extends CustomPainter {
+  _AvatarMeshPainter({
+    required this.scene,
+    required this.look,
+    required this.pose,
+    required this.world,
+    required this.frameNotifier,
+  }) : super(repaint: frameNotifier);
 
-  final VoxelMesh mesh;
+  final VoxelScene scene;
+  final AvatarLook look;
+  final String pose;
   final ui.Rect world;
-  final double bobOffset;
+  final ValueNotifier<int> frameNotifier;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final frame = frameNotifier.value;
+    final mesh = VoxelMesh.cached(
+      'avatar|${look.key}|$pose|$frame',
+      () => buildFaces(scene, scene.composeAvatar(look, pose, frame)),
+    );
     VoxelViewport(world, size, padding: VoxelStyle.avatarPadding).apply(canvas);
-    if (bobOffset != 0) {
-      canvas.translate(0, bobOffset);
-    }
     canvas.drawPicture(mesh.picture);
   }
 
   @override
-  bool shouldRepaint(_MeshPainter old) =>
-      old.mesh != mesh || old.bobOffset != bobOffset;
+  bool shouldRepaint(_AvatarMeshPainter old) =>
+      old.scene != scene || old.look.key != look.key || old.pose != pose;
+}
+
+class _FurnitureMeshPainter extends CustomPainter {
+  _FurnitureMeshPainter({
+    required this.scene,
+    required this.item,
+    required this.world,
+    required this.frameNotifier,
+  }) : super(repaint: frameNotifier);
+
+  final VoxelScene scene;
+  final VoxelFurniture item;
+  final ui.Rect world;
+  final ValueNotifier<int> frameNotifier;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final frame = frameNotifier.value % item.frames.length;
+    final mesh = VoxelMesh.cached('icon|${item.id}|$frame', () {
+      final voxels = <(int, int, int), String>{};
+      fillVoxels(voxels, item.frameAt(frame));
+      return buildFaces(scene, voxels);
+    });
+    VoxelViewport(world, size, padding: VoxelStyle.avatarPadding).apply(canvas);
+    canvas.drawPicture(mesh.picture);
+  }
+
+  @override
+  bool shouldRepaint(_FurnitureMeshPainter old) =>
+      old.scene != scene || old.item.id != item.id;
 }

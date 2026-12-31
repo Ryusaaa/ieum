@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/motion/ieum_motion.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
 
 Future<T?> showIeumSheet<T>({
@@ -64,11 +63,6 @@ class _IeumSheetState extends State<IeumSheet>
   }
 
   void _snapTo(double target, {double velocity = 0}) {
-    final motion = MotionScope.of(context);
-    if (motion.reduceMotion) {
-      _fraction.value = target;
-      return;
-    }
     final simulation = SpringSimulation(
       IeumMotion.smooth,
       _fraction.value,

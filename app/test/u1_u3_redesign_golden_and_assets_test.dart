@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ieum_app/assets/asset_catalog.dart';
 import 'package:ieum_app/assets/v04_sprite_manifest.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/core/widgets/block_progress.dart';
 import 'package:ieum_app/core/widgets/ieum_bottom_nav.dart';
@@ -46,8 +45,8 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             theme: theme,
-            home: MotionScope(
-              reduceMotionOverride: true,
+            home: TickerMode(
+              enabled: false,
               child: Scaffold(
                 body: SizedBox(
                   width: 390,
@@ -84,8 +83,8 @@ void main() {
         (tester) async {
       await tester.pumpWidget(
         ProviderScope(
-          child: MotionScope(
-            reduceMotionOverride: true,
+          child: TickerMode(
+            enabled: false,
             child: MaterialApp(
               theme: IeumTheme.light(),
               home: const LessonPracticeScreen(),
@@ -109,8 +108,8 @@ void main() {
         (tester) async {
       await tester.pumpWidget(
         ProviderScope(
-          child: MotionScope(
-            reduceMotionOverride: true,
+          child: TickerMode(
+            enabled: false,
             child: MaterialApp(
               theme: IeumTheme.light(),
               home: const DashboardScreen(),
@@ -128,8 +127,8 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
-          child: MotionScope(
-            reduceMotionOverride: true,
+          child: TickerMode(
+            enabled: false,
             child: MaterialApp(
               theme: IeumTheme.light(),
               home: const UserProfileScreen(),
@@ -247,8 +246,8 @@ void main() {
         (tester) async {
       await tester.pumpWidget(
         ProviderScope(
-          child: MotionScope(
-            reduceMotionOverride: true,
+          child: TickerMode(
+            enabled: false,
             child: MaterialApp(
               theme: IeumTheme.light(),
               home: const GrammarStudioScreen(),
@@ -278,44 +277,6 @@ void main() {
         expect(file.existsSync(), isTrue, reason: 'Missing $assetPath');
         expect(entry.value.frameCount, greaterThan(1));
       }
-    });
-
-    testWidgets('SpriteSheetPlayer Reduce Motion uses frame 0 vs last frame',
-        (tester) async {
-      await tester.pumpWidget(
-        const MotionScope(
-          reduceMotionOverride: true,
-          child: MaterialApp(
-            home: Scaffold(
-              body: Column(
-                children: [
-                  SpriteSheetPlayer(
-                    assetId: 'sprite.v04.ui_streak_flame_burn',
-                    frameCount: 6,
-                    loop: true,
-                    playing: true,
-                    size: 32,
-                  ),
-                  SpriteSheetPlayer(
-                    assetId: 'sprite.v04.ui_nav_home_active',
-                    frameCount: 6,
-                    loop: false,
-                    playing: true,
-                    size: 32,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
-
-      final transforms = tester
-          .widgetList<Transform>(find.byType(Transform))
-          .toList(growable: false);
-      expect(transforms[0].transform.storage[12], 0);
-      expect(transforms[1].transform.storage[12], -(5 * 32));
     });
 
     test('AvatarLayerCatalog resolves every outfit x hair x accessory cleanly',

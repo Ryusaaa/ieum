@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:ieum_app/core/motion/ieum_motion.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
 
 class BreakIntoBlocksOverlay extends StatefulWidget {
@@ -35,7 +34,7 @@ class _BreakIntoBlocksOverlayState extends State<BreakIntoBlocksOverlay>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!widget.active || MotionScope.of(context).reduceMotion) {
+    if (!widget.active) {
       _controller.value = 1;
     } else if (_controller.value == 0) {
       _controller.forward();
@@ -50,8 +49,7 @@ class _BreakIntoBlocksOverlayState extends State<BreakIntoBlocksOverlay>
 
   @override
   Widget build(BuildContext context) {
-    final motion = MotionScope.of(context);
-    if (!widget.active || motion.reduceMotion) {
+    if (!widget.active) {
       return widget.child;
     }
     return Stack(
