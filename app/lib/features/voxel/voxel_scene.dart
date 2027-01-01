@@ -132,6 +132,28 @@ class VoxelPose {
   final List<Map<String, dynamic>> frames;
 }
 
+class AvatarVoxelParts {
+  const AvatarVoxelParts({
+    required this.leftLeg,
+    required this.rightLeg,
+    required this.torsoOutfit,
+    required this.leftArm,
+    required this.rightArm,
+    required this.headFace,
+    required this.eyesBlink,
+    required this.hairAccessory,
+  });
+
+  final VoxelMap leftLeg;
+  final VoxelMap rightLeg;
+  final VoxelMap torsoOutfit;
+  final VoxelMap leftArm;
+  final VoxelMap rightArm;
+  final VoxelMap headFace;
+  final VoxelMap eyesBlink;
+  final VoxelMap hairAccessory;
+}
+
 class VoxelScene {
   VoxelScene._(this._json)
       : animFps = _json['animFps'] as int,
@@ -255,5 +277,100 @@ class VoxelScene {
     );
     add(accessory['boxes'], lift: bob);
     return result;
+  }
+
+  AvatarVoxelParts composeAvatarParts(
+    AvatarLook look,
+    String poseName,
+    int frameIndex,
+  ) {
+    final frames = pose(poseName).frames;
+    final frame = frames[frameIndex % frames.length];
+    final bob = frame['bob'] as int;
+    final outfit = _pick('outfits', look.outfit, 'hoodie_01');
+    final face = _pick('expressions', look.expression, 'happy');
+    final accessory = _pick('accessories', look.accessory, 'none');
+    final hairStyles = _avatar['hair'] as Map<String, dynamic>;
+    final skins = _json['skins'] as Map<String, dynamic>;
+    final tokens = <String, String>{
+      r'$top': outfit['top'] as String,
+      r'$bot': outfit['bot'] as String,
+      r'$skin': (skins[look.skin] ?? skins['base_skin_2']) as String,
+      r'$hair': palette.containsKey(look.hairColor) ? look.hairColor : 'hair',
+    };
+    final clip = accessory['hairClip'] as int?;
+
+    final leftLeg = <(int, int, int), String>{};
+    final rightLeg = <(int, int, int), String>{};
+    final torsoOutfit = <(int, int, int), String>{};
+    final leftArm = <(int, int, int), String>{};
+    final rightArm = <(int, int, int), String>{};
+    final headFace = <(int, int, int), String>{};
+    final eyesBlink = <(int, int, int), String>{};
+    final hairAccessory = <(int, int, int), String>{};
+
+    void addTo(
+      VoxelMap target,
+      dynamic raw, {
+      int lift = 0,
+      int? clipZ,
+    }) {
+      if (raw is! Object) {
+        return;
+      }
+      fillVoxels(
+        target,
+        _cachedBoxes(raw),
+        tokens: tokens,
+        lift: lift,
+        clipZ: clipZ,
+      );
+    }
+
+    final legsAll = <(int, int, int), String>{};
+    addTo(legsAll, frame['legs']);
+    for (final entry in legsAll.entries) {
+      if (entry.key.$1 < 4) {
+        leftLeg[entry.key] = entry.value;
+      } else {
+        rightLeg[entry.key] = entry.value;
+      }
+    }
+
+    final armsAll = <(int, int, int), String>{};
+    addTo(armsAll, frame['arms'], lift: bob);
+    for (final entry in armsAll.entries) {
+      if (entry.key.$1 < 4) {
+        leftArm[entry.key] = entry.value;
+      } else {
+        rightArm[entry.key] = entry.value;
+      }
+    }
+
+    addTo(torsoOutfit, outfit['skirt']);
+    addTo(torsoOutfit, [_avatar['torso']], lift: bob);
+    addTo(torsoOutfit, outfit['extra'], lift: bob);
+    addTo(headFace, [_avatar['head']], lift: bob);
+    addTo(headFace, face['eyes'], lift: bob);
+    addTo(headFace, face['face'], lift: bob);
+    addTo(eyesBlink, _avatar['blink'], lift: bob);
+    addTo(
+      hairAccessory,
+      hairStyles[look.hair] ?? hairStyles['short_01'],
+      lift: bob,
+      clipZ: clip == null ? null : clip + bob,
+    );
+    addTo(hairAccessory, accessory['boxes'], lift: bob);
+
+    return AvatarVoxelParts(
+      leftLeg: leftLeg,
+      rightLeg: rightLeg,
+      torsoOutfit: torsoOutfit,
+      leftArm: leftArm,
+      rightArm: rightArm,
+      headFace: headFace,
+      eyesBlink: eyesBlink,
+      hairAccessory: hairAccessory,
+    );
   }
 }

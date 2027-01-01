@@ -53,6 +53,8 @@ class VoxelAvatar extends StatelessWidget {
         size: size,
         pose: _poseFor(state),
         animate: useAnimatedSprite,
+        characterState: state,
+        amplitude: amplitude,
       ),
     );
   }

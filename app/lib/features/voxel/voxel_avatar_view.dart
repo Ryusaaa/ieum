@@ -2,6 +2,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:ieum_app/features/avatar/avatar_state.dart';
+import 'package:ieum_app/features/voxel/voxel_avatar_rig.dart';
 import 'package:ieum_app/features/voxel/voxel_mesh.dart';
 import 'package:ieum_app/features/voxel/voxel_scene.dart';
 
@@ -25,12 +27,18 @@ class VoxelAvatarView extends StatefulWidget {
     required this.size,
     this.pose = 'idle',
     this.animate = true,
+    this.characterState = IeumCharacterState.idle,
+    this.amplitude = 0,
+    this.pokePulse = 0,
   });
 
   final AvatarLook look;
   final double size;
   final String pose;
   final bool animate;
+  final IeumCharacterState characterState;
+  final double amplitude;
+  final double pokePulse;
 
   @override
   State<VoxelAvatarView> createState() => _VoxelAvatarViewState();
@@ -42,14 +50,18 @@ class _VoxelAvatarViewState extends State<VoxelAvatarView>
 
   VoxelScene? _scene;
   Ticker? _ticker;
-  ValueNotifier<int>? _frameNotifier;
+  ValueNotifier<AvatarRigPose>? _poseNotifier;
+  final AvatarRigSpring _rigSpring = AvatarRigSpring();
+  Duration _lastElapsed = Duration.zero;
   late final ui.Rect _worldBounds = avatarWorldBounds();
 
   @override
   void initState() {
     super.initState();
     if (widget.animate) {
-      _frameNotifier = ValueNotifier<int>(0);
+      _poseNotifier = ValueNotifier<AvatarRigPose>(
+        AvatarRigPoseSolver.solve(widget.characterState, 0),
+      );
       _ticker = createTicker(_onTick);
     }
     _scene = VoxelScene.current;
@@ -64,7 +76,9 @@ class _VoxelAvatarViewState extends State<VoxelAvatarView>
   }
 
   void _ensureTickerCreated() {
-    _frameNotifier ??= ValueNotifier<int>(0);
+    _poseNotifier ??= ValueNotifier<AvatarRigPose>(
+      AvatarRigPoseSolver.solve(widget.characterState, 0),
+    );
     _ticker ??= createTicker(_onTick);
   }
 
@@ -78,6 +92,7 @@ class _VoxelAvatarViewState extends State<VoxelAvatarView>
     _ensureTickerCreated();
     final shouldTick = _scene != null && TickerMode.valuesOf(context).enabled;
     if (shouldTick && !_ticker!.isActive) {
+      _lastElapsed = Duration.zero;
       _ticker!.start();
     } else if (!shouldTick && _ticker!.isActive) {
       _ticker!.stop();
@@ -94,7 +109,6 @@ class _VoxelAvatarViewState extends State<VoxelAvatarView>
   void didUpdateWidget(VoxelAvatarView old) {
     super.didUpdateWidget(old);
     if (old.pose != widget.pose || old.animate != widget.animate) {
-      _frameNotifier?.value = 0;
       if (_ticker != null && _ticker!.isActive) {
         _ticker!.stop();
       }
@@ -104,29 +118,27 @@ class _VoxelAvatarViewState extends State<VoxelAvatarView>
 
   void _onTick(Duration elapsed) {
     final scene = _scene;
-    final notifier = _frameNotifier;
+    final notifier = _poseNotifier;
     if (scene == null || !widget.animate || notifier == null) {
       return;
     }
-    final pose = scene.pose(widget.pose);
-    final rawFrame = (elapsed.inMicroseconds * pose.fps) ~/ 1000000;
-    final nextFrame = pose.loop
-        ? rawFrame % pose.frames.length
-        : rawFrame.clamp(0, pose.frames.length - 1);
-    if (!pose.loop &&
-        nextFrame >= pose.frames.length - 1 &&
-        (_ticker?.isActive ?? false)) {
-      _ticker?.stop();
-    }
-    if (nextFrame != notifier.value) {
-      notifier.value = nextFrame;
-    }
+    final dtMicros = (elapsed - _lastElapsed).inMicroseconds;
+    _lastElapsed = elapsed;
+    final dt = (dtMicros / 1000000.0).clamp(0.0, 0.05);
+    final elapsedSeconds = elapsed.inMicroseconds / 1000000.0;
+    notifier.value = _rigSpring.step(
+      targetState: widget.characterState,
+      elapsedSeconds: elapsedSeconds,
+      dtSeconds: dt,
+      amplitude: widget.amplitude,
+      pokePulse: widget.pokePulse,
+    );
   }
 
   @override
   void dispose() {
     _ticker?.dispose();
-    _frameNotifier?.dispose();
+    _poseNotifier?.dispose();
     super.dispose();
   }
 
@@ -154,12 +166,12 @@ class _VoxelAvatarViewState extends State<VoxelAvatarView>
     return RepaintBoundary(
       child: CustomPaint(
         size: Size.square(widget.size),
-        painter: _AvatarMeshPainter(
+        painter: VoxelAvatarRigPainter(
           scene: scene,
           look: widget.look,
-          pose: widget.pose,
+          poseName: widget.pose,
           world: _worldBounds,
-          frameNotifier: _frameNotifier!,
+          poseNotifier: _poseNotifier!,
         ),
       ),
     );
@@ -328,37 +340,6 @@ class _StaticAvatarPainter extends CustomPainter {
       old.look.key != look.key ||
       old.pose != pose ||
       old.pixelSize != pixelSize;
-}
-
-class _AvatarMeshPainter extends CustomPainter {
-  _AvatarMeshPainter({
-    required this.scene,
-    required this.look,
-    required this.pose,
-    required this.world,
-    required this.frameNotifier,
-  }) : super(repaint: frameNotifier);
-
-  final VoxelScene scene;
-  final AvatarLook look;
-  final String pose;
-  final ui.Rect world;
-  final ValueNotifier<int> frameNotifier;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final frame = frameNotifier.value;
-    final mesh = VoxelMesh.cached(
-      'avatar|${look.key}|$pose|$frame',
-      () => buildFaces(scene, scene.composeAvatar(look, pose, frame)),
-    );
-    VoxelViewport(world, size, padding: VoxelStyle.avatarPadding).apply(canvas);
-    canvas.drawPicture(mesh.picture);
-  }
-
-  @override
-  bool shouldRepaint(_AvatarMeshPainter old) =>
-      old.scene != scene || old.look.key != look.key || old.pose != pose;
 }
 
 class _FurnitureMeshPainter extends CustomPainter {

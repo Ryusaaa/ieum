@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
+import 'package:ieum_app/features/voxel/voxel_particle_layer.dart';
 
 class CharacterPose {
   const CharacterPose({
@@ -257,34 +258,31 @@ class _VoxelCharacterStageState extends State<VoxelCharacterStage>
                   _controller.value,
                   amplitude: _cappedAmplitude,
                 );
-                final yaw = pose.turnYaw + _dragYaw;
+                final shadowScale = (1.0 + pose.dy * 0.015).clamp(0.76, 1.08);
                 final matrix = Matrix4.identity()
                   ..setEntry(3, 2, 0.001)
-                  ..rotateY(yaw)
-                  ..rotateZ(pose.tiltZ);
+                  ..rotateY(pose.turnYaw + _dragYaw);
                 return Stack(
                   clipBehavior: Clip.none,
                   alignment: Alignment.center,
                   children: [
                     Positioned.fill(
                       child: CustomPaint(
-                        painter: _VoxelOverlayPainter(
-                          state: widget.state,
-                          phase: _controller.value,
+                        painter: _VoxelShadowPainter(
+                          shadowScale: shadowScale,
                         ),
                       ),
                     ),
-                    Transform.translate(
-                      offset: Offset(pose.dx, pose.dy),
-                      child: Transform(
-                        alignment: Alignment.center,
-                        transform: matrix,
-                        child: Transform.scale(
-                          scaleX: pose.scaleX,
-                          scaleY: pose.scaleY,
-                          child: child,
-                        ),
+                    Positioned.fill(
+                      child: VoxelParticleLayer(
+                        state: widget.state,
+                        phase: _controller.value,
                       ),
+                    ),
+                    Transform(
+                      alignment: Alignment.center,
+                      transform: matrix,
+                      child: child,
                     ),
                   ],
                 );
@@ -298,14 +296,10 @@ class _VoxelCharacterStageState extends State<VoxelCharacterStage>
   }
 }
 
-class _VoxelOverlayPainter extends CustomPainter {
-  const _VoxelOverlayPainter({
-    required this.state,
-    required this.phase,
-  });
+class _VoxelShadowPainter extends CustomPainter {
+  const _VoxelShadowPainter({required this.shadowScale});
 
-  final IeumCharacterState state;
-  final double phase;
+  final double shadowScale;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -313,71 +307,15 @@ class _VoxelOverlayPainter extends CustomPainter {
     canvas.drawOval(
       Rect.fromCenter(
         center: Offset(size.width * 0.5, size.height * 0.90),
-        width: size.width * 0.52,
-        height: size.height * 0.10,
+        width: size.width * 0.52 * shadowScale,
+        height: size.height * 0.10 * shadowScale,
       ),
       shadowPaint,
     );
-    if (state == IeumCharacterState.celebrate ||
-        state == IeumCharacterState.cheer) {
-      _drawConfettiCubes(canvas, size);
-    } else if (state == IeumCharacterState.think) {
-      _drawThinkingCubes(canvas, size);
-    } else if (state == IeumCharacterState.listen) {
-      _drawListenRings(canvas, size);
-    } else if (state == IeumCharacterState.sleep) {
-      _drawSleepCubes(canvas, size);
-    }
-  }
-
-  void _drawConfettiCubes(Canvas canvas, Size size) {
-    const colors = [IeumColors.gold, IeumColors.terracotta, IeumColors.sage];
-    for (var i = 0; i < 6; i++) {
-      final angle = (i / 6) * math.pi * 2 + phase * math.pi;
-      final radius = size.width * (0.30 + 0.14 * phase);
-      final x = size.width * 0.5 + math.cos(angle) * radius;
-      final y = size.height * 0.28 + math.sin(angle) * radius * 0.5;
-      final paint = Paint()..color = colors[i % colors.length];
-      canvas.drawRect(
-          Rect.fromCenter(center: Offset(x, y), width: 7, height: 7), paint);
-    }
-  }
-
-  void _drawThinkingCubes(Canvas canvas, Size size) {
-    final paint = Paint()..color = IeumColors.indigoTop;
-    for (var i = 0; i < 3; i++) {
-      final bounce = math.sin((phase + i * 0.2) * math.pi * 2).abs() * 4;
-      final x = size.width * (0.72 + i * 0.08);
-      final y = size.height * 0.18 - bounce;
-      canvas.drawRect(
-          Rect.fromCenter(center: Offset(x, y), width: 6, height: 6), paint);
-    }
-  }
-
-  void _drawListenRings(Canvas canvas, Size size) {
-    final ringPaint = Paint()
-      ..color = IeumColors.gold.withValues(alpha: 0.75 - phase * 0.5)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5;
-    final radius = size.width * (0.34 + 0.14 * phase);
-    canvas.drawCircle(
-        Offset(size.width * 0.5, size.height * 0.48), radius, ringPaint);
-  }
-
-  void _drawSleepCubes(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = IeumColors.indigoLeft.withValues(alpha: 0.75);
-    for (var i = 0; i < 2; i++) {
-      final lift = ((phase + i * 0.5) % 1.0) * 14;
-      final x = size.width * (0.70 + i * 0.09);
-      final y = size.height * 0.24 - lift;
-      canvas.drawRect(
-          Rect.fromCenter(center: Offset(x, y), width: 7, height: 7), paint);
-    }
   }
 
   @override
-  bool shouldRepaint(covariant _VoxelOverlayPainter oldDelegate) {
-    return oldDelegate.state != state || oldDelegate.phase != phase;
+  bool shouldRepaint(covariant _VoxelShadowPainter oldDelegate) {
+    return oldDelegate.shadowScale != shadowScale;
   }
 }
