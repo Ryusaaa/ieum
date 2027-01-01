@@ -48,6 +48,7 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
   IeumCharacterState _avatarState = IeumCharacterState.idle;
   String? _strokeFeedback;
   HangulStrokeEvaluation? _lastEval;
+  bool _showStageFourHint = false;
 
   int _initialStageFor(HangulEntry entry) {
     final completed =
@@ -65,6 +66,7 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
       _activeStage = nextStage;
       _stageTwoIndex = 0;
       _stageThreeChoice = null;
+      _showStageFourHint = false;
       _strokes.clear();
       _activeStroke = [];
       _activePointer = null;
@@ -72,6 +74,7 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
       _strokeVersion++;
       _strokeFeedback = null;
       _lastEval = null;
+      _showStageFourHint = false;
       _avatarState = IeumCharacterState.idle;
     });
     if (ref.read(settingsProvider).voiceOverEnabled) {
@@ -91,6 +94,7 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
       _strokeVersion++;
       _strokeFeedback = null;
       _lastEval = null;
+      _showStageFourHint = false;
       _avatarState = IeumCharacterState.idle;
     });
   }
@@ -163,6 +167,7 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
       _strokeVersion++;
       _strokeFeedback = null;
       _lastEval = null;
+      _showStageFourHint = false;
     });
   }
 
@@ -241,6 +246,7 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
       _activeStage = nextStage;
       _stageTwoIndex = 0;
       _stageThreeChoice = null;
+      _showStageFourHint = false;
       _strokes.clear();
       _activeStroke = [];
       _strokeVersion++;
@@ -517,14 +523,54 @@ class _HangulStudioScreenState extends ConsumerState<HangulStudioScreen> {
                         version: _strokeVersion,
                         guideColor: tokens.border,
                         strokeColor: tokens.textPrimary,
-                        showGuide: _activeStage != _maxStage,
-                        guideAlpha: _activeStage == 2 ? 0.30 : 0.45,
+                        showGuide:
+                            _activeStage != _maxStage || _showStageFourHint,
+                        guideAlpha: _activeStage == _maxStage
+                            ? 0.22
+                            : (_activeStage == 2 ? 0.30 : 0.45),
                       ),
                     ),
                   ),
                 ),
               ),
             ),
+            if (_activeStage == _maxStage) ...[
+              const SizedBox(height: IeumSpace.s),
+              Center(
+                child: TextButton.icon(
+                  key: const ValueKey('hangul_cp4_hint_btn'),
+                  onPressed: () =>
+                      setState(() => _showStageFourHint = !_showStageFourHint),
+                  icon: Icon(
+                    Icons.lightbulb_outline_rounded,
+                    size: 18,
+                    color: tokens.primaryAction,
+                  ),
+                  label: Text(
+                    _showStageFourHint
+                        ? l10n.hangulHintHideCta
+                        : l10n.hangulHintShowCta,
+                    style: textTheme.labelMedium?.copyWith(
+                      color: tokens.primaryAction,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+              if (_showStageFourHint) ...[
+                Text(
+                  l10n.hangulHintDetail(
+                    HangulStrokeEvaluator.templateForGlyph(activeGlyph).length,
+                    activeRom,
+                  ),
+                  textAlign: TextAlign.center,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: tokens.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ],
             if (_lastEval != null) ...[
               const SizedBox(height: IeumSpace.s),
               _buildScoreBreakdown(tokens, _lastEval!, l10n, textTheme),

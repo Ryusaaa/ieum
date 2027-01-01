@@ -1199,4 +1199,85 @@ class IeumL10n {
         'Review mode: maintains Stage 4 mastery without skipping stages.',
         '복습 모드: 단계를 건너뛰지 않고 4단계 숙련도를 유지합니다.',
       );
+  String get hangulHintShowCta => _pick('Lihat Petunjuk', 'Show Hint', '힌트 보기');
+  String get hangulHintHideCta =>
+      _pick('Sembunyikan Petunjuk', 'Hide Hint', '힌트 숨기기');
+  String hangulHintDetail(int strokeCount, String romanization) => _pick(
+        'Petunjuk: $strokeCount goresan • bunyi "$romanization"',
+        'Hint: $strokeCount strokes • sound "$romanization"',
+        '힌트: $strokeCount획 • 발음 "$romanization"',
+      );
+  String get todaySessionTitle =>
+      _pick('Sesi Hari Ini', "Today's Session", '오늘의 학습');
+  String get todaySessionSubtitle => _pick(
+        '~10 menit • Review, item lemah & materi baru',
+        '~10 min • Reviews, weak items & new material',
+        '약 10분 • 복습, 약점 및 새 학습',
+      );
+  String get todaySessionStartCta =>
+      _pick('Mulai Sesi (~10 mnt)', 'Start Session (~10 min)', '학습 시작 (~10분)');
+  String todaySessionDueCount(int count) => _pick(
+        '$count item siap diulas hari ini',
+        '$count items ready to review today',
+        '오늘 복습할 항목 $count개',
+      );
+  String get todaySessionDeferredNotice => _pick(
+        'Tunggakan review > 30 item. Fokus selesaikan review dulu sebelum materi baru.',
+        'Review backlog > 30 items. Clear reviews before adding new material.',
+        '복습 대기 항목이 30개를 넘어 새 학습을 잠시 미루고 복습에 집중합니다.',
+      );
+  String get todaySessionSummaryTitle =>
+      _pick('Ringkasan Sesi Hari Ini', "Today's Session Summary", '오늘의 학습 요약');
+  String get todaySessionMasteredLabel =>
+      _pick('Dikuasai / Lulus', 'Mastered / Passed', '통과 / 숙달');
+  String get todaySessionWeakLabel =>
+      _pick('Perlu Dilatih Lagi', 'Needs More Practice', '다시 연습 필요');
+  String get todaySessionNextReviewLabel =>
+      _pick('Jadwal review berikutnya', 'Next scheduled review', '다음 복습 예정');
+  String get todaySessionEmptyTitle => _pick(
+        'Semua review hari ini sudah beres!',
+        'All reviews for today are complete!',
+        '오늘 복습할 항목을 모두 마쳤어요!',
+      );
+  String get todaySessionDoneCta =>
+      _pick('Kembali ke Beranda', 'Back to Home', '홈으로 돌아가기');
+  String get grammarCheckpointTitle => _pick(
+      'Jalur Checkpoint Tata Bahasa', 'Grammar Checkpoint Path', '문법 체크포인트');
+  String get grammarStatusPassed => _pick('Lulus', 'Passed', '통과');
+  String get grammarStatusMastered => _pick('Dikuasai', 'Mastered', '마스터');
+  String get grammarStatusInProgress =>
+      _pick('Sedang Dipelajari', 'In Progress', '학습 중');
+  String grammarCpLabel(int cp) => 'CP $cp';
+  String grammarReviewExamplesHint(int reviewed, int target) => _pick(
+        'Tinjau minimal $target contoh kalimat ($reviewed/$target ditinjau)',
+        'Review at least $target examples ($reviewed/$target reviewed)',
+        '예문 $target개 이상 확인 ($reviewed/$target 완료)',
+      );
+  String grammarStartCpCta(int cp) => _pick(
+        'Mulai Checkpoint $cp',
+        'Start Checkpoint $cp',
+        '체크포인트 $cp 시작',
+      );
+  String get grammarFormulaHintLabel =>
+      _pick('Petunjuk Rumus', 'Formula Hint', '문법 힌트');
+  String grammarFirstAttemptAccuracy(int pct) => _pick(
+        'Akurasi percobaan pertama: $pct%',
+        'First-attempt accuracy: $pct%',
+        '첫 시도 정확도: $pct%',
+      );
+  String get grammarRequeuedNotice => _pick(
+        'Soal salah akan diulang di akhir sesi (maks. 2×).',
+        'Missed questions repeat at the end of the session (max 2×).',
+        '틀린 문제는 세션 끝에서 다시 출제됩니다 (최대 2회).',
+      );
+  String get grammarReviewMasteryCta => _pick(
+        'Review Penguasaan (≥ 80%)',
+        'Mastery Review (≥ 80%)',
+        '마스터 복습 (80% 이상)',
+      );
+  String get grammarCategoryParticles => _pick(
+        'Partikel Inti (조사)',
+        'Core Particles (조사)',
+        '핵심 조사',
+      );
 }

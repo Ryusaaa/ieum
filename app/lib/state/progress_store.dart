@@ -135,6 +135,26 @@ class ProgressStore {
   static String tutorHistoryKey(String accountKey) =>
       'ieum.tutor.history.v1.$accountKey';
 
+  static String grammarProgressKey(String accountKey) =>
+      'ieum.grammar.progress.v1.$accountKey';
+
+  Future<Map<String, dynamic>?> loadGrammarProgress(String accountKey) {
+    return _readJsonMap(grammarProgressKey(accountKey));
+  }
+
+  Future<bool> saveGrammarProgress(
+    String accountKey,
+    Map<String, dynamic> data,
+  ) {
+    return _writeString(
+      grammarProgressKey(accountKey),
+      jsonEncode({
+        'version': _schemaVersion,
+        'categories': data,
+      }),
+    );
+  }
+
   Future<List<Map<String, dynamic>>> loadTutorMessages(
     String accountKey,
   ) async {

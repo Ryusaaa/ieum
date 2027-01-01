@@ -29,6 +29,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/audio/sfx/
+    - assets/learning/
     - assets/characters/avatar/accessory/
     - assets/characters/avatar/base/
     - assets/characters/avatar/expression/

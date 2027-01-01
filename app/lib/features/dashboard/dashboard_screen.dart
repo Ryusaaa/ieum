@@ -205,6 +205,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     ),
                     sliver: SliverList.list(
                       children: [
+                        VoxelButton(
+                          key: const ValueKey('dashboard_today_session_cta'),
+                          label: l10n.todaySessionTitle,
+                          variant: VoxelButtonVariant.primary,
+                          expand: true,
+                          onTap: () => context.push(IeumRoutes.todaySession),
+                        ),
+                        const SizedBox(height: IeumSpace.s),
                         StaggerIn(
                           index: 1,
                           child: _buildIslandMap(tokens, stages),

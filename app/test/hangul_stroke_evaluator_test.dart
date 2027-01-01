@@ -1,14 +1,16 @@
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:ui';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ieum_app/domain/hangul_catalog.dart';
 import 'package:ieum_app/domain/hangul_stroke_evaluator.dart';
 import 'package:ieum_app/domain/hangul_syllable_family.dart';
 import 'package:ieum_app/features/practice/hangul_mastery_controller.dart';
+import 'package:ieum_app/features/practice/hangul_screen.dart';
 import 'package:ieum_app/state/progress_store.dart';
+import 'package:ieum_app/theme/ieum_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 List<List<Offset>> _scaleTemplate(String glyph, Size board) {
@@ -191,6 +193,37 @@ void main() {
 
       ctrl.recordReviewResult('ㄴ', passed: true, now: tomorrow);
       expect(ctrl.stageOf('ㄴ'), 0);
+    });
+
+    testWidgets('CP 4 hint toggles stroke count and sound hint on demand',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: IeumTheme.light(),
+            home: const HangulStudioScreen(),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+
+      await tester.tap(find.text('CP 4'));
+      await tester.pump();
+
+      expect(find.text('Lihat Petunjuk'), findsOneWidget);
+      expect(find.textContaining('Petunjuk:'), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('hangul_cp4_hint_btn')));
+      await tester.pump();
+
+      expect(find.text('Sembunyikan Petunjuk'), findsOneWidget);
+      expect(find.textContaining('Petunjuk:'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('hangul_cp4_hint_btn')));
+      await tester.pump();
+
+      expect(find.text('Lihat Petunjuk'), findsOneWidget);
+      expect(find.textContaining('Petunjuk:'), findsNothing);
     });
   });
 }
