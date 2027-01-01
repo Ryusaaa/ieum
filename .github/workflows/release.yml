@@ -26,6 +26,15 @@ jobs:
           if [ -x "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" ]; then
             yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
           fi
+      - name: Decode Android release keystore
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > app/android/app/upload-keystore.jks
+          cat <<EOF > app/android/key.properties
+          storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
+          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
+          storeFile=upload-keystore.jks
+          EOF
       - working-directory: app
         run: flutter pub get
       - working-directory: app
@@ -33,7 +42,7 @@ jobs:
       - working-directory: app
         run: flutter test
       - working-directory: app
-        run: flutter build apk --release --dart-define=IEUM_API_URL=https://ieum-backend-production.up.railway.app
+        run: flutter build apk --release --dart-define=IEUM_API_URL=https://ieum-backend-production.up.railway.app --dart-define=GOOGLE_SERVER_CLIENT_ID=${{ secrets.GOOGLE_SERVER_CLIENT_ID }}
       - name: Rename release APK
         run: cp app/build/app/outputs/flutter-apk/app-release.apk "ieum-${GITHUB_REF_NAME}-android-release.apk"
       - uses: softprops/action-gh-release@v2

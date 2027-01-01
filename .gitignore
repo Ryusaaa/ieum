@@ -22,3 +22,5 @@ app/.flutter-plugins-dependencies
 *.log
 .DS_Store
 Thumbs.db
+app/android/key.properties
+*.jks
