@@ -138,6 +138,9 @@ class ProgressStore {
   static String grammarProgressKey(String accountKey) =>
       'ieum.grammar.progress.v1.$accountKey';
 
+  static String learningPathKey(String accountKey) =>
+      'ieum.learning_path.v1.$accountKey';
+
   Future<Map<String, dynamic>?> loadGrammarProgress(String accountKey) {
     return _readJsonMap(grammarProgressKey(accountKey));
   }
@@ -151,6 +154,40 @@ class ProgressStore {
       jsonEncode({
         'version': _schemaVersion,
         'categories': data,
+      }),
+    );
+  }
+
+  Future<({Set<String> placementUnlocked, Set<String> claimedRewards})>
+      loadLearningPath(String accountKey) async {
+    final decoded = await _readJsonMap(learningPathKey(accountKey));
+    if (decoded == null) {
+      return (
+        placementUnlocked: const <String>{},
+        claimedRewards: const <String>{},
+      );
+    }
+    final placement =
+        (decoded['placementUnlocked'] as List<dynamic>? ?? const [])
+            .map((e) => e.toString())
+            .toSet();
+    final rewards = (decoded['claimedRewards'] as List<dynamic>? ?? const [])
+        .map((e) => e.toString())
+        .toSet();
+    return (placementUnlocked: placement, claimedRewards: rewards);
+  }
+
+  Future<bool> saveLearningPath(
+    String accountKey, {
+    required Set<String> placementUnlocked,
+    required Set<String> claimedRewards,
+  }) {
+    return _writeString(
+      learningPathKey(accountKey),
+      jsonEncode({
+        'version': _schemaVersion,
+        'placementUnlocked': placementUnlocked.toList(growable: false),
+        'claimedRewards': claimedRewards.toList(growable: false),
       }),
     );
   }

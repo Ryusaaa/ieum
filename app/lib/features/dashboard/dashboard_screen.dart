@@ -11,13 +11,16 @@ import 'package:ieum_app/core/widgets/animated_voxel_icon.dart';
 import 'package:ieum_app/core/widgets/block_progress.dart';
 import 'package:ieum_app/core/widgets/count_up.dart';
 import 'package:ieum_app/core/widgets/ieum_bottom_nav.dart';
+import 'package:ieum_app/core/widgets/ieum_dialog.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/stagger_in.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
 import 'package:ieum_app/domain/exp_policy.dart';
+import 'package:ieum_app/domain/learning_path.dart';
 import 'package:ieum_app/domain/readiness_calculator.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_avatar.dart';
+import 'package:ieum_app/features/dashboard/learning_path_controller.dart';
 import 'package:ieum_app/features/quests/daily_quest_controller.dart';
 import 'package:ieum_app/features/rewards/celebration_dialog.dart';
 import 'package:ieum_app/models/profile_models.dart';
@@ -42,21 +45,27 @@ class DashboardLayout {
 class DashboardStage {
   const DashboardStage({
     required this.number,
+    required this.islandId,
     required this.title,
     required this.islandSpriteId,
     required this.badge,
     required this.pillColor,
     required this.pillText,
     required this.route,
+    required this.isUnlocked,
+    required this.isMastered,
   });
 
   final int number;
+  final LearningIslandId islandId;
   final String title;
   final String islandSpriteId;
   final String badge;
   final Color pillColor;
   final Color pillText;
   final String route;
+  final bool isUnlocked;
+  final bool isMastered;
 
   String get shortTitle =>
       title.contains('•') ? title.split('•').last.trim() : title;
@@ -71,7 +80,7 @@ class DashboardScreen extends ConsumerStatefulWidget {
 
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   IeumCharacterState _headerState = IeumCharacterState.wave;
-  int _selectedIslandIndex = 1;
+  int _selectedIslandIndex = 0;
   Timer? _waveTimer;
   bool _precached = false;
 
@@ -114,51 +123,45 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     super.dispose();
   }
 
+  String _titleForIsland(IeumL10n l10n, LearningIslandId id) => switch (id) {
+        LearningIslandId.hangul => l10n.stage1Title,
+        LearningIslandId.partikel => l10n.stage3Title,
+        LearningIslandId.konjugasi => '3 • ${l10n.grammarTitle}',
+        LearningIslandId.ekspresi => l10n.stage2Title,
+        LearningIslandId.penghubung => l10n.stage5Title,
+      };
+
   List<DashboardStage> _stagesFor(
     IeumThemeTokens tokens,
     IeumL10n l10n,
-    int masteredPercent,
-    int readiness,
+    LearningPathState pathState,
   ) {
     return [
-      DashboardStage(
-        number: 1,
-        title: l10n.stage1Title,
-        islandSpriteId: 'sprite.v04.world_island1_float',
-        badge: l10n.statusDone(100),
-        pillColor: tokens.successFill,
-        pillText: tokens.onSuccessFill,
-        route: IeumRoutes.hangul,
-      ),
-      DashboardStage(
-        number: 2,
-        title: l10n.stage2Title,
-        islandSpriteId: 'sprite.v04.world_island2_float',
-        badge: l10n.statusProgress(masteredPercent),
-        pillColor: tokens.badgeAccent,
-        pillText: tokens.onBadgeAccent,
-        route: IeumRoutes.flashcards,
-      ),
-      DashboardStage(
-        number: 3,
-        title: l10n.stage3Title,
-        islandSpriteId: 'sprite.v04.world_island3_float',
-        badge: l10n.statusAvailable,
-        pillColor: tokens.surfaceMuted,
-        pillText: tokens.textPrimary,
-        route: IeumRoutes.grammar,
-      ),
-      DashboardStage(
-        number: 4,
-        title: l10n.stage4Title,
-        islandSpriteId: 'sprite.v04.world_island4_float',
-        badge: readiness > 0
-            ? l10n.statusProgress(readiness)
-            : l10n.statusAvailable,
-        pillColor: tokens.surfaceMuted,
-        pillText: tokens.textPrimary,
-        route: IeumRoutes.topik,
-      ),
+      for (final node in pathState.nodes)
+        DashboardStage(
+          number: node.number,
+          islandId: node.id,
+          title: _titleForIsland(l10n, node.id),
+          islandSpriteId: node.spriteAssetId,
+          badge: !node.isUnlocked
+              ? l10n.statusLocked
+              : node.isMastered
+                  ? '${l10n.statusMasteredBadge} • ${node.progressPercent}%'
+                  : l10n.statusProgress(node.progressPercent),
+          pillColor: !node.isUnlocked
+              ? tokens.surfaceMuted
+              : node.isMastered
+                  ? tokens.successFill
+                  : tokens.badgeAccent,
+          pillText: !node.isUnlocked
+              ? tokens.textSecondary
+              : node.isMastered
+                  ? tokens.onSuccessFill
+                  : tokens.onBadgeAccent,
+          route: node.route,
+          isUnlocked: node.isUnlocked,
+          isMastered: node.isMastered,
+        ),
     ];
   }
 
@@ -166,6 +169,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   Widget build(BuildContext context) {
     final tokens = context.ieumTokens;
     final profile = ref.watch(profileProvider);
+    final pathState = ref.watch(learningPathProvider);
     final srsSummary = ref.watch(
       srsProvider.select(
         (d) => (
@@ -175,15 +179,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       ),
     );
     final l10n = IeumL10n.of(profile.preferredLanguage);
-    final masteredPercent = srsSummary.total == 0
-        ? 0
-        : (srsSummary.mastered * 100) ~/ srsSummary.total;
     final readiness = ReadinessCalculator.computePercent(
       masteredCards: srsSummary.mastered,
       totalCards: srsSummary.total,
       avgTopikScore: 0,
     );
-    final stages = _stagesFor(tokens, l10n, masteredPercent, readiness);
+    final stages = _stagesFor(tokens, l10n, pathState);
     final activeStage =
         stages[_selectedIslandIndex.clamp(0, stages.length - 1)];
 
@@ -215,7 +216,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         const SizedBox(height: IeumSpace.s),
                         StaggerIn(
                           index: 1,
-                          child: _buildIslandMap(tokens, stages),
+                          child: _buildIslandMap(tokens, stages, l10n),
                         ),
                         const SizedBox(height: IeumSpace.s),
                         StaggerIn(
@@ -252,13 +253,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                             ),
                           ],
                         ),
+                        const SizedBox(height: IeumSpace.s),
+                        _buildLinkRow(
+                          tokens: tokens,
+                          iconAssetId: 'sprite.v04.ui_cheer_heart',
+                          label: l10n.friendsQuickLink,
+                          onTap: () => context.push(IeumRoutes.socialFeeds),
+                        ),
                         const SizedBox(height: IeumSpace.m),
                         VoxelButton(
                           label:
                               '${l10n.continueLearningCta}: ${activeStage.shortTitle}',
                           variant: VoxelButtonVariant.primary,
                           expand: true,
-                          onTap: () => context.push(activeStage.route),
+                          onTap: () => _openStage(activeStage, l10n),
                         ),
                       ],
                     ),
@@ -387,11 +395,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     );
   }
 
-  Widget _buildIslandMap(IeumThemeTokens tokens, List<DashboardStage> stages) {
+  Widget _buildIslandMap(
+    IeumThemeTokens tokens,
+    List<DashboardStage> stages,
+    IeumL10n l10n,
+  ) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final islandSize =
             ((constraints.maxWidth / 2) - IeumSpace.m).clamp(112.0, 168.0);
+        final rowCount = (stages.length + 1) ~/ 2;
         return Container(
           key: const ValueKey('dashboard_island_map'),
           padding: const EdgeInsets.all(IeumSpace.xsPlus),
@@ -402,29 +415,152 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           ),
           child: Column(
             children: [
-              for (var row = 0; row < stages.length ~/ 2; row++)
+              for (var row = 0; row < rowCount; row++)
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     for (var col = 0; col < 2; col++)
-                      Expanded(
-                        child: Padding(
-                          padding: EdgeInsets.only(
-                            top: col == 1 ? IeumSpace.m : 0,
-                            bottom: IeumSpace.s,
+                      if (row * 2 + col < stages.length)
+                        Expanded(
+                          child: Padding(
+                            padding: EdgeInsets.only(
+                              top: col == 1 ? IeumSpace.m : 0,
+                              bottom: IeumSpace.s,
+                            ),
+                            child: _buildIsland(
+                              tokens,
+                              stages,
+                              row * 2 + col,
+                              islandSize,
+                              l10n,
+                            ),
                           ),
-                          child: _buildIsland(
-                            tokens,
-                            stages,
-                            row * 2 + col,
-                            islandSize,
-                          ),
-                        ),
-                      ),
+                        )
+                      else
+                        const Expanded(child: SizedBox.shrink()),
                   ],
                 ),
             ],
           ),
+        );
+      },
+    );
+  }
+
+  Future<void> _openStage(DashboardStage stage, IeumL10n l10n) async {
+    if (stage.isUnlocked) {
+      context.push(stage.route);
+      return;
+    }
+    await _openPlacementTestDialog(stage, l10n);
+  }
+
+  Future<void> _openPlacementTestDialog(
+    DashboardStage stage,
+    IeumL10n l10n,
+  ) async {
+    final questions = PlacementTestBank.questionsFor(stage.islandId);
+    if (questions.isEmpty) {
+      context.push(stage.route);
+      return;
+    }
+    final answers = <String, int>{};
+    PlacementEvaluation? result;
+
+    await showIeumDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        final tokens = dialogContext.ieumTokens;
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor: tokens.surface,
+              title: Text(l10n.placementTestTitle(stage.shortTitle)),
+              content: SizedBox(
+                width: double.maxFinite,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        l10n.placementTestSubtitle,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: IeumSpace.s),
+                      for (var i = 0; i < questions.length; i++) ...[
+                        Text(
+                          '${i + 1}. ${questions[i].prompt}',
+                          style:
+                              Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                        ),
+                        const SizedBox(height: IeumSpace.xs),
+                        Wrap(
+                          spacing: IeumSpace.xs,
+                          runSpacing: IeumSpace.xs,
+                          children: [
+                            for (var opt = 0;
+                                opt < questions[i].options.length;
+                                opt++)
+                              ChoiceChip(
+                                label: Text(questions[i].options[opt]),
+                                selected: answers[questions[i].id] == opt,
+                                onSelected: (_) => setDialogState(() {
+                                  answers[questions[i].id] = opt;
+                                }),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: IeumSpace.s),
+                      ],
+                      if (result != null)
+                        Container(
+                          padding: const EdgeInsets.all(IeumSpace.s),
+                          decoration: BoxDecoration(
+                            color: result!.passed
+                                ? tokens.successFill
+                                : tokens.surfaceMuted,
+                            borderRadius: BorderRadius.circular(IeumRadius.s),
+                          ),
+                          child: Text(
+                            result!.passed
+                                ? l10n.placementPassedMessage(result!.percent)
+                                : l10n.placementFailedMessage(result!.percent),
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: result!.passed
+                                  ? tokens.onSuccessFill
+                                  : tokens.dangerText,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: Text(l10n.closeCta),
+                ),
+                FilledButton(
+                  key: const ValueKey('placement_submit_btn'),
+                  onPressed: () async {
+                    final eval = await ref
+                        .read(learningPathProvider.notifier)
+                        .submitPlacementTest(
+                          islandId: stage.islandId,
+                          answers: answers,
+                        );
+                    setDialogState(() => result = eval);
+                  },
+                  child: Text(l10n.placementSubmitCta),
+                ),
+              ],
+            );
+          },
         );
       },
     );
@@ -435,6 +571,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     List<DashboardStage> stages,
     int index,
     double islandSize,
+    IeumL10n l10n,
   ) {
     final stage = stages[index];
     final selected = index == _selectedIslandIndex;
@@ -448,14 +585,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         onTap: () {
           IeumFeedback.play(FeedbackType.open);
           setState(() => _selectedIslandIndex = index);
-          context.push(stage.route);
+          _openStage(stage, l10n);
         },
         child: Column(
           children: [
             AnimatedVoxelIcon(
               assetId: stage.islandSpriteId,
               size: islandSize,
-              playing: selected,
+              playing: selected && stage.isUnlocked,
             ),
             Container(
               padding: const EdgeInsets.symmetric(
@@ -467,15 +604,30 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 borderRadius: BorderRadius.circular(IeumRadius.s),
                 border: selected ? Border.all(color: tokens.textPrimary) : null,
               ),
-              child: Text(
-                stage.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: IeumTypography.captionSize,
-                  fontWeight: FontWeight.w700,
-                  color: stage.pillText,
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (!stage.isUnlocked) ...[
+                    Icon(
+                      Icons.lock_outline,
+                      size: 14,
+                      color: stage.pillText,
+                    ),
+                    const SizedBox(width: IeumSpace.xxs),
+                  ],
+                  Flexible(
+                    child: Text(
+                      stage.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: IeumTypography.captionSize,
+                        fontWeight: FontWeight.w700,
+                        color: stage.pillText,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: IeumSpace.xxs),

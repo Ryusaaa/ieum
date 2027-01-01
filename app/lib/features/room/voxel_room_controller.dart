@@ -106,6 +106,16 @@ class VoxelRoomCatalog {
 
   static List<VoxelRoomItem> itemsForCategory(String category) =>
       items.where((item) => item.category == category).toList(growable: false);
+
+  static String unlockRequirementFor(String assetId) => switch (assetId) {
+        'poster_hangul' => 'hangul',
+        'rak_buku' => 'partikel',
+        'lampu_meja' => 'konjugasi',
+        'karpet' => 'ekspresi',
+        'peti' => 'penghubung',
+        'musim_semi' || 'chuseok' || 'seollal' => 'milestone_3',
+        _ => 'starter',
+      };
 }
 
 class VoxelRoomState {

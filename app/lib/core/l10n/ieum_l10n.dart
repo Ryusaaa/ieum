@@ -1280,4 +1280,36 @@ class IeumL10n {
         'Core Particles (조사)',
         '핵심 조사',
       );
+  String get stage5Title => _pick(
+        '5 • Penghubung',
+        '5 • Connectors',
+        '5 • 연결어미',
+      );
+  String get statusLocked => _pick('Terkunci', 'Locked', '잠김');
+  String get statusMasteredBadge => _pick('Dikuasai', 'Mastered', '마스터');
+  String placementTestTitle(String islandTitle) => _pick(
+        'Tes Penempatan: $islandTitle',
+        'Placement Test: $islandTitle',
+        '배치 테스트: $islandTitle',
+      );
+  String get placementTestSubtitle => _pick(
+        'Jawab minimal 8 dari 10 soal (≥ 80%) untuk membuka pulau ini lebih awal.',
+        'Answer at least 8 of 10 questions (≥ 80%) to unlock this island early.',
+        '10문제 중 8문제 이상(80% 이상) 맞히면 이 섬을 미리 열 수 있어요.',
+      );
+  String get placementSubmitCta =>
+      _pick('Kirim Jawaban', 'Submit Answers', '답안 제출');
+  String placementPassedMessage(int pct) => _pick(
+        'Lulus $pct%! Pulau berhasil dibuka.',
+        'Passed with $pct%! Island unlocked.',
+        '$pct% 통과! 섬이 열렸어요.',
+      );
+  String placementFailedMessage(int pct) => _pick(
+        'Skor $pct% (butuh ≥ 80%). Pelajari pulau sebelumnya atau coba lagi.',
+        'Score $pct% (needs ≥ 80%). Master the previous island or retry.',
+        '$pct%입니다 (80% 이상 필요). 이전 섬을 마스터하거나 다시 도전하세요.',
+      );
+  String get friendsQuickLink =>
+      _pick('Teman & Feed', 'Friends & Feed', '친구 및 피드');
+  String get closeCta => _pick('Tutup', 'Close', '닫기');
 }
