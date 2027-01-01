@@ -124,34 +124,45 @@ void main() {
       'Hangul writing board captures drag strokes and updates mastery %',
       (WidgetTester tester) async {
     await tester.pumpWidget(
-      ProviderScope(child: TickerMode(enabled: false, child: IeumApp())),
+      const ProviderScope(child: IeumApp()),
     );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.ensureVisible(find.text('Lanjut Mode Offline'));
     await tester.tap(find.text('Lanjut Mode Offline'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     await tester.ensureVisible(find.text('Tahap 1 • Hangul Dasar'));
     await tester.tap(find.text('Tahap 1 • Hangul Dasar'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     final board = find.byKey(const ValueKey('hangul_writing_board'));
     await tester.ensureVisible(board);
-    final start = tester.getCenter(board) - const Offset(30, 30);
-    final gesture = await tester.startGesture(start);
-    await gesture.moveBy(const Offset(60, 0));
-    await gesture.moveBy(const Offset(0, 60));
-    await gesture.moveBy(const Offset(10, 10));
-    await gesture.moveBy(const Offset(10, 10));
+    final topLeft = tester.getTopLeft(board);
+    final boxSize = tester.getSize(board);
+    final side = boxSize.shortestSide;
+    final dx = topLeft.dx + (boxSize.width - side) * 0.5;
+    final dy = topLeft.dy + (boxSize.height - side) * 0.5;
+    final p0 = Offset(dx + side * 0.18, dy + side * 0.20);
+    final p1 = Offset(dx + side * 0.82, dy + side * 0.20);
+    final p2 = Offset(dx + side * 0.82, dy + side * 0.84);
+    final gesture = await tester.startGesture(p0);
+    await gesture.moveTo(p1);
+    await gesture.moveTo(p2);
     await gesture.up();
     await tester.pump();
 
     await tester.tap(find.text('Cek Goresan'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Benar! +5 EXP'), findsOneWidget);
-    expect(find.text('25%'), findsAtLeastNWidgets(1));
+    expect(find.text('20%'), findsAtLeastNWidgets(1));
 
     await tester.tap(find.text('Penguatan Semua Huruf Hangul'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Penguatan Huruf Hangul'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsAtLeastNWidgets(1));
   });

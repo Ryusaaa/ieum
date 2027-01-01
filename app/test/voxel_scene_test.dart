@@ -75,4 +75,26 @@ void main() {
     }
     expect(slotAt(scene, const Offset(0, 1000)), isNull);
   });
+
+  test('VoxelMesh.cachedImage rasterizes and caches avatar thumbnail', () {
+    const look = AvatarLook();
+    final world = const Rect.fromLTWH(-12, -30, 24, 36);
+    final img1 = VoxelMesh.cachedImage(
+      'test_avatar_thumb',
+      64,
+      world,
+      VoxelStyle.avatarPadding,
+      () => buildFaces(scene, scene.composeAvatar(look, 'idle', 0)),
+    );
+    final img2 = VoxelMesh.cachedImage(
+      'test_avatar_thumb',
+      64,
+      world,
+      VoxelStyle.avatarPadding,
+      () => buildFaces(scene, scene.composeAvatar(look, 'idle', 0)),
+    );
+    expect(img1.width, 64);
+    expect(img1.height, 64);
+    expect(identical(img1, img2), isTrue);
+  });
 }

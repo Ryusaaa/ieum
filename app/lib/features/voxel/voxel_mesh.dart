@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:ieum_app/features/voxel/voxel_scene.dart';
@@ -8,7 +9,9 @@ class VoxelStyle {
   static const double isoX = 0.866;
   static const double isoY = 0.45;
   static const double seamWidth = 0.08;
+  static const double seamExpand = 0.025;
   static const int cacheLimit = 600;
+  static const int imageCacheLimit = 128;
   static const double iconSize = 40;
   static const double avatarPadding = 0.04;
 }
@@ -81,6 +84,7 @@ class VoxelMesh {
   final ui.Picture picture;
 
   static final Map<String, VoxelMesh> _cache = <String, VoxelMesh>{};
+  static final Map<String, ui.Image> _imageCache = <String, ui.Image>{};
 
   static VoxelMesh cached(String key, List<VoxelFace> Function() build) {
     final hit = _cache.remove(key);
@@ -92,18 +96,95 @@ class VoxelMesh {
     return mesh;
   }
 
+  static ui.Image cachedImage(
+    String key,
+    int pixelSize,
+    ui.Rect world,
+    double padding,
+    List<VoxelFace> Function() build,
+  ) {
+    final cacheKey = '$key@$pixelSize';
+    final hit = _imageCache.remove(cacheKey);
+    if (hit != null) {
+      _imageCache[cacheKey] = hit;
+      return hit;
+    }
+    final mesh = cached(key, build);
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder);
+    VoxelViewport(
+      world,
+      ui.Size.square(pixelSize.toDouble()),
+      padding: padding,
+    ).apply(canvas);
+    canvas.drawPicture(mesh.picture);
+    final pic = recorder.endRecording();
+    final image = pic.toImageSync(pixelSize, pixelSize);
+    pic.dispose();
+    _imageCache[cacheKey] = image;
+    if (_imageCache.length > VoxelStyle.imageCacheLimit) {
+      _imageCache.remove(_imageCache.keys.first);
+    }
+    return image;
+  }
+
   static ui.Picture _record(List<VoxelFace> faces) {
     final recorder = ui.PictureRecorder();
     final canvas = ui.Canvas(recorder);
+    if (faces.isEmpty) {
+      return recorder.endRecording();
+    }
+    final positions = Float32List(faces.length * 12);
+    final colors = Int32List(faces.length * 6);
+    var pIdx = 0;
+    var cIdx = 0;
+
     for (final face in faces) {
-      canvas.drawPath(face.path, ui.Paint()..color = face.color);
-      canvas.drawPath(
-        face.path,
-        ui.Paint()
-          ..color = face.color
-          ..style = ui.PaintingStyle.stroke
-          ..strokeWidth = VoxelStyle.seamWidth,
+      final pts = face.points;
+      if (pts.length < 4) {
+        continue;
+      }
+      final cx = (pts[0].dx + pts[1].dx + pts[2].dx + pts[3].dx) * 0.25;
+      final cy = (pts[0].dy + pts[1].dy + pts[2].dy + pts[3].dy) * 0.25;
+      double ex(ui.Offset p) =>
+          p.dx + (p.dx >= cx ? 1 : -1) * VoxelStyle.seamExpand;
+      double ey(ui.Offset p) =>
+          p.dy + (p.dy >= cy ? 1 : -1) * VoxelStyle.seamExpand;
+      final x0 = ex(pts[0]);
+      final y0 = ey(pts[0]);
+      final x1 = ex(pts[1]);
+      final y1 = ey(pts[1]);
+      final x2 = ex(pts[2]);
+      final y2 = ey(pts[2]);
+      final x3 = ex(pts[3]);
+      final y3 = ey(pts[3]);
+
+      positions[pIdx++] = x0;
+      positions[pIdx++] = y0;
+      positions[pIdx++] = x1;
+      positions[pIdx++] = y1;
+      positions[pIdx++] = x2;
+      positions[pIdx++] = y2;
+      positions[pIdx++] = x0;
+      positions[pIdx++] = y0;
+      positions[pIdx++] = x2;
+      positions[pIdx++] = y2;
+      positions[pIdx++] = x3;
+      positions[pIdx++] = y3;
+
+      final argb = face.color.toARGB32();
+      for (var n = 0; n < 6; n++) {
+        colors[cIdx++] = argb;
+      }
+    }
+
+    if (pIdx > 0) {
+      final vertices = ui.Vertices.raw(
+        ui.VertexMode.triangles,
+        pIdx == positions.length ? positions : positions.sublist(0, pIdx),
+        colors: cIdx == colors.length ? colors : colors.sublist(0, cIdx),
       );
+      canvas.drawVertices(vertices, ui.BlendMode.srcOver, ui.Paint());
     }
     return recorder.endRecording();
   }
@@ -111,11 +192,19 @@ class VoxelMesh {
   bool contains(ui.Offset point) => faces.any((f) => f.path.contains(point));
 
   ui.Rect get bounds {
-    var rect = faces.first.path.getBounds();
+    var minX = double.infinity;
+    var minY = double.infinity;
+    var maxX = double.negativeInfinity;
+    var maxY = double.negativeInfinity;
     for (final face in faces) {
-      rect = rect.expandToInclude(face.path.getBounds());
+      for (final p in face.points) {
+        if (p.dx < minX) minX = p.dx;
+        if (p.dy < minY) minY = p.dy;
+        if (p.dx > maxX) maxX = p.dx;
+        if (p.dy > maxY) maxY = p.dy;
+      }
     }
-    return rect;
+    return ui.Rect.fromLTRB(minX, minY, maxX, maxY);
   }
 }
 

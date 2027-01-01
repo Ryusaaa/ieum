@@ -82,6 +82,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
     return Scaffold(
       body: SafeArea(
         child: CustomScrollView(
+          cacheExtent: 240,
           slivers: [
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(
@@ -319,14 +320,16 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            VoxelAvatar(
-              config: profile.avatarConfig,
-              size: _passportAvatarSize,
-              state: _previewState,
-              useAnimatedSprite: true,
-              enableRotateDrag: true,
-              onTap: () => setState(
-                () => _previewState = IeumCharacterState.cheer,
+            RepaintBoundary(
+              child: VoxelAvatar(
+                config: profile.avatarConfig,
+                size: _passportAvatarSize,
+                state: _previewState,
+                useAnimatedSprite: true,
+                enableRotateDrag: true,
+                onTap: () => setState(
+                  () => _previewState = IeumCharacterState.cheer,
+                ),
               ),
             ),
             const SizedBox(width: IeumSpace.m),
@@ -474,8 +477,16 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              PressableBlock(
+              Container(
                 padding: const EdgeInsets.all(IeumSpace.m),
+                decoration: BoxDecoration(
+                  color: tokens.surface,
+                  borderRadius: BorderRadius.circular(IeumRadius.m),
+                  border: Border.all(
+                    color: tokens.border,
+                    width: tokens.cardBorderWidth,
+                  ),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -581,52 +592,64 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                             padding: const EdgeInsets.symmetric(
                               horizontal: IeumSpace.xs,
                             ),
-                            child: PressableBlock(
-                              onTap: () {
-                                controller.selectPreset(preset);
-                                setState(
-                                  () =>
-                                      _previewState = IeumCharacterState.tryOn,
-                                );
-                              },
-                              feedbackType: FeedbackType.avatarPop,
-                              backgroundColor: selected
+                            child: Material(
+                              color: selected
                                   ? tokens.selectedFill
                                   : tokens.surface,
-                              borderColor: selected
-                                  ? tokens.selectedBorder
-                                  : tokens.border,
-                              borderRadius: IeumRadius.s,
-                              padding: const EdgeInsets.symmetric(
-                                vertical: IeumSpace.s,
-                                horizontal: IeumSpace.xs,
+                              shape: RoundedRectangleBorder(
+                                borderRadius:
+                                    BorderRadius.circular(IeumRadius.s),
+                                side: BorderSide(
+                                  color: selected
+                                      ? tokens.selectedBorder
+                                      : tokens.border,
+                                ),
                               ),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  VoxelAvatarView(
-                                    look: avatarLookFrom(
-                                      profile.avatarConfig.copyWith(
-                                        preset: preset,
-                                        layers: AvatarLayers.fromPreset(preset),
+                              child: InkWell(
+                                onTap: () {
+                                  IeumFeedback.play(FeedbackType.avatarPop);
+                                  controller.selectPreset(preset);
+                                  setState(
+                                    () => _previewState =
+                                        IeumCharacterState.tryOn,
+                                  );
+                                },
+                                borderRadius:
+                                    BorderRadius.circular(IeumRadius.s),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: IeumSpace.s,
+                                    horizontal: IeumSpace.xs,
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      VoxelAvatarView(
+                                        look: avatarLookFrom(
+                                          profile.avatarConfig.copyWith(
+                                            preset: preset,
+                                            layers:
+                                                AvatarLayers.fromPreset(preset),
+                                          ),
+                                        ),
+                                        size: _presetImageSize,
+                                        animate: false,
                                       ),
-                                    ),
-                                    size: _presetImageSize,
-                                    animate: false,
+                                      const SizedBox(height: IeumSpace.xs),
+                                      Text(
+                                        label,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: textTheme.labelMedium?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                          color: selected
+                                              ? tokens.onSelectedFill
+                                              : tokens.textPrimary,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(height: IeumSpace.xs),
-                                  Text(
-                                    label,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: textTheme.labelMedium?.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                      color: selected
-                                          ? tokens.onSelectedFill
-                                          : tokens.textPrimary,
-                                    ),
-                                  ),
-                                ],
+                                ),
                               ),
                             ),
                           ),

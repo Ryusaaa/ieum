@@ -38,15 +38,20 @@ class VoxelAvatarView extends StatefulWidget {
 
 class _VoxelAvatarViewState extends State<VoxelAvatarView>
     with SingleTickerProviderStateMixin {
+  static const int _staticThumbnailPx = 192;
+
   VoxelScene? _scene;
-  late final Ticker _ticker;
-  final ValueNotifier<int> _frameNotifier = ValueNotifier<int>(0);
+  Ticker? _ticker;
+  ValueNotifier<int>? _frameNotifier;
   late final ui.Rect _worldBounds = avatarWorldBounds();
 
   @override
   void initState() {
     super.initState();
-    _ticker = createTicker(_onTick);
+    if (widget.animate) {
+      _frameNotifier = ValueNotifier<int>(0);
+      _ticker = createTicker(_onTick);
+    }
     _scene = VoxelScene.current;
     if (_scene == null) {
       VoxelScene.load().then((scene) {
@@ -58,14 +63,24 @@ class _VoxelAvatarViewState extends State<VoxelAvatarView>
     }
   }
 
+  void _ensureTickerCreated() {
+    _frameNotifier ??= ValueNotifier<int>(0);
+    _ticker ??= createTicker(_onTick);
+  }
+
   void _syncTicker() {
-    final shouldTick = _scene != null &&
-        widget.animate &&
-        TickerMode.valuesOf(context).enabled;
-    if (shouldTick && !_ticker.isActive) {
-      _ticker.start();
-    } else if (!shouldTick && _ticker.isActive) {
-      _ticker.stop();
+    if (!widget.animate) {
+      if (_ticker != null && _ticker!.isActive) {
+        _ticker!.stop();
+      }
+      return;
+    }
+    _ensureTickerCreated();
+    final shouldTick = _scene != null && TickerMode.valuesOf(context).enabled;
+    if (shouldTick && !_ticker!.isActive) {
+      _ticker!.start();
+    } else if (!shouldTick && _ticker!.isActive) {
+      _ticker!.stop();
     }
   }
 
@@ -79,9 +94,9 @@ class _VoxelAvatarViewState extends State<VoxelAvatarView>
   void didUpdateWidget(VoxelAvatarView old) {
     super.didUpdateWidget(old);
     if (old.pose != widget.pose || old.animate != widget.animate) {
-      _frameNotifier.value = 0;
-      if (_ticker.isActive) {
-        _ticker.stop();
+      _frameNotifier?.value = 0;
+      if (_ticker != null && _ticker!.isActive) {
+        _ticker!.stop();
       }
       _syncTicker();
     }
@@ -89,7 +104,8 @@ class _VoxelAvatarViewState extends State<VoxelAvatarView>
 
   void _onTick(Duration elapsed) {
     final scene = _scene;
-    if (scene == null || !widget.animate) {
+    final notifier = _frameNotifier;
+    if (scene == null || !widget.animate || notifier == null) {
       return;
     }
     final pose = scene.pose(widget.pose);
@@ -97,18 +113,20 @@ class _VoxelAvatarViewState extends State<VoxelAvatarView>
     final nextFrame = pose.loop
         ? rawFrame % pose.frames.length
         : rawFrame.clamp(0, pose.frames.length - 1);
-    if (!pose.loop && nextFrame >= pose.frames.length - 1 && _ticker.isActive) {
-      _ticker.stop();
+    if (!pose.loop &&
+        nextFrame >= pose.frames.length - 1 &&
+        (_ticker?.isActive ?? false)) {
+      _ticker?.stop();
     }
-    if (nextFrame != _frameNotifier.value) {
-      _frameNotifier.value = nextFrame;
+    if (nextFrame != notifier.value) {
+      notifier.value = nextFrame;
     }
   }
 
   @override
   void dispose() {
-    _ticker.dispose();
-    _frameNotifier.dispose();
+    _ticker?.dispose();
+    _frameNotifier?.dispose();
     super.dispose();
   }
 
@@ -118,6 +136,21 @@ class _VoxelAvatarViewState extends State<VoxelAvatarView>
     if (scene == null) {
       return SizedBox.square(dimension: widget.size);
     }
+    if (!widget.animate) {
+      return RepaintBoundary(
+        child: CustomPaint(
+          size: Size.square(widget.size),
+          painter: _StaticAvatarPainter(
+            scene: scene,
+            look: widget.look,
+            pose: widget.pose,
+            world: _worldBounds,
+            pixelSize: _staticThumbnailPx,
+          ),
+        ),
+      );
+    }
+    _ensureTickerCreated();
     return RepaintBoundary(
       child: CustomPaint(
         size: Size.square(widget.size),
@@ -126,7 +159,7 @@ class _VoxelAvatarViewState extends State<VoxelAvatarView>
           look: widget.look,
           pose: widget.pose,
           world: _worldBounds,
-          frameNotifier: _frameNotifier,
+          frameNotifier: _frameNotifier!,
         ),
       ),
     );
@@ -248,6 +281,53 @@ class _VoxelItemIconState extends State<VoxelItemIcon>
       ),
     );
   }
+}
+
+class _StaticAvatarPainter extends CustomPainter {
+  _StaticAvatarPainter({
+    required this.scene,
+    required this.look,
+    required this.pose,
+    required this.world,
+    required this.pixelSize,
+  });
+
+  final VoxelScene scene;
+  final AvatarLook look;
+  final String pose;
+  final ui.Rect world;
+  final int pixelSize;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final image = VoxelMesh.cachedImage(
+      'avatar|${look.key}|$pose|0',
+      pixelSize,
+      world,
+      VoxelStyle.avatarPadding,
+      () => buildFaces(scene, scene.composeAvatar(look, pose, 0)),
+    );
+    final src = ui.Rect.fromLTWH(
+      0,
+      0,
+      image.width.toDouble(),
+      image.height.toDouble(),
+    );
+    final dst = ui.Offset.zero & size;
+    canvas.drawImageRect(
+      image,
+      src,
+      dst,
+      ui.Paint()..filterQuality = ui.FilterQuality.medium,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_StaticAvatarPainter old) =>
+      old.scene != scene ||
+      old.look.key != look.key ||
+      old.pose != pose ||
+      old.pixelSize != pixelSize;
 }
 
 class _AvatarMeshPainter extends CustomPainter {

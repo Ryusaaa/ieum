@@ -1127,4 +1127,76 @@ class IeumL10n {
       _pick('Animasi Voxel', 'Voxel Animation', '복셀 애니메이션');
   String get avatarLayersPreviewLabel =>
       _pick('Kustomisasi', 'Customize', '커스터마이즈');
+  String hangulStageLabel(int stage) => switch (stage) {
+        1 => _pick(
+            'Tahap 1: Tulis dengan panduan penuh',
+            'Stage 1: Trace with full guide',
+            '1단계: 전체 가이드 따라 쓰기',
+          ),
+        2 => _pick(
+            'Tahap 2: Variasi suku kata',
+            'Stage 2: Syllable family variations',
+            '2단계: 음절 조합 쓰기',
+          ),
+        3 => _pick(
+            'Tahap 3: Dengar audio, pilih suku kata',
+            'Stage 3: Listen & pick syllable',
+            '3단계: 소리 듣고 음절 고르기',
+          ),
+        4 => _pick(
+            'Tahap 4: Tulis mandiri tanpa panduan',
+            'Stage 4: Write without guide',
+            '4단계: 가이드 없이 혼자 쓰기',
+          ),
+        _ => _pick('Tahap $stage', 'Stage $stage', '$stage단계'),
+      };
+  String hangulSyllableStepLabel(int step, int total) => _pick(
+        'Suku kata $step/$total',
+        'Syllable $step/$total',
+        '음절 $step/$total',
+      );
+  String get hangulAudioPrompt => _pick(
+        'Putar audio lalu pilih suku kata yang sesuai:',
+        'Play audio and pick the matching syllable:',
+        '소리를 듣고 알맞은 음절을 고르세요:',
+      );
+  String hangulRomanizationFallbackHint(String romanization) => _pick(
+        'Audio ko-KR belum tersedia — petunjuk bunyi: "$romanization"',
+        'ko-KR audio unavailable — sound hint: "$romanization"',
+        '한국어 음성 미지원 — 발음 힌트: "$romanization"',
+      );
+  String get hangulScoreTotalLabel => _pick('Total', 'Total', '총점');
+  String get hangulScoreCoverageLabel => _pick('Cakupan', 'Coverage', '포함도');
+  String get hangulScorePrecisionLabel => _pick('Presisi', 'Precision', '정확도');
+  String get hangulScoreStrokeLabel => _pick('Goresan', 'Strokes', '획순');
+  String get hangulFeedbackTooShort => _pick(
+        'Goresan terlalu pendek. Tulis lebih besar memenuhi kotak.',
+        'Strokes are too short. Write larger inside the box.',
+        '획이 너무 짧아요. 칸에 맞춰 크게 써 보세요.',
+      );
+  String get hangulFeedbackLowCoverage => _pick(
+        'Lengkapi bagian huruf yang masih kosong.',
+        'Complete the missing parts of the letter.',
+        '글자의 빠진 부분을 마저 채워 보세요.',
+      );
+  String get hangulFeedbackLowPrecision => _pick(
+        'Terlalu banyak coretan keluar jalur huruf.',
+        'Too many strokes went outside the letter path.',
+        '글자 모양에서 벗어난 선이 많아요.',
+      );
+  String get hangulFeedbackWrongOrder => _pick(
+        'Perhatikan jumlah dan arah goresan (kiri → kanan, atas → bawah).',
+        'Check stroke count and direction (left → right, top → bottom).',
+        '획 수와 방향(왼쪽→오른쪽, 위→아래)을 확인해 보세요.',
+      );
+  String get hangulMasteredNotice => _pick(
+        'Dikuasai (Tahap 4)! Masuk jadwal review mulai besok.',
+        'Mastered (Stage 4)! Scheduled for review starting tomorrow.',
+        '마스터 완료 (4단계)! 내일부터 복습 대기열에 추가됩니다.',
+      );
+  String get hangulReviewModeSubtitle => _pick(
+        'Mode review: mempertahankan penguasaan Tahap 4 (tidak menaikkan tahap).',
+        'Review mode: maintains Stage 4 mastery without skipping stages.',
+        '복습 모드: 단계를 건너뛰지 않고 4단계 숙련도를 유지합니다.',
+      );
 }

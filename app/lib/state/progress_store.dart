@@ -37,10 +37,55 @@ class PersistedStatsData {
   final Set<String> claimedExpItems;
 }
 
+class PersistedHangulRecord {
+  const PersistedHangulRecord({
+    required this.stage,
+    this.nextReviewAt,
+  });
+
+  final int stage;
+  final DateTime? nextReviewAt;
+
+  Map<String, dynamic> toJson() => {
+        'stage': stage,
+        if (nextReviewAt != null)
+          'nextReviewAt': nextReviewAt!.toUtc().toIso8601String(),
+      };
+
+  factory PersistedHangulRecord.fromJson(Map<String, dynamic> raw) {
+    final stage = ((raw['stage'] as num?)?.toInt() ?? 0).clamp(0, 4);
+    final reviewRaw = raw['nextReviewAt']?.toString();
+    final nextReview = reviewRaw == null ? null : DateTime.tryParse(reviewRaw);
+    return PersistedHangulRecord(
+      stage: stage,
+      nextReviewAt: nextReview,
+    );
+  }
+}
+
 class ProgressStore {
   static const int _schemaVersion = 1;
+  static const int _hangulStageSchemaVersion = 2;
   static const int maxTutorMessages = 50;
   static const String legacyHangulMasteryKey = 'ieum.hangul.mastery';
+
+  static int stageToPercent(int stage) => switch (stage.clamp(0, 4)) {
+        1 => 20,
+        2 => 60,
+        3 => 80,
+        4 => 100,
+        _ => 0,
+      };
+
+  static int migrateLegacyPercentToStage(int percent) {
+    if (percent >= 80) {
+      return 2;
+    }
+    if (percent > 0) {
+      return 1;
+    }
+    return 0;
+  }
 
   Future<void> _writeQueue = Future<void>.value();
 
@@ -221,31 +266,72 @@ class ProgressStore {
     return _writeString(activityKey(accountKey), payload);
   }
 
-  Future<Map<String, int>?> loadHangulMasteryWithMigration(
+  Future<Map<String, PersistedHangulRecord>?> loadHangulStagesWithMigration(
     String accountKey,
   ) async {
     final scopedKey = hangulMasteryKey(accountKey);
     final existing = await _readJsonMap(scopedKey);
     if (existing != null) {
-      return _parseMasteryMap(existing);
+      if (existing['version'] == _hangulStageSchemaVersion &&
+          existing['records'] is Map) {
+        return _parseStageRecords(existing['records'] as Map);
+      }
+      final migrated = _migratePercentMap(_parseMasteryMap(existing));
+      await saveHangulStages(accountKey, migrated);
+      return migrated;
     }
     final legacy = await _readJsonMap(legacyHangulMasteryKey);
     if (legacy == null) {
       return null;
     }
-    final migrated = _parseMasteryMap(legacy);
-    final ok = await saveHangulMastery(accountKey, migrated);
+    final migrated = _migratePercentMap(_parseMasteryMap(legacy));
+    final ok = await saveHangulStages(accountKey, migrated);
     if (ok) {
       await _enqueue((prefs) => prefs.remove(legacyHangulMasteryKey));
     }
     return migrated;
   }
 
-  Future<bool> saveHangulMastery(
+  Future<bool> saveHangulStages(
     String accountKey,
-    Map<String, int> mastery,
+    Map<String, PersistedHangulRecord> records,
   ) {
-    return _writeString(hangulMasteryKey(accountKey), jsonEncode(mastery));
+    return _writeString(
+      hangulMasteryKey(accountKey),
+      jsonEncode({
+        'version': _hangulStageSchemaVersion,
+        'records': {
+          for (final e in records.entries) e.key: e.value.toJson(),
+        },
+      }),
+    );
+  }
+
+  Map<String, PersistedHangulRecord> _parseStageRecords(Map raw) {
+    final result = <String, PersistedHangulRecord>{};
+    for (final entry in raw.entries) {
+      final val = entry.value;
+      if (val is Map<String, dynamic>) {
+        result[entry.key.toString()] = PersistedHangulRecord.fromJson(val);
+      } else if (val is Map) {
+        result[entry.key.toString()] = PersistedHangulRecord.fromJson(
+          Map<String, dynamic>.from(val),
+        );
+      }
+    }
+    return result;
+  }
+
+  Map<String, PersistedHangulRecord> _migratePercentMap(
+    Map<String, int> legacy,
+  ) {
+    return {
+      for (final e in legacy.entries)
+        if (e.value > 0)
+          e.key: PersistedHangulRecord(
+            stage: migrateLegacyPercentToStage(e.value),
+          ),
+    };
   }
 
   Future<String?> readRawString(String key) async {

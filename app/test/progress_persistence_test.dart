@@ -174,7 +174,7 @@ void main() {
     cA.read(srsProvider.notifier).reviewCard('seed-ieum', 4, now: now);
     cA.read(profileProvider.notifier).addExp(30, now: now);
     cA.read(profileProvider.notifier).recordStudySession(now: now);
-    cA.read(hangulMasteryProvider.notifier).recordSuccess('ㄱ', delta: 50);
+    cA.read(hangulMasteryProvider.notifier).completeStage('ㄱ', 2, now: now);
     cA.read(studyActivityProvider.notifier).recordActivity(
           kind: StudyActivityKind.vocab,
           correct: true,
@@ -218,8 +218,10 @@ void main() {
     addTearDown(container.dispose);
     await container.read(hangulMasteryProvider.notifier).ensureHydrated();
 
-    expect(container.read(hangulMasteryProvider)['ㄱ'], 75);
-    expect(container.read(hangulMasteryProvider)['ㅏ'], 100);
+    expect(container.read(hangulMasteryProvider)['ㄱ']?.stage, 1);
+    expect(container.read(hangulMasteryProvider)['ㄱ']?.percent, 20);
+    expect(container.read(hangulMasteryProvider)['ㅏ']?.stage, 2);
+    expect(container.read(hangulMasteryProvider)['ㅏ']?.percent, 60);
     expect(prefs.getString(ProgressStore.legacyHangulMasteryKey), isNull);
     expect(
       prefs.getString(ProgressStore.hangulMasteryKey('local')),

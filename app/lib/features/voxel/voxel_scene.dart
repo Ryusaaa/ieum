@@ -174,6 +174,7 @@ class VoxelScene {
       _current ??= VoxelScene.parse(await rootBundle.loadString(assetPath));
 
   final Map<String, dynamic> _json;
+  final Expando<List<VoxelBox>> _boxCache = Expando<List<VoxelBox>>();
   final int animFps;
   final int tile;
   final int grid;
@@ -199,6 +200,16 @@ class VoxelScene {
     return (all[id] ?? all[fallback]) as Map<String, dynamic>;
   }
 
+  List<VoxelBox> _cachedBoxes(Object raw) {
+    final hit = _boxCache[raw];
+    if (hit != null) {
+      return hit;
+    }
+    final parsed = _boxes(raw);
+    _boxCache[raw] = parsed;
+    return parsed;
+  }
+
   VoxelMap composeAvatar(AvatarLook look, String poseName, int frameIndex) {
     final frames = pose(poseName).frames;
     final frame = frames[frameIndex % frames.length];
@@ -216,13 +227,19 @@ class VoxelScene {
     };
     final clip = accessory['hairClip'] as int?;
     final result = <(int, int, int), String>{};
-    void add(dynamic raw, {int lift = 0, int? clipZ}) => fillVoxels(
-          result,
-          _boxes(raw),
-          tokens: tokens,
-          lift: lift,
-          clipZ: clipZ,
-        );
+    void add(dynamic raw, {int lift = 0, int? clipZ}) {
+      if (raw is! Object) {
+        return;
+      }
+      fillVoxels(
+        result,
+        _cachedBoxes(raw),
+        tokens: tokens,
+        lift: lift,
+        clipZ: clipZ,
+      );
+    }
+
     add(frame['legs']);
     add(outfit['skirt']);
     add([_avatar['torso']], lift: bob);

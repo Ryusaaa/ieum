@@ -142,6 +142,8 @@ class VoxelAvatarItemTile extends StatelessWidget {
     required this.onTap,
   });
 
+  static const double _tileAvatarSize = 68;
+
   final AvatarLayerItem item;
   final bool active;
   final String label;
@@ -151,39 +153,60 @@ class VoxelAvatarItemTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.ieumTokens;
-    return PressableBlock(
-      onTap: onTap,
-      feedbackType: FeedbackType.avatarPop,
-      backgroundColor: tokens.surface,
-      borderColor: active ? tokens.primaryAction : tokens.border,
-      borderWidth: active ? IeumSpace.xxs : tokens.cardBorderWidth,
-      padding: const EdgeInsets.all(IeumSpace.s),
-      semanticLabel: label,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Expanded(
-            child: LayoutBuilder(
-              builder: (_, box) => VoxelAvatarView(
-                look: look,
-                size: box.biggest.shortestSide,
-                animate: false,
+    return RepaintBoundary(
+      child: Semantics(
+        button: true,
+        selected: active,
+        label: label,
+        child: Material(
+          color: tokens.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(IeumRadius.m),
+            side: BorderSide(
+              color: active ? tokens.primaryAction : tokens.border,
+              width: active ? IeumSpace.xxs : tokens.cardBorderWidth,
+            ),
+          ),
+          child: InkWell(
+            onTap: () {
+              IeumFeedback.play(FeedbackType.avatarPop);
+              onTap();
+            },
+            borderRadius: BorderRadius.circular(IeumRadius.m),
+            child: Padding(
+              padding: const EdgeInsets.all(IeumSpace.s),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.contain,
+                        child: VoxelAvatarView(
+                          look: look,
+                          size: _tileAvatarSize,
+                          animate: false,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: IeumSpace.xs),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: IeumTypography.uiFontFamily,
+                      fontSize: IeumTypography.captionSize,
+                      fontWeight: FontWeight.w600,
+                      color: tokens.textPrimary,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-          const SizedBox(height: IeumSpace.xs),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontFamily: IeumTypography.uiFontFamily,
-              fontSize: IeumTypography.captionSize,
-              fontWeight: FontWeight.w600,
-              color: tokens.textPrimary,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -224,6 +247,8 @@ Widget buildCosmeticSliverGrid({
         );
       },
       childCount: items.length,
+      addAutomaticKeepAlives: false,
+      addRepaintBoundaries: true,
     ),
   );
 }
