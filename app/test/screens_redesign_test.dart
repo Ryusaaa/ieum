@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ieum_app/main.dart';
@@ -16,19 +16,19 @@ void main() {
     await tester.tap(find.text('Profil'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Statistik'));
+    await tester.tap(find.byKey(const ValueKey('profile_menu_stats')));
     await tester.pumpAndSettle();
     expect(find.text('Statistik & Kesiapan'), findsOneWidget);
 
-    await tester.tap(find.text('Teman & Feeds'));
+    await tester.tap(find.byIcon(Icons.arrow_back).last);
     await tester.pumpAndSettle();
-    expect(find.text('Username: @pembelajar_ieum'), findsAtLeastNWidgets(1));
-    expect(find.text('Buka Halaman Feeds & Tambah Teman'), findsOneWidget);
 
-    await tester.tap(find.text('Buka Halaman Feeds & Tambah Teman'));
+    await tester
+        .ensureVisible(find.byKey(const ValueKey('profile_menu_friends')));
+    await tester.tap(find.byKey(const ValueKey('profile_menu_friends')));
     await tester.pumpAndSettle();
     expect(find.text('Feeds & Tambah Teman'), findsOneWidget);
-    expect(find.text('Tambah Teman Baru'), findsOneWidget);
+    expect(find.byKey(const ValueKey('social_tab_friends')), findsOneWidget);
   });
 
   testWidgets('Settings toggles SFX, Voice Over, and TOPIK target level',

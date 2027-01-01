@@ -1312,4 +1312,64 @@ class IeumL10n {
   String get friendsQuickLink =>
       _pick('Teman & Feed', 'Friends & Feed', '친구 및 피드');
   String get closeCta => _pick('Tutup', 'Close', '닫기');
+  String get profileEditCosmetics =>
+      _pick('Edit Kosmetik Avatar', 'Edit Avatar Cosmetics', '아바타 꾸미기');
+  String get profileEditCosmeticsSub => _pick(
+      'Rambut, pakaian, ekspresi & aksesori',
+      'Hair, outfits, expressions & accessories',
+      '헤어, 의상, 표정 및 액세서리');
+  String get profileStatsMenu =>
+      _pick('Statistik Belajar', 'Study Statistics', '학습 통계');
+  String get profileStatsMenuSub => _pick(
+      'Heatmap, akurasi, item lemah & TOPIK',
+      'Heatmap, accuracy, weak items & TOPIK',
+      '히트맵, 정확도, 취약 항목 및 TOPIK');
+  String get profileFriendsMenuSub => _pick(
+      'Feed teman, daftar & papan mingguan',
+      'Friends feed, list & weekly board',
+      '친구 피드, 목록 및 주간 순위');
+  String get profileRoomMenuSub => _pick('Atur furnitur & misi penguasaan',
+      'Arrange furniture & mastery missions', '가구 배치 및 마스터 미션');
+  String get profileSettingsMenuSub => _pick('Bahasa, suara, tema & akun',
+      'Language, sound, theme & account', '언어, 사운드, 테마 및 계정');
+  String get statsRange7d => _pick('7 Hari', '7 Days', '7일');
+  String get statsRange30d => _pick('30 Hari', '30 Days', '30일');
+  String get statsRangeAll => _pick('Semua', 'All', '전체');
+  String get statsAccuracyLabel => _pick('Akurasi', 'Accuracy', '정확도');
+  String get statsStudyTimeLabel =>
+      _pick('Waktu Belajar', 'Study Time', '학습 시간');
+  String get statsHeatmapTitle =>
+      _pick('Heatmap Aktivitas', 'Activity Heatmap', '학습 히트맵');
+  String get statsSkillMasteryTitle =>
+      _pick('Penguasaan Skill', 'Skill Mastery', '영역별 숙련도');
+  String get statsWeakItemsTitle => _pick('Item Lemah', 'Weak Items', '취약 항목');
+  String get statsReviewScheduleTitle =>
+      _pick('Jadwal Review', 'Review Schedule', '복습 일정');
+  String get statsTopikHistoryTitle =>
+      _pick('Riwayat TOPIK', 'TOPIK History', 'TOPIK 기록');
+  String get statsEmptyActivity => _pick(
+      'Belum ada aktivitas belajar pada rentang ini.',
+      'No study activity in this range yet.',
+      '이 기간에 학습 기록이 아직 없어요.');
+  String get statsEmptyWeak => _pick('Tidak ada item lemah saat ini.',
+      'No weak items right now.', '현재 취약 항목이 없어요.');
+  String get statsEmptyTopik => _pick('Belum ada riwayat simulasi TOPIK.',
+      'No TOPIK simulation history yet.', '아직 TOPIK 모의고사 기록이 없어요.');
+  String get statsDueToday => _pick('Hari ini', 'Today', '오늘');
+  String get statsDueTomorrow => _pick('Besok', 'Tomorrow', '내일');
+  String get statsDueWeek => _pick('Minggu ini', 'This week', '이번 주');
+  String get socialTabFeed => _pick('Feed', 'Feed', '피드');
+  String get socialTabFriends => _pick('Daftar Teman', 'Friends', '친구 목록');
+  String get socialTabWeekly =>
+      _pick('Papan Mingguan', 'Weekly Board', '주간 순위');
+  String get socialAddFriendCta => _pick('Tambah Teman', 'Add Friend', '친구 추가');
+  String get socialOutgoingTitle =>
+      _pick('Menunggu Konfirmasi', 'Pending Sent', '보낸 요청');
+  String get socialEmptyOutgoing => _pick('Tidak ada permintaan tertunda.',
+      'No pending sent requests.', '대기 중인 보낸 요청이 없어요.');
+  String get roomModeArrange => _pick('Atur', 'Arrange', '배치');
+  String get roomModeInventory => _pick('Inventori', 'Inventory', '인벤토리');
+  String get roomModeMissions => _pick('Misi', 'Missions', '미션');
+  String get roomUnlockedLabel => _pick('Terbuka', 'Unlocked', '잠금 해제');
+  String get roomLockedLabel => _pick('Terkunci', 'Locked', '잠김');
 }

@@ -6,6 +6,7 @@ import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/core/widgets/ieum_top_bar.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/features/avatar/voxel_avatar.dart';
+import 'package:ieum_app/features/dashboard/learning_path_controller.dart';
 import 'package:ieum_app/features/room/voxel_room_controller.dart';
 import 'package:ieum_app/features/voxel/voxel_avatar_view.dart';
 import 'package:ieum_app/features/voxel/voxel_room_view.dart';
@@ -27,8 +28,11 @@ class VoxelRoomScreen extends ConsumerStatefulWidget {
   ConsumerState<VoxelRoomScreen> createState() => _VoxelRoomScreenState();
 }
 
+enum _RoomMode { arrange, inventory, missions }
+
 class _VoxelRoomScreenState extends ConsumerState<VoxelRoomScreen> {
   String _category = VoxelRoomCatalog.categories.first;
+  _RoomMode _mode = _RoomMode.arrange;
 
   void _selectCategory(String category) {
     IeumFeedback.play(FeedbackType.tap);
@@ -45,6 +49,7 @@ class _VoxelRoomScreenState extends ConsumerState<VoxelRoomScreen> {
     );
     final room = ref.watch(voxelRoomProvider);
     final roomCtrl = ref.read(voxelRoomProvider.notifier);
+    final pathState = ref.watch(learningPathProvider);
     final l10n = IeumL10n.of(preferredLanguage);
     final tokens = context.ieumTokens;
     final textTheme = Theme.of(context).textTheme;
@@ -103,88 +108,255 @@ class _VoxelRoomScreenState extends ConsumerState<VoxelRoomScreen> {
                             ),
                           ),
                           const SizedBox(height: IeumSpace.mMinus),
-                          _CategoryTabs(
-                            selected: _category,
-                            onSelect: _selectCategory,
+                          _RoomModeTabs(
+                            selected: _mode,
+                            l10n: l10n,
+                            onSelect: (mode) => setState(() => _mode = mode),
                           ),
+                          if (_mode == _RoomMode.arrange) ...[
+                            const SizedBox(height: IeumSpace.mMinus),
+                            _CategoryTabs(
+                              selected: _category,
+                              onSelect: _selectCategory,
+                            ),
+                          ],
                         ],
                       ),
                     ),
                   ),
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: IeumSpace.m,
-                    ),
-                    sliver: SliverGrid(
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: VoxelRoomLayout.itemColumns,
-                        mainAxisSpacing: IeumSpace.s,
-                        crossAxisSpacing: IeumSpace.s,
-                        mainAxisExtent: VoxelRoomLayout.itemTileHeight,
+                  if (_mode == _RoomMode.arrange) ...[
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: IeumSpace.m,
                       ),
-                      delegate: SliverChildBuilderDelegate(
-                        (_, idx) {
-                          final item = items[idx];
-                          final selected = item.assetId == room.selectedAssetId;
+                      sliver: SliverGrid(
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: VoxelRoomLayout.itemColumns,
+                          mainAxisSpacing: IeumSpace.s,
+                          crossAxisSpacing: IeumSpace.s,
+                          mainAxisExtent: VoxelRoomLayout.itemTileHeight,
+                        ),
+                        delegate: SliverChildBuilderDelegate(
+                          (_, idx) {
+                            final item = items[idx];
+                            final selected =
+                                item.assetId == room.selectedAssetId;
+                            return PressableBlock(
+                              key: ValueKey('room_item_${item.label}'),
+                              onTap: () => roomCtrl.selectBrush(item.assetId),
+                              backgroundColor: selected
+                                  ? tokens.badgeAccent
+                                  : tokens.surface,
+                              borderColor: selected
+                                  ? tokens.badgeAccentBorder
+                                  : tokens.border,
+                              borderRadius: IeumRadius.s,
+                              padding: const EdgeInsets.all(IeumSpace.xs),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  VoxelItemIcon(
+                                    itemId: item.assetId,
+                                    size: VoxelRoomLayout.itemIconSize,
+                                  ),
+                                  const SizedBox(height: IeumSpace.xxs),
+                                  Text(
+                                    item.label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: textTheme.labelMedium?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: selected
+                                          ? tokens.onBadgeAccent
+                                          : tokens.textPrimary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                          childCount: items.length,
+                        ),
+                      ),
+                    ),
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(
+                        IeumSpace.m,
+                        IeumSpace.s,
+                        IeumSpace.m,
+                        IeumSpace.m,
+                      ),
+                      sliver: SliverToBoxAdapter(
+                        child: _ClearBrushButton(
+                          label: l10n.clearTile,
+                          active: room.selectedAssetId == null,
+                          onTap: () => roomCtrl.selectBrush(null),
+                        ),
+                      ),
+                    ),
+                  ] else if (_mode == _RoomMode.inventory)
+                    SliverPadding(
+                      padding: const EdgeInsets.all(IeumSpace.m),
+                      sliver: SliverList.separated(
+                        itemCount: VoxelRoomCatalog.items.length,
+                        separatorBuilder: (_, __) =>
+                            const SizedBox(height: IeumSpace.s),
+                        itemBuilder: (_, idx) {
+                          final item = VoxelRoomCatalog.items[idx];
+                          final unlocked = pathState.unlockedFurnitureIds
+                              .contains(item.assetId);
+                          final req = VoxelRoomCatalog.unlockRequirementFor(
+                            item.assetId,
+                          );
                           return PressableBlock(
-                            key: ValueKey('room_item_${item.label}'),
-                            onTap: () => roomCtrl.selectBrush(item.assetId),
-                            backgroundColor:
-                                selected ? tokens.badgeAccent : tokens.surface,
-                            borderColor: selected
-                                ? tokens.badgeAccentBorder
-                                : tokens.border,
-                            borderRadius: IeumRadius.s,
-                            padding: const EdgeInsets.all(IeumSpace.xs),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
+                            padding: const EdgeInsets.all(IeumSpace.sPlus),
+                            child: Row(
                               children: [
                                 VoxelItemIcon(
                                   itemId: item.assetId,
                                   size: VoxelRoomLayout.itemIconSize,
+                                  playing: false,
                                 ),
-                                const SizedBox(height: IeumSpace.xxs),
-                                Text(
-                                  item.label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: textTheme.labelMedium?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    color: selected
-                                        ? tokens.onBadgeAccent
-                                        : tokens.textPrimary,
+                                const SizedBox(width: IeumSpace.m),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        item.label,
+                                        style: textTheme.bodyMedium?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      Text(
+                                        unlocked
+                                            ? l10n.roomUnlockedLabel
+                                            : '${l10n.roomLockedLabel} ($req)',
+                                        style: textTheme.labelSmall?.copyWith(
+                                          color: unlocked
+                                              ? tokens.successText
+                                              : tokens.textSecondary,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ],
                             ),
                           );
                         },
-                        childCount: items.length,
+                      ),
+                    )
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.all(IeumSpace.m),
+                      sliver: SliverList.separated(
+                        itemCount: pathState.nodes.length,
+                        separatorBuilder: (_, __) =>
+                            const SizedBox(height: IeumSpace.s),
+                        itemBuilder: (_, idx) {
+                          final node = pathState.nodes[idx];
+                          return PressableBlock(
+                            padding: const EdgeInsets.all(IeumSpace.sPlus),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '${node.id.name.toUpperCase()} → ${node.rewardFurnitureId}',
+                                        style: textTheme.bodyMedium?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      Text(
+                                        '${node.progressPercent}%',
+                                        style: textTheme.labelSmall?.copyWith(
+                                          color: tokens.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Text(
+                                  node.isMastered
+                                      ? l10n.roomUnlockedLabel
+                                      : l10n.roomLockedLabel,
+                                  style: textTheme.labelMedium?.copyWith(
+                                    color: node.isMastered
+                                        ? tokens.successText
+                                        : tokens.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
                       ),
                     ),
-                  ),
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(
-                      IeumSpace.m,
-                      IeumSpace.s,
-                      IeumSpace.m,
-                      IeumSpace.m,
-                    ),
-                    sliver: SliverToBoxAdapter(
-                      child: _ClearBrushButton(
-                        label: l10n.clearTile,
-                        active: room.selectedAssetId == null,
-                        onTap: () => roomCtrl.selectBrush(null),
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _RoomModeTabs extends StatelessWidget {
+  const _RoomModeTabs({
+    required this.selected,
+    required this.l10n,
+    required this.onSelect,
+  });
+
+  final _RoomMode selected;
+  final IeumL10n l10n;
+  final ValueChanged<_RoomMode> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.ieumTokens;
+    final modes = [
+      (_RoomMode.arrange, l10n.roomModeArrange),
+      (_RoomMode.inventory, l10n.roomModeInventory),
+      (_RoomMode.missions, l10n.roomModeMissions),
+    ];
+    return Row(
+      children: [
+        for (var i = 0; i < modes.length; i++) ...[
+          if (i > 0) const SizedBox(width: IeumSpace.s),
+          Expanded(
+            child: PressableBlock(
+              key: ValueKey('room_mode_${modes[i].$1.name}'),
+              onTap: () => onSelect(modes[i].$1),
+              backgroundColor:
+                  selected == modes[i].$1 ? tokens.badgeAccent : tokens.surface,
+              borderColor: selected == modes[i].$1
+                  ? tokens.badgeAccentBorder
+                  : tokens.border,
+              borderRadius: IeumRadius.s,
+              padding: const EdgeInsets.symmetric(vertical: IeumSpace.s),
+              child: Center(
+                child: Text(
+                  modes[i].$2,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: selected == modes[i].$1
+                        ? tokens.onBadgeAccent
+                        : tokens.textPrimary,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

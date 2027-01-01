@@ -7,6 +7,7 @@ import 'package:ieum_app/domain/topik_scoring_engine.dart';
 import 'package:ieum_app/domain/topik_session.dart';
 import 'package:ieum_app/features/content/content_controller.dart';
 import 'package:ieum_app/features/practice/topik_content_adapter.dart';
+import 'package:ieum_app/state/progress_store.dart';
 import 'package:ieum_app/state/session_controller.dart';
 import 'package:ieum_app/state/srs_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -772,6 +773,20 @@ class TopikSessionController extends Notifier<TopikSessionState> {
     );
     Future<void>(_clearActiveSession);
     Future<void>(() => _recordAttemptPercent(percent));
+    final accountKey = ref.read(progressAccountIdProvider);
+    final now = ref.read(topikClockProvider)();
+    unawaited(
+      ref.read(progressStoreProvider).appendTopikResult(
+            accountKey,
+            PersistedTopikResult(
+              score: evaluation.totalScoreMin.round(),
+              maxScore: totalMax,
+              tierCode: state.config.tier.code,
+              passed: percent >= 60,
+              completedAt: now,
+            ),
+          ),
+    );
   }
 
   Future<void> applyTargetLevel(int level) async {

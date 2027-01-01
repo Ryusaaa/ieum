@@ -63,6 +63,44 @@ class PersistedHangulRecord {
   }
 }
 
+class PersistedTopikResult {
+  const PersistedTopikResult({
+    required this.score,
+    required this.maxScore,
+    required this.tierCode,
+    required this.passed,
+    required this.completedAt,
+  });
+
+  final int score;
+  final int maxScore;
+  final String tierCode;
+  final bool passed;
+  final DateTime completedAt;
+
+  int get percent =>
+      maxScore <= 0 ? 0 : ((score * 100) ~/ maxScore).clamp(0, 100);
+
+  Map<String, dynamic> toJson() => {
+        'score': score,
+        'maxScore': maxScore,
+        'tierCode': tierCode,
+        'passed': passed,
+        'completedAt': completedAt.toUtc().toIso8601String(),
+      };
+
+  factory PersistedTopikResult.fromJson(Map<String, dynamic> raw) {
+    return PersistedTopikResult(
+      score: (raw['score'] as num?)?.toInt() ?? 0,
+      maxScore: (raw['maxScore'] as num?)?.toInt() ?? 0,
+      tierCode: raw['tierCode']?.toString() ?? 'topik1',
+      passed: raw['passed'] as bool? ?? false,
+      completedAt: DateTime.tryParse(raw['completedAt']?.toString() ?? '') ??
+          DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+    );
+  }
+}
+
 class ProgressStore {
   static const int _schemaVersion = 1;
   static const int _hangulStageSchemaVersion = 2;
@@ -140,6 +178,42 @@ class ProgressStore {
 
   static String learningPathKey(String accountKey) =>
       'ieum.learning_path.v1.$accountKey';
+
+  static String topikHistoryKey(String accountKey) =>
+      'ieum.topik.history.v1.$accountKey';
+
+  Future<List<PersistedTopikResult>> loadTopikHistory(
+    String accountKey,
+  ) async {
+    final decoded = await _readJsonMap(topikHistoryKey(accountKey));
+    if (decoded == null) {
+      return const [];
+    }
+    final raw = decoded['results'];
+    if (raw is! List) {
+      return const [];
+    }
+    return [
+      for (final item in raw)
+        if (item is Map<String, dynamic>) PersistedTopikResult.fromJson(item),
+    ];
+  }
+
+  Future<bool> appendTopikResult(
+    String accountKey,
+    PersistedTopikResult result,
+  ) async {
+    final existing = await loadTopikHistory(accountKey);
+    final next = [...existing, result];
+    final trimmed = next.length > 50 ? next.sublist(next.length - 50) : next;
+    return _writeString(
+      topikHistoryKey(accountKey),
+      jsonEncode({
+        'version': _schemaVersion,
+        'results': [for (final r in trimmed) r.toJson()],
+      }),
+    );
+  }
 
   Future<Map<String, dynamic>?> loadGrammarProgress(String accountKey) {
     return _readJsonMap(grammarProgressKey(accountKey));

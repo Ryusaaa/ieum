@@ -18,6 +18,7 @@ import 'package:ieum_app/features/content/content_models.dart';
 import 'package:ieum_app/features/dashboard/dashboard_screen.dart';
 import 'package:ieum_app/features/practice/flashcard_screen.dart';
 import 'package:ieum_app/features/practice/grammar_screen.dart';
+import 'package:ieum_app/features/profile/avatar_cosmetics_screen.dart';
 import 'package:ieum_app/features/practice/topik_content_adapter.dart';
 import 'package:ieum_app/features/practice/topik_setup_sheet.dart';
 import 'package:ieum_app/features/profile/profile_screen.dart';
@@ -138,6 +139,23 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('이음 학생증'), findsOneWidget);
+      expect(
+          find.byKey(const ValueKey('profile_menu_cosmetics')), findsOneWidget);
+      expect(find.byType(VoxelAvatarView), findsWidgets);
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: TickerMode(
+            enabled: false,
+            child: MaterialApp(
+              theme: IeumTheme.light(),
+              home: const AvatarCosmeticsScreen(),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('Hoodie'), findsOneWidget);
       expect(find.text('Seragam'), findsOneWidget);
       expect(find.text('Hanbok'), findsOneWidget);
