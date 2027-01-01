@@ -15,14 +15,6 @@ void main() {
       expect(pose.scaleX, inInclusiveRange(0.88, 1.12));
       expect(pose.scaleY, inInclusiveRange(0.88, 1.12));
     }
-
-    final reduced = VoxelPoseCalculator.compute(
-      IeumCharacterState.celebrate,
-      0.5,
-      reduceMotion: true,
-    );
-    expect(reduced.dy, 0);
-    expect(reduced.scaleY, 1.0);
   });
 
   testWidgets('AvatarDebugScreen triggers every character state cleanly',

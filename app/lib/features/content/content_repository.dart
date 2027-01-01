@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ieum_app/features/auth/auth_controller.dart';
 import 'package:ieum_app/features/content/content_local_store.dart';
 import 'package:ieum_app/features/content/content_models.dart';
 import 'package:ieum_app/features/content/content_remote_client.dart';
@@ -31,30 +32,32 @@ class ContentRepository {
 
   Future<CatalogLoadResult> loadCatalog({required String accessToken}) async {
     final downloaded = await localStore.listDownloaded();
-    final offlineBooks = _fallbackCatalog(downloaded);
+    final cached = await localStore.getCachedCatalog();
+    final fallbackBooks =
+        cached.isValid ? cached.books : _fallbackCatalog(downloaded);
     if (accessToken.isEmpty) {
       return CatalogLoadResult(
-        catalog: offlineBooks,
+        catalog: fallbackBooks,
         downloaded: downloaded,
         isOffline: true,
       );
     }
-    final cachedEtag = await localStore.getCatalogEtag();
+    final ifNoneMatch = cached.isValid ? cached.etag : '';
     try {
       final remote = await remoteClient.fetchBooks(
         accessToken: accessToken,
-        ifNoneMatch: cachedEtag,
+        ifNoneMatch: ifNoneMatch,
       );
       if (remote.notModified) {
+        final effectiveCatalog = cached.isValid ? cached.books : fallbackBooks;
+        _cachedCatalog = effectiveCatalog;
         return CatalogLoadResult(
-          catalog: offlineBooks,
+          catalog: effectiveCatalog,
           downloaded: downloaded,
           isOffline: false,
         );
       }
-      if (remote.etag.isNotEmpty) {
-        await localStore.saveCatalogEtag(remote.etag);
-      }
+      await localStore.saveCachedCatalog(remote.etag, remote.books);
       _cachedCatalog = remote.books;
       return CatalogLoadResult(
         catalog: remote.books,
@@ -65,7 +68,7 @@ class ContentRepository {
       final isOfflineFallback = e.kind == ContentErrorKind.offline ||
           e.kind == ContentErrorKind.serverError;
       return CatalogLoadResult(
-        catalog: offlineBooks,
+        catalog: fallbackBooks,
         downloaded: downloaded,
         isOffline: isOfflineFallback,
         errorKind: e.kind,
@@ -86,20 +89,33 @@ class ContentRepository {
     final isResume = existing != null &&
         !existing.isComplete &&
         existing.book.version == book.version;
-    final isDiffUpdate = existing != null &&
+    var isDiffUpdate = existing != null &&
         existing.isComplete &&
         book.version > existing.book.version;
+    if (isDiffUpdate) {
+      final existingItems = await localStore.loadItems(book.slug);
+      final hasKeys = existingItems.every((item) => item.itemKey.isNotEmpty);
+      if (!hasKeys) {
+        isDiffUpdate = false;
+      }
+    }
 
     if (existing != null && !isResume && !isDiffUpdate) {
       await localStore.deleteBook(book.slug);
     }
 
     var after = isResume ? existing.lastPosition : 0;
-    final sinceVersion = isDiffUpdate ? existing.book.version : 0;
-    var downloadedCount =
-        (isResume || isDiffUpdate) ? existing.downloadedItems : 0;
-    var lastPosition = (isResume || isDiffUpdate) ? existing.lastPosition : 0;
+    final sinceVersion =
+        isDiffUpdate && existing != null ? existing.book.version : 0;
+    var downloadedCount = (isResume || isDiffUpdate) && existing != null
+        ? existing.downloadedItems
+        : 0;
+    var lastPosition = (isResume || isDiffUpdate) && existing != null
+        ? existing.lastPosition
+        : 0;
     var latestEtag = existing?.catalogEtag ?? '';
+    final pendingUpserts = <ContentItem>[];
+    final pendingRemoved = <String>[];
 
     onProgress(
       BookDownloadProgress(
@@ -113,7 +129,7 @@ class ContentRepository {
     while (true) {
       if (isPaused()) {
         final pausedMeta = await _saveProgressMeta(
-          book: isDiffUpdate ? existing.book : book,
+          book: isDiffUpdate && existing != null ? existing.book : book,
           downloadedItems: downloadedCount,
           lastPosition: lastPosition,
           isComplete: isDiffUpdate,
@@ -143,16 +159,39 @@ class ContentRepository {
         latestEtag = page.etag;
       }
 
-      if (page.items.isNotEmpty) {
-        await localStore.appendItems(book.slug, page.items);
+      final isDone = !page.hasMore || page.nextAfter <= after;
+      if (isDiffUpdate) {
+        pendingUpserts.addAll(page.items);
+        pendingRemoved.addAll(page.removed);
+        if (!isDone) {
+          after = page.nextAfter;
+          continue;
+        }
+        await localStore.mergeItemsByKey(
+          book.slug,
+          pendingUpserts,
+          pendingRemoved,
+        );
         final storedItems = await localStore.loadItems(book.slug);
         downloadedCount = storedItems.length;
-        lastPosition = storedItems.last.position;
+        lastPosition = storedItems.isEmpty ? 0 : storedItems.last.position;
+      } else {
+        if (page.items.isNotEmpty || page.removed.isNotEmpty) {
+          await localStore.mergeItemsByKey(
+            book.slug,
+            page.items,
+            page.removed,
+          );
+          final storedItems = await localStore.loadItems(book.slug);
+          downloadedCount = storedItems.length;
+          lastPosition = storedItems.isEmpty ? 0 : storedItems.last.position;
+        }
       }
 
-      final isDone = !page.hasMore || page.nextAfter <= after;
       final savedMeta = await _saveProgressMeta(
-        book: isDone ? book : (isDiffUpdate ? existing.book : book),
+        book: isDone
+            ? book
+            : (isDiffUpdate && existing != null ? existing.book : book),
         downloadedItems: downloadedCount,
         lastPosition: lastPosition,
         isComplete: isDone,
@@ -241,7 +280,9 @@ final contentLocalStoreProvider = Provider<ContentLocalStore>(
 );
 
 final contentRemoteClientProvider = Provider<ContentRemoteClient>(
-  (_) => HttpContentRemoteClient(),
+  (ref) => HttpContentRemoteClient(
+    tokenRefresher: ref.read(authTokenRefresherProvider),
+  ),
 );
 
 final contentRepositoryProvider = Provider<ContentRepository>(

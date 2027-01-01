@@ -1,0 +1,574 @@
+{
+  "version": 1,
+  "status": "Proposed",
+  "categories": [
+    {
+      "id": "partikel",
+      "titleId": "Partikel Inti (조사)",
+      "titleEn": "Core Particles (조사)",
+      "titleKo": "핵심 조사",
+      "patterns": [
+        {
+          "id": "part_eun_neun",
+          "pattern": "은 / 는",
+          "ruleId": "Menandai topik kalimat atau kontras. Pakai 은 setelah konsonan (batchim), 는 setelah vokal.",
+          "ruleEn": "Marks sentence topic or contrast. Use 은 after a consonant, 는 after a vowel.",
+          "ruleKo": "문장의 화제나 대조를 나타냅니다. 받침이 있으면 은, 없으면 는을 씁니다.",
+          "examples": [
+            {
+              "id": "ex_eun_1",
+              "ko": "저는 매일 아침 한국어를 공부해요.",
+              "idText": "Saya belajar bahasa Korea setiap pagi.",
+              "en": "I study Korean every morning."
+            },
+            {
+              "id": "ex_eun_2",
+              "ko": "오늘 날씨는 아주 따뜻해요.",
+              "idText": "Cuaca hari ini sangat hangat.",
+              "en": "Today's weather is very warm."
+            },
+            {
+              "id": "ex_eun_3",
+              "ko": "한국 음식은 맵지만 맛있어요.",
+              "idText": "Makanan Korea pedas tetapi enak.",
+              "en": "Korean food is spicy but delicious."
+            },
+            {
+              "id": "ex_eun_4",
+              "ko": "동생은 학생이고, 저는 회사원이에요.",
+              "idText": "Adik saya pelajar, sedangkan saya karyawan.",
+              "en": "My younger sibling is a student, and I am an office worker."
+            }
+          ],
+          "questions": [
+            {
+              "id": "q_eun_1",
+              "kind": "cloze",
+              "prompt": "학생(   ) 도서관에서 공부해요.",
+              "options": ["은", "는", "를", "에"],
+              "correctIndex": 0,
+              "hintId": "Kata '학생' berakhir konsonan ㅇ (batchim).",
+              "hintEn": "'학생' ends with a final consonant.",
+              "hintKo": "'학생'은 받침이 있습니다."
+            },
+            {
+              "id": "q_eun_2",
+              "kind": "contrast",
+              "prompt": "사과는 좋아하지만 바나나(   ) 안 먹어요.",
+              "options": ["은", "는", "이", "과"],
+              "correctIndex": 1,
+              "hintId": "Kontras antar dua buah; '바나나' berakhir vokal.",
+              "hintEn": "Contrast between fruits; '바나나' ends in a vowel.",
+              "hintKo": "대조를 나타내며 '바나나'에는 받침이 없습니다."
+            },
+            {
+              "id": "q_eun_3",
+              "kind": "combination",
+              "prompt": "Gabungkan '어머니' + partikel topik:",
+              "options": ["어머니은", "어머니는", "어머니를", "어머니에서"],
+              "correctIndex": 1,
+              "hintId": "Suku kata terakhir '니' tidak punya batchim.",
+              "hintEn": "The last syllable '니' has no final consonant.",
+              "hintKo": "'니'에는 받침이 없어요."
+            },
+            {
+              "id": "q_eun_4",
+              "kind": "error_detection",
+              "prompt": "Pilih kalimat yang penggunaan partikelnya BENAR:",
+              "options": [
+                "책는 재미있어요.",
+                "친구은 집에 가요.",
+                "고양이는 귀여워요.",
+                "물는 차가워요."
+              ],
+              "correctIndex": 2,
+              "hintId": "'고양이' berakhir vokal ㅣ, cocok dengan 는.",
+              "hintEn": "'고양이' ends in a vowel, so 는 is correct.",
+              "hintKo": "'고양이'는 받침이 없어 '는'이 맞습니다."
+            }
+          ]
+        },
+        {
+          "id": "part_i_ga",
+          "pattern": "이 / 가",
+          "ruleId": "Menandai subjek gramatikal atau fokus baru. Pakai 이 setelah konsonan, 가 setelah vokal.",
+          "ruleEn": "Marks the grammatical subject or new focus. Use 이 after a consonant, 가 after a vowel.",
+          "ruleKo": "주어나 새로운 정보를 강조할 때 씁니다. 받침이 있으면 이, 없으면 가를 씁니다.",
+          "examples": [
+            {
+              "id": "ex_iga_1",
+              "ko": "지금 시간이 있어요?",
+              "idText": "Apakah sekarang ada waktu?",
+              "en": "Do you have time right now?"
+            },
+            {
+              "id": "ex_iga_2",
+              "ko": "밖에 비가 많이 와요.",
+              "idText": "Di luar turun hujan deras.",
+              "en": "It is raining heavily outside."
+            },
+            {
+              "id": "ex_iga_3",
+              "ko": "교실에 의자가 많아요.",
+              "idText": "Di ruang kelas ada banyak kursi.",
+              "en": "There are many chairs in the classroom."
+            },
+            {
+              "id": "ex_iga_4",
+              "ko": "누가 한국어를 가르쳐요?",
+              "idText": "Siapa yang mengajar bahasa Korea?",
+              "en": "Who teaches Korean?"
+            }
+          ],
+          "questions": [
+            {
+              "id": "q_iga_1",
+              "kind": "cloze",
+              "prompt": "오늘 바람(   ) 시원해요.",
+              "options": ["가", "이", "를", "에서"],
+              "correctIndex": 1,
+              "hintId": "'바람' berakhir dengan konsonan ㅁ.",
+              "hintEn": "'바람' ends with consonant ㅁ.",
+              "hintKo": "'바람'에는 받침 ㅁ이 있습니다."
+            },
+            {
+              "id": "q_iga_2",
+              "kind": "contrast",
+              "prompt": "가방 안에 책상 위 지갑(   ) 있어요.",
+              "options": ["이", "가", "을", "도"],
+              "correctIndex": 0,
+              "hintId": "Subjek keberadaan '있다' dengan batchim ㅂ pada '지갑'.",
+              "hintEn": "Subject of '있다'; '지갑' ends in consonant ㅂ.",
+              "hintKo": "'지갑'에 받침이 있으므로 '이'를 씁니다."
+            },
+            {
+              "id": "q_iga_3",
+              "kind": "combination",
+              "prompt": "Gabungkan '커피' + partikel subjek:",
+              "options": ["커피이", "커피가", "커피은", "커피를"],
+              "correctIndex": 1,
+              "hintId": "'피' berakhir dengan vokal ㅣ.",
+              "hintEn": "'피' ends in a vowel.",
+              "hintKo": "'커피'는 받침이 없습니다."
+            },
+            {
+              "id": "q_iga_4",
+              "kind": "error_detection",
+              "prompt": "Pilih kalimat yang penggunaan subjeknya TEPAT:",
+              "options": [
+                "눈가 와요.",
+                "구름가 많아요.",
+                "강아지가 자요.",
+                "수박가 달아요."
+              ],
+              "correctIndex": 2,
+              "hintId": "'강아지' tidak memiliki batchim.",
+              "hintEn": "'강아지' has no final consonant.",
+              "hintKo": "'강아지'는 받침이 없어 '가'를 씁니다."
+            }
+          ]
+        },
+        {
+          "id": "part_eul_reul",
+          "pattern": "을 / 를",
+          "ruleId": "Menandai objek langsung kata kerja. Pakai 을 setelah konsonan, 를 setelah vokal.",
+          "ruleEn": "Marks the direct object of a verb. Use 을 after a consonant, 를 after a vowel.",
+          "ruleKo": "동사의 목적어를 나타냅니다. 받침이 있으면 을, 없으면 를을 씁니다.",
+          "examples": [
+            {
+              "id": "ex_eul_1",
+              "ko": "아침마다 따뜻한 차를 마셔요.",
+              "idText": "Setiap pagi saya minum teh hangat.",
+              "en": "I drink warm tea every morning."
+            },
+            {
+              "id": "ex_eul_2",
+              "ko": "저는 도서관에서 책을 읽어요.",
+              "idText": "Saya membaca buku di perpustakaan.",
+              "en": "I read a book at the library."
+            },
+            {
+              "id": "ex_eul_3",
+              "ko": "주말에 친구하고 영화를 봐요.",
+              "idText": "Akhir pekan saya menonton film bersama teman.",
+              "en": "I watch a movie with a friend on the weekend."
+            },
+            {
+              "id": "ex_eul_4",
+              "ko": "어제 시장에서 사과를 샀어요.",
+              "idText": "Kemarin saya membeli apel di pasar.",
+              "en": "Yesterday I bought apples at the market."
+            }
+          ],
+          "questions": [
+            {
+              "id": "q_eul_1",
+              "kind": "cloze",
+              "prompt": "지금 점심(   ) 먹어요.",
+              "options": ["을", "를", "이", "에"],
+              "correctIndex": 0,
+              "hintId": "'점심' berakhir konsonan ㅁ.",
+              "hintEn": "'점심' ends with consonant ㅁ.",
+              "hintKo": "'점심'에는 받침 ㅁ이 있어요."
+            },
+            {
+              "id": "q_eul_2",
+              "kind": "contrast",
+              "prompt": "저녁에 한국 음악(   ) 들어요.",
+              "options": ["를", "을", "가", "에서"],
+              "correctIndex": 1,
+              "hintId": "Objek langsung dari '듣다'; '음악' berakhir konsonan ㄱ.",
+              "hintEn": "Direct object of '듣다'; '음악' ends in ㄱ.",
+              "hintKo": "'음악'은 받침이 있어 '을'을 씁니다."
+            },
+            {
+              "id": "q_eul_3",
+              "kind": "combination",
+              "prompt": "Gabungkan '사진' + partikel objek:",
+              "options": ["사진를", "사진을", "사진가", "사진는"],
+              "correctIndex": 1,
+              "hintId": "'진' berakhir dengan konsonan ㄴ.",
+              "hintEn": "'진' ends with consonant ㄴ.",
+              "hintKo": "'사진'에는 받침 ㄴ이 있습니다."
+            },
+            {
+              "id": "q_eul_4",
+              "kind": "error_detection",
+              "prompt": "Pilih kalimat dengan partikel objek yang BENAR:",
+              "options": [
+                "우유을 마셔요.",
+                "빵를 먹어요.",
+                "편지를 써요.",
+                "물를 마셔요."
+              ],
+              "correctIndex": 2,
+              "hintId": "'편지' berakhir vokal ㅣ, memakai 를.",
+              "hintEn": "'편지' ends in vowel ㅣ, so 를 is correct.",
+              "hintKo": "'편지'는 받침이 없어 '를'을 씁니다."
+            }
+          ]
+        },
+        {
+          "id": "part_e_eseo",
+          "pattern": "에 / 에서",
+          "ruleId": "에 untuk tujuan perpindahan, waktu, atau lokasi statis (있다/없다); 에서 untuk tempat berlangsungnya aksi.",
+          "ruleEn": "에 marks destination, time, or static existence; 에서 marks where an action happens.",
+          "ruleKo": "에는 도착지·시간·존재 위치를, 에서는 동작이 일어나는 장소를 나타냅니다.",
+          "examples": [
+            {
+              "id": "ex_e_1",
+              "ko": "지금 학교에 가요.",
+              "idText": "Sekarang saya pergi ke sekolah.",
+              "en": "I am going to school now."
+            },
+            {
+              "id": "ex_e_2",
+              "ko": "학교에서 친구를 만나요.",
+              "idText": "Saya bertemu teman di sekolah.",
+              "en": "I meet my friend at school."
+            },
+            {
+              "id": "ex_e_3",
+              "ko": "오전 9시에 수업이 시작해요.",
+              "idText": "Kelas dimulai pada pukul 9 pagi.",
+              "en": "Class starts at 9 a.m."
+            },
+            {
+              "id": "ex_e_4",
+              "ko": "카페에서 한국어 숙제를 해요.",
+              "idText": "Saya mengerjakan PR bahasa Korea di kafe.",
+              "en": "I do my Korean homework at a cafe."
+            }
+          ],
+          "questions": [
+            {
+              "id": "q_e_1",
+              "kind": "cloze",
+              "prompt": "식당(   ) 비빔밥을 먹어요.",
+              "options": ["에", "에서", "을", "로"],
+              "correctIndex": 1,
+              "hintId": "Makan (먹다) adalah aksi aktif di suatu tempat.",
+              "hintEn": "Eating is an action taking place at the restaurant.",
+              "hintKo": "'먹다'는 동작 동사이므로 '에서'를 씁니다."
+            },
+            {
+              "id": "q_e_2",
+              "kind": "contrast",
+              "prompt": "내일 서울역(   ) 가요.",
+              "options": ["에서", "에", "이", "도"],
+              "correctIndex": 1,
+              "hintId": "Dengan kata kerja pergi (가다), pakai penanda tujuan.",
+              "hintEn": "With movement verb 가다, use destination marker 에.",
+              "hintKo": "'가다'와 함께 쓸 때는 목적지 '에'를 씁니다."
+            },
+            {
+              "id": "q_e_3",
+              "kind": "combination",
+              "prompt": "Lengkapi: '방(   ) 책상이 있어요.'",
+              "options": ["에서", "에", "를", "과"],
+              "correctIndex": 1,
+              "hintId": "'있다' menyatakan keberadaan statis.",
+              "hintEn": "'있다' indicates static existence.",
+              "hintKo": "'있다' 앞의 장소에는 '에'를 씁니다."
+            },
+            {
+              "id": "q_e_4",
+              "kind": "error_detection",
+              "prompt": "Pilih kalimat yang penggunaan 에/에서-nya SALAH:",
+              "options": [
+                "집에 있어요.",
+                "공원에서 운동해요.",
+                "도서관에 책을 읽어요.",
+                "회사에 가요."
+              ],
+              "correctIndex": 2,
+              "hintId": "Membaca buku adalah aksi aktif di perpustakaan.",
+              "hintEn": "Reading a book is an active action at the library.",
+              "hintKo": "'읽어요'는 동작이므로 '도서관에서'가 맞습니다."
+            }
+          ]
+        },
+        {
+          "id": "part_do",
+          "pattern": "도",
+          "ruleId": "Berarti 'juga' atau 'pun'. Tidak berubah bentuk setelah vokal maupun konsonan.",
+          "ruleEn": "Means 'also' or 'too'. Same form after both vowels and consonants.",
+          "ruleKo": "'역시, 마찬가지로'의 뜻으로 받침 유무와 상관없이 '도'를 씁니다.",
+          "examples": [
+            {
+              "id": "ex_do_1",
+              "ko": "저도 한국어를 배우고 싶어요.",
+              "idText": "Saya juga ingin belajar bahasa Korea.",
+              "en": "I also want to learn Korean."
+            },
+            {
+              "id": "ex_do_2",
+              "ko": "오늘도 도서관에 가요.",
+              "idText": "Hari ini juga saya pergi ke perpustakaan.",
+              "en": "Today too, I am going to the library."
+            },
+            {
+              "id": "ex_do_3",
+              "ko": "사과가 맛있고 배도 맛있어요.",
+              "idText": "Apel enak dan pir juga enak.",
+              "en": "Apples are delicious and pears are delicious too."
+            },
+            {
+              "id": "ex_do_4",
+              "ko": "주말에는 친구도 만나고 운동도 해요.",
+              "idText": "Di akhir pekan saya juga bertemu teman dan berolahraga.",
+              "en": "On weekends I meet friends and exercise too."
+            }
+          ],
+          "questions": [
+            {
+              "id": "q_do_1",
+              "kind": "cloze",
+              "prompt": "형은 키가 커요. 동생(   ) 키가 커요.",
+              "options": ["은", "도", "를", "에"],
+              "correctIndex": 1,
+              "hintId": "Menambahkan kesamaan ('adik juga tinggi').",
+              "hintEn": "Adding similarity ('younger sibling is also tall').",
+              "hintKo": "앞 내용과 같음을 나타낼 때 '도'를 씁니다."
+            },
+            {
+              "id": "q_do_2",
+              "kind": "contrast",
+              "prompt": "어제 비가 왔어요. 오늘(   ) 비가 와요.",
+              "options": ["도", "을", "에서", "와"],
+              "correctIndex": 0,
+              "hintId": "'오늘' mendapat partikel 'juga' menggantikan 은/는.",
+              "hintEn": "'오늘' takes '도' meaning 'today too'.",
+              "hintKo": "'오늘도'는 '오늘 역시'라는 뜻입니다."
+            },
+            {
+              "id": "q_do_3",
+              "kind": "combination",
+              "prompt": "Gabungkan '수요일' + 'juga':",
+              "options": ["수요일에도", "수요일은도", "수요일이도", "수요일를도"],
+              "correctIndex": 0,
+              "hintId": "도 menempel setelah 에 ('수요일에도'), tidak setelah 이/은/를.",
+              "hintEn": "도 attaches after 에 ('수요일에도'), replacing 이/은/를.",
+              "hintKo": "시간 조사 '에' 뒤에 '도'를 붙여 '수요일에도'가 됩니다."
+            },
+            {
+              "id": "q_do_4",
+              "kind": "error_detection",
+              "prompt": "Pilih kalimat yang penggunaan 도-nya BENAR:",
+              "options": [
+                "저은도 학생이에요.",
+                "내일가도 쉬어요.",
+                "물도 마셔요.",
+                "책도을 읽어요."
+              ],
+              "correctIndex": 2,
+              "hintId": "도 menggantikan 을/를 pada objek.",
+              "hintEn": "도 replaces object particle 을/를.",
+              "hintKo": "'도'는 '을/를'을 대신하여 명사 바로 뒤에 붙습니다."
+            }
+          ]
+        },
+        {
+          "id": "part_wa_gwa",
+          "pattern": "와 / 과 / (이)랑",
+          "ruleId": "Berarti 'dan / bersama'. 과·이랑 setelah konsonan, 와·랑 setelah vokal.",
+          "ruleEn": "Means 'and / with'. Use 과/이랑 after a consonant, 와/랑 after a vowel.",
+          "ruleKo": "'함께, 그리고'의 뜻입니다. 받침이 있으면 과/이랑, 없으면 와/랑을 씁니다.",
+          "examples": [
+            {
+              "id": "ex_wa_1",
+              "ko": "빵과 우유를 샀어요.",
+              "idText": "Saya membeli roti dan susu.",
+              "en": "I bought bread and milk."
+            },
+            {
+              "id": "ex_wa_2",
+              "ko": "커피와 케이크를 주문했어요.",
+              "idText": "Saya memesan kopi dan kue.",
+              "en": "I ordered coffee and cake."
+            },
+            {
+              "id": "ex_wa_3",
+              "ko": "주말에 가족이랑 여행을 가요.",
+              "idText": "Akhir pekan saya pergi berwisata bersama keluarga.",
+              "en": "I am going on a trip with my family on the weekend."
+            },
+            {
+              "id": "ex_wa_4",
+              "ko": "오늘 친구랑 도서관에서 공부해요.",
+              "idText": "Hari ini saya belajar di perpustakaan bersama teman.",
+              "en": "Today I study at the library with a friend."
+            }
+          ],
+          "questions": [
+            {
+              "id": "q_wa_1",
+              "kind": "cloze",
+              "prompt": "책상 위에 연필(   ) 공책이 있어요.",
+              "options": ["와", "과", "랑", "에서"],
+              "correctIndex": 1,
+              "hintId": "'연필' berakhir konsonan ㄹ.",
+              "hintEn": "'연필' ends with consonant ㄹ.",
+              "hintKo": "'연필'에는 받침 ㄹ이 있습니다."
+            },
+            {
+              "id": "q_wa_2",
+              "kind": "contrast",
+              "prompt": "바나나(   ) 딸기를 좋아해요.",
+              "options": ["과", "이랑", "와", "을"],
+              "correctIndex": 2,
+              "hintId": "'바나나' berakhir vokal ㅏ.",
+              "hintEn": "'바나나' ends in vowel ㅏ.",
+              "hintKo": "'바나나'는 받침이 없어 '와'를 씁니다."
+            },
+            {
+              "id": "q_wa_3",
+              "kind": "combination",
+              "prompt": "Gabungkan '선생님' + '(이)랑':",
+              "options": ["선생님랑", "선생님이랑", "선생님와", "선생님에서"],
+              "correctIndex": 1,
+              "hintId": "'님' memiliki batchim ㅁ, sehingga memakai 이랑.",
+              "hintEn": "'님' has final consonant ㅁ, so use 이랑.",
+              "hintKo": "'선생님'에 받침이 있어 '이랑'을 붙입니다."
+            },
+            {
+              "id": "q_wa_4",
+              "kind": "error_detection",
+              "prompt": "Pilih kalimat yang BENAR:",
+              "options": [
+                "김치과 밥을 먹어요.",
+                "동생와 같이 가요.",
+                "사과와 오렌지가 있어요.",
+                "친구이랑 영화를 봐요."
+              ],
+              "correctIndex": 2,
+              "hintId": "'사과' berakhir vokal, berpasangan dengan 와.",
+              "hintEn": "'사과' ends in a vowel, pairing with 와.",
+              "hintKo": "'사과'는 받침이 없어 '사과와'가 맞습니다."
+            }
+          ]
+        },
+        {
+          "id": "part_euro",
+          "pattern": "(으)로",
+          "ruleId": "Menandai arah tujuan atau alat/sarana. Pakai 로 setelah vokal atau ㄹ; 으로 setelah konsonan lain.",
+          "ruleEn": "Marks direction or tool/means. Use 로 after a vowel or ㄹ; 으로 after other consonants.",
+          "ruleKo": "방향이나 수단을 나타냅니다. 받침이 없거나 ㄹ 받침이면 로, 그 외 받침이면 으로를 씁니다.",
+          "examples": [
+            {
+              "id": "ex_ro_1",
+              "ko": "지하철로 회사에 가요.",
+              "idText": "Saya pergi ke kantor naik kereta bawah tanah.",
+              "en": "I go to work by subway."
+            },
+            {
+              "id": "ex_ro_2",
+              "ko": "버스로 학교에 갑니다.",
+              "idText": "Saya pergi ke sekolah naik bus.",
+              "en": "I go to school by bus."
+            },
+            {
+              "id": "ex_ro_3",
+              "ko": "오른쪽으로 쭉 가세요.",
+              "idText": "Silakan jalan lurus ke arah kanan.",
+              "en": "Please go straight to the right."
+            },
+            {
+              "id": "ex_ro_4",
+              "ko": "한국어로 자기소개를 해요.",
+              "idText": "Saya memperkenalkan diri dengan bahasa Korea.",
+              "en": "I introduce myself in Korean."
+            }
+          ],
+          "questions": [
+            {
+              "id": "q_ro_1",
+              "kind": "cloze",
+              "prompt": "내일 비행기(   ) 제주도에 가요.",
+              "options": ["으로", "로", "에서", "을"],
+              "correctIndex": 1,
+              "hintId": "'비행기' berakhir vokal ㅣ.",
+              "hintEn": "'비행기' ends in vowel ㅣ.",
+              "hintKo": "'비행기'는 받침이 없어 '로'를 씁니다."
+            },
+            {
+              "id": "q_ro_2",
+              "kind": "contrast",
+              "prompt": "연필(   ) 이름을 쓰세요.",
+              "options": ["으로", "로", "가", "는"],
+              "correctIndex": 1,
+              "hintId": "Pengecualian batchim ㄹ: tetap memakai 로 (bukan 으로)!",
+              "hintEn": "Special ㄹ rule: use 로 after ㄹ, not 으로.",
+              "hintKo": "ㄹ 받침 뒤에는 '으로'가 아니라 '로'를 씁니다."
+            },
+            {
+              "id": "q_ro_3",
+              "kind": "combination",
+              "prompt": "Gabungkan '왼쪽' (kiri) + '(으)로':",
+              "options": ["왼쪽로", "왼쪽으로", "왼쪽에서", "왼쪽를"],
+              "correctIndex": 1,
+              "hintId": "'쪽' berakhir konsonan ㄱ (bukan ㄹ).",
+              "hintEn": "'쪽' ends in consonant ㄱ (not ㄹ).",
+              "hintKo": "'쪽'에는 ㄱ 받침이 있어 '으로'를 씁니다."
+            },
+            {
+              "id": "q_ro_4",
+              "kind": "error_detection",
+              "prompt": "Pilih kalimat yang penggunaan (으)로-nya BENAR:",
+              "options": [
+                "서울으로 가요.",
+                "기차으로 여행해요.",
+                "숟가락으로 밥을 먹어요.",
+                "택시으로 집에 와요."
+              ],
+              "correctIndex": 2,
+              "hintId": "'숟가락' berakhir batchim ㄱ, sehingga memakai 으로.",
+              "hintEn": "'숟가락' ends in ㄱ, so 으로 is correct.",
+              "hintKo": "'숟가락'은 ㄱ 받침이 있어 '숟가락으로'가 맞습니다."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

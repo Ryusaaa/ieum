@@ -13,16 +13,38 @@ enum IeumCharacterState {
 
 enum AvatarLayerCategory { hair, outfit, accessory, expression }
 
+enum AvatarAnchor { none, headTop, face, neck, back }
+
 class AvatarLayerItem {
   const AvatarLayerItem({
     required this.id,
     required this.assetId,
     required this.code,
+    this.anchor = AvatarAnchor.none,
+    this.hidesHairTop = false,
   });
 
   final String id;
   final String? assetId;
   final String code;
+  final AvatarAnchor anchor;
+  final bool hidesHairTop;
+}
+
+class AvatarAssemblyPlan {
+  const AvatarAssemblyPlan({
+    required this.orderedSlots,
+    required this.hairNode,
+    required this.useCappedHair,
+    required this.glassesEyeOffsetVoxels,
+    required this.hasAnchorConflict,
+  });
+
+  final List<String> orderedSlots;
+  final String hairNode;
+  final bool useCappedHair;
+  final int glassesEyeOffsetVoxels;
+  final bool hasAnchorConflict;
 }
 
 class AvatarLayerCatalog {
@@ -90,26 +112,33 @@ class AvatarLayerCatalog {
       id: 'glasses_01',
       assetId: 'characters.avatar_accessory_glasses_01',
       code: 'glasses',
+      anchor: AvatarAnchor.face,
     ),
     AvatarLayerItem(
       id: 'beanie_01',
       assetId: 'characters.avatar_accessory_beanie_01',
       code: 'beanie',
+      anchor: AvatarAnchor.headTop,
+      hidesHairTop: true,
     ),
     AvatarLayerItem(
       id: 'headphones_01',
       assetId: 'characters.avatar_accessory_headphones_01',
       code: 'headphones',
+      anchor: AvatarAnchor.headTop,
     ),
     AvatarLayerItem(
       id: 'scarf_01',
       assetId: 'characters.avatar_accessory_scarf_01',
       code: 'scarf',
+      anchor: AvatarAnchor.neck,
     ),
     AvatarLayerItem(
       id: 'cap_01',
       assetId: 'characters.avatar_accessory_cap_01',
       code: 'cap',
+      anchor: AvatarAnchor.headTop,
+      hidesHairTop: true,
     ),
   ];
 
@@ -157,5 +186,32 @@ class AvatarLayerCatalog {
       }
     }
     return items.first.assetId;
+  }
+
+  static AvatarAssemblyPlan resolveAssembly({
+    required String hairId,
+    required String outfitId,
+    required String accessoryId,
+    required String expressionId,
+  }) {
+    final hair = hairItems.firstWhere(
+      (item) => item.id == hairId,
+      orElse: () => hairItems.first,
+    );
+    final accessory = accessoryItems.firstWhere(
+      (item) => item.id == accessoryId,
+      orElse: () => accessoryItems.first,
+    );
+    final useCapped = accessory.hidesHairTop;
+    final hairNode =
+        useCapped ? 'hair_${hair.code}_capped' : 'hair_${hair.code}';
+    final glassesOffset = accessory.id == 'glasses_01' ? 1 : 0;
+    return AvatarAssemblyPlan(
+      orderedSlots: const ['base', 'outfit', 'expression', 'hair', 'accessory'],
+      hairNode: hairNode,
+      useCappedHair: useCapped,
+      glassesEyeOffsetVoxels: glassesOffset,
+      hasAnchorConflict: false,
+    );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:ieum_app/core/motion/ieum_motion.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
+import 'package:ieum_app/core/widgets/animated_voxel_icon.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
 
 Future<void> showPracticeFeedbackPopup({
@@ -11,15 +12,12 @@ Future<void> showPracticeFeedbackPopup({
   String continueLabel = 'Lanjut',
   int expAwarded = 0,
 }) {
-  final reduced = IeumMotion.isReduced(context);
-  final duration = reduced ? Duration.zero : IeumMotion.medium;
-
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: false,
     barrierLabel: continueLabel,
     barrierColor: IeumColors.scrim,
-    transitionDuration: duration,
+    transitionDuration: IeumMotion.medium,
     pageBuilder: (dialogContext, _, __) {
       return _PracticeFeedbackDialog(
         isCorrect: isCorrect,
@@ -30,9 +28,6 @@ Future<void> showPracticeFeedbackPopup({
       );
     },
     transitionBuilder: (dialogContext, animation, _, child) {
-      if (reduced) {
-        return child;
-      }
       final curved = CurvedAnimation(
         parent: animation,
         curve: IeumMotion.click,
@@ -76,9 +71,6 @@ class _PracticeFeedbackDialog extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final badgeBg = isCorrect ? tokens.successFill : tokens.dangerFill;
     final badgeBorder = isCorrect ? tokens.successBorder : tokens.dangerBorder;
-    final badgeFg = isCorrect ? tokens.onSuccessFill : tokens.onDangerFill;
-    final icon =
-        isCorrect ? Icons.check_circle_outline_rounded : Icons.cancel_outlined;
 
     return Center(
       child: ConstrainedBox(
@@ -103,7 +95,7 @@ class _PracticeFeedbackDialog extends StatelessWidget {
                   Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.all(IeumSpace.s),
+                        padding: const EdgeInsets.all(IeumSpace.xs),
                         decoration: BoxDecoration(
                           color: badgeBg,
                           borderRadius: BorderRadius.circular(IeumRadius.m),
@@ -112,7 +104,13 @@ class _PracticeFeedbackDialog extends StatelessWidget {
                             width: IeumElevation.subtle,
                           ),
                         ),
-                        child: Icon(icon, color: badgeFg, size: IeumSpace.l),
+                        child: AnimatedVoxelIcon(
+                          assetId: isCorrect
+                              ? 'sprite.v04.ui_answer_correct'
+                              : 'sprite.v04.ui_answer_wrong',
+                          size: 40,
+                          playing: true,
+                        ),
                       ),
                       const SizedBox(width: IeumSpace.m),
                       Expanded(

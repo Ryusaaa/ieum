@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:ieum_app/core/feedback/audio_feedback_service.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/feedback/voice_service.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
+import 'package:ieum_app/features/auth/auth_controller.dart';
 import 'package:ieum_app/features/settings/settings_controller.dart';
 import 'package:ieum_app/routing/app_router.dart';
 import 'package:ieum_app/theme/ieum_theme.dart';
@@ -20,9 +20,7 @@ void main() {
 }
 
 class IeumApp extends ConsumerStatefulWidget {
-  const IeumApp({super.key, this.reduceMotion});
-
-  final bool? reduceMotion;
+  const IeumApp({super.key});
 
   @override
   ConsumerState<IeumApp> createState() => _IeumAppState();
@@ -61,20 +59,47 @@ class _IeumAppState extends ConsumerState<IeumApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final (themeMode, reduceMotion) = ref.watch(
-      settingsProvider.select((s) => (s.themeMode, s.reduceMotion)),
+    ref.listen<bool>(
+      authProvider.select((s) => s.isSignedIn),
+      (prev, next) {
+        if (prev == true && !next) {
+          _router.go(IeumRoutes.onboarding);
+        }
+      },
     );
-    return MotionScope(
-      reduceMotionOverride: widget.reduceMotion ?? reduceMotion,
-      child: MaterialApp.router(
-        title: 'Ieum',
-        theme: IeumTheme.light(),
-        darkTheme: IeumTheme.dark(),
-        themeMode: themeMode,
-        themeAnimationDuration: Duration.zero,
-        routerConfig: _router,
-        debugShowCheckedModeBanner: false,
-      ),
+    final themePreference = ref.watch(
+      settingsProvider.select((s) => s.themePreference),
+    );
+    final lightTheme = switch (themePreference) {
+      IeumThemePreference.sky => IeumTheme.sky(),
+      IeumThemePreference.sakura => IeumTheme.sakura(),
+      IeumThemePreference.matcha => IeumTheme.matcha(),
+      IeumThemePreference.lavender => IeumTheme.lavender(),
+      IeumThemePreference.hanji => IeumTheme.hanji(),
+      IeumThemePreference.system ||
+      IeumThemePreference.light ||
+      IeumThemePreference.dark =>
+        IeumTheme.light(),
+    };
+    final themeMode = switch (themePreference) {
+      IeumThemePreference.system => ThemeMode.system,
+      IeumThemePreference.dark => ThemeMode.dark,
+      IeumThemePreference.light ||
+      IeumThemePreference.sky ||
+      IeumThemePreference.sakura ||
+      IeumThemePreference.matcha ||
+      IeumThemePreference.lavender ||
+      IeumThemePreference.hanji =>
+        ThemeMode.light,
+    };
+    return MaterialApp.router(
+      title: 'Ieum 이음',
+      theme: lightTheme,
+      darkTheme: IeumTheme.dark(),
+      themeMode: themeMode,
+      themeAnimationDuration: Duration.zero,
+      routerConfig: _router,
+      debugShowCheckedModeBanner: false,
     );
   }
 }

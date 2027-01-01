@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:ieum_app/core/network/auth_refresh_interceptor.dart';
+import 'package:ieum_app/features/auth/auth_controller.dart';
 import 'package:ieum_app/models/profile_models.dart';
 
 class AuthTokensDto {
@@ -215,15 +217,18 @@ class HttpIeumApiClient implements IeumApiClient {
   HttpIeumApiClient({
     String? baseUrl,
     http.Client? httpClient,
+    SingleFlightTokenRefresher? tokenRefresher,
   })  : baseUrl = baseUrl ??
             const String.fromEnvironment(
               'IEUM_API_URL',
               defaultValue: 'https://ieum-backend-production.up.railway.app',
             ),
-        _client = httpClient ?? http.Client();
+        _client = httpClient ?? http.Client(),
+        _authRetry = AuthRetryInterceptor(tokenRefresher);
 
   final String baseUrl;
   final http.Client _client;
+  final AuthRetryInterceptor _authRetry;
 
   @override
   String get apiBaseUrl => baseUrl;
@@ -302,10 +307,13 @@ class HttpIeumApiClient implements IeumApiClient {
 
   @override
   Future<UserProfile> getProfile(String accessToken) async {
-    final res = await _client.get(
-      Uri.parse('$baseUrl/v1/profile'),
-      headers: {'Authorization': 'Bearer $accessToken'},
-    ).timeout(const Duration(seconds: 8));
+    final res = await _authRetry.sendWithRetry(
+      accessToken: accessToken,
+      execute: (token) => _client.get(
+        Uri.parse('$baseUrl/v1/profile'),
+        headers: {'Authorization': 'Bearer $token'},
+      ).timeout(const Duration(seconds: 8)),
+    );
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw ApiException(
@@ -321,25 +329,29 @@ class HttpIeumApiClient implements IeumApiClient {
     required String accessToken,
     required UserProfile profile,
   }) async {
-    final res = await _client
-        .patch(
-          Uri.parse('$baseUrl/v1/profile'),
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer $accessToken',
-          },
-          body: jsonEncode({
-            'display_name': profile.displayName,
-            'target_topik_level': profile.targetTopikLevel,
-            'preferred_language': profile.preferredLanguage.code,
-            'avatar_config': {
-              'base': profile.avatarConfig.base,
-              'preset': profile.avatarConfig.preset,
-              'palette': profile.avatarConfig.palette,
+    final payload = jsonEncode({
+      'display_name': profile.displayName,
+      'target_topik_level': profile.targetTopikLevel,
+      'preferred_language': profile.preferredLanguage.code,
+      'avatar_config': {
+        'base': profile.avatarConfig.base,
+        'preset': profile.avatarConfig.preset,
+        'palette': profile.avatarConfig.palette,
+      },
+    });
+    final res = await _authRetry.sendWithRetry(
+      accessToken: accessToken,
+      execute: (token) => _client
+          .patch(
+            Uri.parse('$baseUrl/v1/profile'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
             },
-          }),
-        )
-        .timeout(const Duration(seconds: 8));
+            body: payload,
+          )
+          .timeout(const Duration(seconds: 8)),
+    );
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw ApiException(
@@ -355,16 +367,20 @@ class HttpIeumApiClient implements IeumApiClient {
     required String accessToken,
     required TutorSandboxDto config,
   }) async {
-    final res = await _client
-        .put(
-          Uri.parse('$baseUrl/v1/tutor/sandbox'),
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer $accessToken',
-          },
-          body: jsonEncode(config.toJson()),
-        )
-        .timeout(const Duration(seconds: 8));
+    final payload = jsonEncode(config.toJson());
+    final res = await _authRetry.sendWithRetry(
+      accessToken: accessToken,
+      execute: (token) => _client
+          .put(
+            Uri.parse('$baseUrl/v1/tutor/sandbox'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: payload,
+          )
+          .timeout(const Duration(seconds: 8)),
+    );
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw ApiException(
@@ -387,19 +403,24 @@ class HttpIeumApiClient implements IeumApiClient {
     final endpoint = (sandbox?.useSandboxMock ?? false)
         ? '$baseUrl/v1/tutor/sandbox/preview'
         : '$baseUrl/v1/tutor/stream';
-    final request = http.Request('POST', Uri.parse(endpoint))
-      ..headers['Content-Type'] = 'application/json'
-      ..headers['Accept'] = 'text/event-stream'
-      ..headers['Authorization'] = 'Bearer $accessToken'
-      ..body = jsonEncode({
-        'prompt': prompt,
-        'language': languageCode,
-        if (history.isNotEmpty) 'history': history,
-        if (sandbox != null) 'sandbox': sandbox.toJson(),
-        if (mode != null) 'mode': mode,
-      });
-    final response =
-        await _client.send(request).timeout(const Duration(seconds: 15));
+    final payload = jsonEncode({
+      'prompt': prompt,
+      'language': languageCode,
+      if (history.isNotEmpty) 'history': history,
+      if (sandbox != null) 'sandbox': sandbox.toJson(),
+      if (mode != null) 'mode': mode,
+    });
+    final response = await _authRetry.sendStreamWithRetry(
+      accessToken: accessToken,
+      execute: (token) {
+        final request = http.Request('POST', Uri.parse(endpoint))
+          ..headers['Content-Type'] = 'application/json'
+          ..headers['Accept'] = 'text/event-stream'
+          ..headers['Authorization'] = 'Bearer $token'
+          ..body = payload;
+        return _client.send(request).timeout(const Duration(seconds: 15));
+      },
+    );
     if (response.statusCode != 200) {
       throw ApiException(response.statusCode, 'Tutor stream unavailable');
     }
@@ -429,10 +450,13 @@ class HttpIeumApiClient implements IeumApiClient {
 
   @override
   Future<List<FriendDto>> listFriends(String accessToken) async {
-    final res = await _client.get(
-      Uri.parse('$baseUrl/v1/social/friends'),
-      headers: {'Authorization': 'Bearer $accessToken'},
-    ).timeout(const Duration(seconds: 8));
+    final res = await _authRetry.sendWithRetry(
+      accessToken: accessToken,
+      execute: (token) => _client.get(
+        Uri.parse('$baseUrl/v1/social/friends'),
+        headers: {'Authorization': 'Bearer $token'},
+      ).timeout(const Duration(seconds: 8)),
+    );
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw ApiException(
@@ -451,16 +475,20 @@ class HttpIeumApiClient implements IeumApiClient {
     required String accessToken,
     required String username,
   }) async {
-    final res = await _client
-        .post(
-          Uri.parse('$baseUrl/v1/social/friends'),
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer $accessToken',
-          },
-          body: jsonEncode({'username': username}),
-        )
-        .timeout(const Duration(seconds: 8));
+    final payload = jsonEncode({'username': username});
+    final res = await _authRetry.sendWithRetry(
+      accessToken: accessToken,
+      execute: (token) => _client
+          .post(
+            Uri.parse('$baseUrl/v1/social/friends'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: payload,
+          )
+          .timeout(const Duration(seconds: 8)),
+    );
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw ApiException(
@@ -477,19 +505,23 @@ class HttpIeumApiClient implements IeumApiClient {
     required String username,
     required bool accept,
   }) async {
-    final res = await _client
-        .post(
-          Uri.parse('$baseUrl/v1/social/friends/respond'),
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer $accessToken',
-          },
-          body: jsonEncode({
-            'username': username,
-            'action': accept ? 'accept' : 'decline',
-          }),
-        )
-        .timeout(const Duration(seconds: 8));
+    final payload = jsonEncode({
+      'username': username,
+      'action': accept ? 'accept' : 'decline',
+    });
+    final res = await _authRetry.sendWithRetry(
+      accessToken: accessToken,
+      execute: (token) => _client
+          .post(
+            Uri.parse('$baseUrl/v1/social/friends/respond'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: payload,
+          )
+          .timeout(const Duration(seconds: 8)),
+    );
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw ApiException(
@@ -502,10 +534,13 @@ class HttpIeumApiClient implements IeumApiClient {
 
   @override
   Future<List<FeedPostDto>> listFeeds(String accessToken) async {
-    final res = await _client.get(
-      Uri.parse('$baseUrl/v1/social/feeds'),
-      headers: {'Authorization': 'Bearer $accessToken'},
-    ).timeout(const Duration(seconds: 8));
+    final res = await _authRetry.sendWithRetry(
+      accessToken: accessToken,
+      execute: (token) => _client.get(
+        Uri.parse('$baseUrl/v1/social/feeds'),
+        headers: {'Authorization': 'Bearer $token'},
+      ).timeout(const Duration(seconds: 8)),
+    );
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw ApiException(
@@ -525,16 +560,20 @@ class HttpIeumApiClient implements IeumApiClient {
     required String postType,
     required String body,
   }) async {
-    final res = await _client
-        .post(
-          Uri.parse('$baseUrl/v1/social/feeds'),
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer $accessToken',
-          },
-          body: jsonEncode({'post_type': postType, 'body': body}),
-        )
-        .timeout(const Duration(seconds: 8));
+    final payload = jsonEncode({'post_type': postType, 'body': body});
+    final res = await _authRetry.sendWithRetry(
+      accessToken: accessToken,
+      execute: (token) => _client
+          .post(
+            Uri.parse('$baseUrl/v1/social/feeds'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: payload,
+          )
+          .timeout(const Duration(seconds: 8)),
+    );
     final decoded = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw ApiException(
@@ -561,5 +600,7 @@ class HttpIeumApiClient implements IeumApiClient {
 }
 
 final ieumApiClientProvider = Provider<IeumApiClient>(
-  (_) => HttpIeumApiClient(),
+  (ref) => HttpIeumApiClient(
+    tokenRefresher: ref.read(authTokenRefresherProvider),
+  ),
 );

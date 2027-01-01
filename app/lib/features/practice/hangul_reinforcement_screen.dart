@@ -11,11 +11,13 @@ import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
 import 'package:ieum_app/domain/exp_policy.dart';
 import 'package:ieum_app/domain/hangul_catalog.dart';
+import 'package:ieum_app/domain/study_streak.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_avatar.dart';
 import 'package:ieum_app/features/practice/hangul_mastery_controller.dart';
 import 'package:ieum_app/features/quests/daily_quest_controller.dart';
 import 'package:ieum_app/routing/app_router.dart';
+import 'package:ieum_app/state/progress_store.dart';
 import 'package:ieum_app/state/session_controller.dart';
 
 class HangulReinforcementScreen extends ConsumerStatefulWidget {
@@ -53,11 +55,18 @@ class _HangulReinforcementScreenState
   }
 
   void _pickNextWeakest() {
-    final mastery = ref.read(hangulMasteryProvider);
+    final masteryCtrl = ref.read(hangulMasteryProvider.notifier);
     final candidates = List<HangulEntry>.from(_filteredEntries)
-      ..sort(
-        (a, b) => (mastery[a.glyph] ?? 0).compareTo(mastery[b.glyph] ?? 0),
-      );
+      ..sort((a, b) {
+        final aDue = masteryCtrl.isDueForReview(a.glyph) ? 0 : 1;
+        final bDue = masteryCtrl.isDueForReview(b.glyph) ? 0 : 1;
+        if (aDue != bDue) {
+          return aDue.compareTo(bDue);
+        }
+        return masteryCtrl
+            .stageOf(a.glyph)
+            .compareTo(masteryCtrl.stageOf(b.glyph));
+      });
     final next = candidates.firstWhere(
       (e) => e.glyph != _target.glyph,
       orElse: () => candidates.first,
@@ -84,16 +93,30 @@ class _HangulReinforcementScreenState
       IeumFeedback.play(FeedbackType.correct);
       ref
           .read(hangulMasteryProvider.notifier)
-          .recordSuccess(_target.glyph, delta: 25);
-      ref
+          .recordReviewResult(_target.glyph, passed: true);
+      final expDelta = ExpPolicy.expFor(ExpAwardEvent.hangulStrokeComplete);
+      final awarded = ref
           .read(profileProvider.notifier)
-          .addExp(ExpPolicy.expFor(ExpAwardEvent.hangulStrokeComplete));
+          .addExp(expDelta, itemKey: 'hangul_reinforce:${_target.glyph}');
+      ref.read(profileProvider.notifier).recordStudySession();
       ref
           .read(dailyQuestProvider.notifier)
           .increment(DailyQuestKind.drillPractice);
+      ref.read(studyActivityProvider.notifier).recordActivity(
+            kind: StudyActivityKind.hangul,
+            correct: true,
+            expEarned: awarded ? expDelta : 0,
+            completedSession: true,
+          );
     } else {
       IeumFeedback.play(FeedbackType.wrong);
-      ref.read(hangulMasteryProvider.notifier).recordMiss(_target.glyph);
+      ref
+          .read(hangulMasteryProvider.notifier)
+          .recordReviewResult(_target.glyph, passed: false);
+      ref.read(studyActivityProvider.notifier).recordActivity(
+            kind: StudyActivityKind.hangul,
+            correct: false,
+          );
     }
   }
 
@@ -126,44 +149,68 @@ class _HangulReinforcementScreenState
           icon: const Icon(Icons.arrow_back),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(IeumSpace.m),
-        children: [
-          _buildOverviewCard(
-            tokens: tokens,
-            profile: profile,
-            avgPct: avgPct,
-            strongCount: strongCount,
-            l10n: l10n,
-            textTheme: textTheme,
-          ),
-          const SizedBox(height: IeumSpace.m),
-          _buildDrillCard(
-            tokens: tokens,
-            options: options,
-            mastery: mastery,
-            l10n: l10n,
-            textTheme: textTheme,
-          ),
-          const SizedBox(height: IeumSpace.m),
-          _buildFilterRow(tokens, l10n),
-          const SizedBox(height: IeumSpace.s),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: entries.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              mainAxisSpacing: IeumSpace.s,
-              crossAxisSpacing: IeumSpace.s,
-              childAspectRatio: 0.95,
+      body: CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              IeumSpace.m,
+              IeumSpace.m,
+              IeumSpace.m,
+              IeumSpace.s,
             ),
-            itemBuilder: (_, idx) {
-              final entry = entries[idx];
-              final pct = (mastery[entry.glyph] ?? 0).clamp(0, 100);
-              final active = entry.glyph == _target.glyph;
-              return _buildLetterCard(tokens, entry, pct, active, textTheme);
-            },
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildOverviewCard(
+                    tokens: tokens,
+                    profile: profile,
+                    avgPct: avgPct,
+                    strongCount: strongCount,
+                    l10n: l10n,
+                    textTheme: textTheme,
+                  ),
+                  const SizedBox(height: IeumSpace.m),
+                  _buildDrillCard(
+                    tokens: tokens,
+                    options: options,
+                    mastery: mastery,
+                    l10n: l10n,
+                    textTheme: textTheme,
+                  ),
+                  const SizedBox(height: IeumSpace.m),
+                  _buildFilterRow(tokens, l10n),
+                  const SizedBox(height: IeumSpace.s),
+                ],
+              ),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              IeumSpace.m,
+              0,
+              IeumSpace.m,
+              IeumSpace.m,
+            ),
+            sliver: SliverGrid(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                mainAxisSpacing: IeumSpace.s,
+                crossAxisSpacing: IeumSpace.s,
+                childAspectRatio: 0.95,
+              ),
+              delegate: SliverChildBuilderDelegate(
+                (_, idx) {
+                  final entry = entries[idx];
+                  final pct = mastery[entry.glyph]?.percent ?? 0;
+                  final active = entry.glyph == _target.glyph;
+                  return _buildLetterCard(
+                      tokens, entry, pct, active, textTheme);
+                },
+                childCount: entries.length,
+                addAutomaticKeepAlives: false,
+              ),
+            ),
           ),
         ],
       ),
@@ -226,6 +273,13 @@ class _HangulReinforcementScreenState
                     color: tokens.onBannerAccent,
                   ),
                 ),
+                const SizedBox(height: IeumSpace.xxs),
+                Text(
+                  l10n.hangulReviewModeSubtitle,
+                  style: textTheme.labelSmall?.copyWith(
+                    color: tokens.onBannerAccent,
+                  ),
+                ),
               ],
             ),
           ),
@@ -237,11 +291,11 @@ class _HangulReinforcementScreenState
   Widget _buildDrillCard({
     required IeumThemeTokens tokens,
     required List<HangulEntry> options,
-    required Map<String, int> mastery,
+    required Map<String, HangulLetterProgress> mastery,
     required IeumL10n l10n,
     required TextTheme textTheme,
   }) {
-    final targetPct = (mastery[_target.glyph] ?? 0).clamp(0, 100);
+    final targetPct = mastery[_target.glyph]?.percent ?? 0;
     return PressableBlock(
       padding: const EdgeInsets.all(IeumSpace.m),
       child: Column(

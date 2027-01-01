@@ -6,34 +6,53 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+enum IeumThemePreference {
+  system,
+  light,
+  dark,
+  sky,
+  sakura,
+  matcha,
+  lavender,
+  hanji,
+}
+
 class AppSettingsState {
   const AppSettingsState({
     required this.sfxEnabled,
     required this.hapticsEnabled,
     required this.voiceOverEnabled,
-    required this.reduceMotion,
-    this.themeMode = ThemeMode.system,
+    this.themePreference = IeumThemePreference.system,
   });
 
   final bool sfxEnabled;
   final bool hapticsEnabled;
   final bool voiceOverEnabled;
-  final bool reduceMotion;
-  final ThemeMode themeMode;
+  final IeumThemePreference themePreference;
+
+  ThemeMode get themeMode => switch (themePreference) {
+        IeumThemePreference.system => ThemeMode.system,
+        IeumThemePreference.dark => ThemeMode.dark,
+        IeumThemePreference.light ||
+        IeumThemePreference.sky ||
+        IeumThemePreference.sakura ||
+        IeumThemePreference.matcha ||
+        IeumThemePreference.lavender ||
+        IeumThemePreference.hanji =>
+          ThemeMode.light,
+      };
 
   AppSettingsState copyWith({
     bool? sfxEnabled,
     bool? hapticsEnabled,
     bool? voiceOverEnabled,
-    bool? reduceMotion,
-    ThemeMode? themeMode,
+    IeumThemePreference? themePreference,
   }) {
     return AppSettingsState(
       sfxEnabled: sfxEnabled ?? this.sfxEnabled,
       hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
       voiceOverEnabled: voiceOverEnabled ?? this.voiceOverEnabled,
-      reduceMotion: reduceMotion ?? this.reduceMotion,
-      themeMode: themeMode ?? this.themeMode,
+      themePreference: themePreference ?? this.themePreference,
     );
   }
 }
@@ -42,7 +61,6 @@ class SettingsController extends Notifier<AppSettingsState> {
   static const String _sfxKey = 'ieum.settings.sfx';
   static const String _hapticsKey = 'ieum.settings.haptics';
   static const String _voiceKey = 'ieum.settings.voice_over';
-  static const String _reduceMotionKey = 'ieum.settings.reduce_motion';
   static const String _themeModeKey = 'ieum.settings.theme_mode';
 
   bool _disposed = false;
@@ -57,8 +75,7 @@ class SettingsController extends Notifier<AppSettingsState> {
       sfxEnabled: true,
       hapticsEnabled: true,
       voiceOverEnabled: true,
-      reduceMotion: true,
-      themeMode: ThemeMode.system,
+      themePreference: IeumThemePreference.system,
     );
   }
 
@@ -70,23 +87,26 @@ class SettingsController extends Notifier<AppSettingsState> {
       }
       final rawTheme = prefs.getString(_themeModeKey);
       final parsedTheme = switch (rawTheme) {
-        'light' => ThemeMode.light,
-        'dark' => ThemeMode.dark,
-        _ => ThemeMode.system,
+        'light' => IeumThemePreference.light,
+        'dark' => IeumThemePreference.dark,
+        'sky' => IeumThemePreference.sky,
+        'sakura' => IeumThemePreference.sakura,
+        'matcha' => IeumThemePreference.matcha,
+        'lavender' => IeumThemePreference.lavender,
+        'hanji' => IeumThemePreference.hanji,
+        _ => IeumThemePreference.system,
       };
       final next = AppSettingsState(
         sfxEnabled: prefs.getBool(_sfxKey) ?? state.sfxEnabled,
         hapticsEnabled: prefs.getBool(_hapticsKey) ?? state.hapticsEnabled,
         voiceOverEnabled: prefs.getBool(_voiceKey) ?? state.voiceOverEnabled,
-        reduceMotion: prefs.getBool(_reduceMotionKey) ?? state.reduceMotion,
-        themeMode: parsedTheme,
+        themePreference: parsedTheme,
       );
       _syncFeedbackService(next);
       final changed = next.sfxEnabled != state.sfxEnabled ||
           next.hapticsEnabled != state.hapticsEnabled ||
           next.voiceOverEnabled != state.voiceOverEnabled ||
-          next.reduceMotion != state.reduceMotion ||
-          next.themeMode != state.themeMode;
+          next.themePreference != state.themePreference;
       if (changed) {
         state = next;
       }
@@ -119,21 +139,20 @@ class SettingsController extends Notifier<AppSettingsState> {
     unawaited(_saveBool(_voiceKey, enabled));
   }
 
-  void setReduceMotion(bool enabled) {
-    state = state.copyWith(reduceMotion: enabled);
-    IeumFeedback.play(enabled ? FeedbackType.toggle : FeedbackType.toggleOff);
-    unawaited(_saveBool(_reduceMotionKey, enabled));
-  }
-
-  void setThemeMode(ThemeMode mode) {
-    if (state.themeMode == mode) {
+  void setThemePreference(IeumThemePreference preference) {
+    if (state.themePreference == preference) {
       return;
     }
-    state = state.copyWith(themeMode: mode);
-    final raw = switch (mode) {
-      ThemeMode.light => 'light',
-      ThemeMode.dark => 'dark',
-      ThemeMode.system => 'system',
+    state = state.copyWith(themePreference: preference);
+    final raw = switch (preference) {
+      IeumThemePreference.light => 'light',
+      IeumThemePreference.dark => 'dark',
+      IeumThemePreference.sky => 'sky',
+      IeumThemePreference.sakura => 'sakura',
+      IeumThemePreference.matcha => 'matcha',
+      IeumThemePreference.lavender => 'lavender',
+      IeumThemePreference.hanji => 'hanji',
+      IeumThemePreference.system => 'system',
     };
     unawaited(_saveString(_themeModeKey, raw));
   }

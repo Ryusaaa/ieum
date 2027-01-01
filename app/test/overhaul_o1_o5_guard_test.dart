@@ -4,7 +4,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ieum_app/core/motion/ieum_motion.dart';
 import 'package:ieum_app/core/theme/ieum_theme_tokens.dart';
 import 'package:ieum_app/core/widgets/ieum_connecting_progress.dart';
 import 'package:ieum_app/features/practice/topik_screen.dart';
@@ -86,8 +85,16 @@ void main() {
       }
     });
 
-    test('both Light and Dark IeumThemeTokens pass WCAG 4.5:1 contrast', () {
-      for (final tokens in [IeumThemeTokens.light(), IeumThemeTokens.dark()]) {
+    test('Light, Dark, and Sky IeumThemeTokens pass WCAG 4.5:1 contrast', () {
+      for (final tokens in [
+        IeumThemeTokens.light(),
+        IeumThemeTokens.dark(),
+        IeumThemeTokens.sky(),
+        IeumThemeTokens.sakura(),
+        IeumThemeTokens.matcha(),
+        IeumThemeTokens.lavender(),
+        IeumThemeTokens.hanji(),
+      ]) {
         expect(
           _contrastRatio(tokens.textPrimary, tokens.background),
           greaterThanOrEqualTo(4.5),
@@ -104,30 +111,15 @@ void main() {
           _contrastRatio(tokens.onSecondaryAction, tokens.secondaryAction),
           greaterThanOrEqualTo(4.5),
         );
+        expect(
+          _contrastRatio(tokens.onSelectedFill, tokens.selectedFill),
+          greaterThanOrEqualTo(4.5),
+        );
       }
     });
   });
 
   group('Overhaul motion & accessibility', () {
-    testWidgets(
-      'IeumMotion.resolve returns Duration.zero when disableAnimations is true',
-      (tester) async {
-        late Duration resolved;
-        await tester.pumpWidget(
-          MediaQuery(
-            data: const MediaQueryData(disableAnimations: true),
-            child: Builder(
-              builder: (context) {
-                resolved = IeumMotion.resolve(context, IeumMotion.medium);
-                return const SizedBox.shrink();
-              },
-            ),
-          ),
-        );
-        expect(resolved, Duration.zero);
-      },
-    );
-
     testWidgets(
       'IeumConnectingProgress, TopikPracticeScreen, and SettingsScreen render cleanly at 1.5x text scale in dark mode',
       (tester) async {
@@ -160,6 +152,23 @@ void main() {
           ProviderScope(
             child: MaterialApp(
               theme: IeumTheme.dark(),
+              home: MediaQuery(
+                data: const MediaQueryData(
+                  size: Size(360, 640),
+                  textScaler: TextScaler.linear(1.5),
+                ),
+                child: const SettingsScreen(),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              theme: IeumTheme.sky(),
               home: MediaQuery(
                 data: const MediaQueryData(
                   size: Size(360, 640),

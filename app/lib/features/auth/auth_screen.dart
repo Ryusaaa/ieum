@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
+import 'package:ieum_app/core/widgets/ieum_popup_dialog.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/stagger_in.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
@@ -80,6 +81,67 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       context.go(IeumRoutes.home);
     } else {
       IeumFeedback.play(FeedbackType.error);
+    }
+  }
+
+  Future<void> _submitGoogle(IeumL10n l10n) async {
+    final notifier = ref.read(authProvider.notifier);
+    final ok = await notifier.loginWithGoogle();
+    if (!mounted) {
+      return;
+    }
+    if (ok) {
+      _didAutoNavigate = true;
+      IeumFeedback.play(FeedbackType.correct);
+      context.go(IeumRoutes.home);
+      return;
+    }
+    final pendingToken = ref.read(authProvider).pendingGoogleIdToken;
+    if (pendingToken != null && pendingToken.isNotEmpty) {
+      await _promptLinkPassword(l10n);
+    }
+  }
+
+  Future<void> _promptLinkPassword(IeumL10n l10n) async {
+    final pwdController = TextEditingController();
+    final submitted = await showIeumPopupDialog<bool>(
+      context: context,
+      icon: Icons.link_rounded,
+      title: l10n.googleLinkTitle,
+      secondaryLabel: l10n.contentCancelCta,
+      primaryLabel: l10n.googleLinkCta,
+      onPrimary: () => Navigator.of(context).pop(true),
+      body: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(l10n.googleLinkBody),
+          const SizedBox(height: IeumSpace.s),
+          TextField(
+            controller: pwdController,
+            obscureText: true,
+            decoration: InputDecoration(
+              labelText: l10n.passwordLabel,
+              border: const OutlineInputBorder(),
+            ),
+          ),
+        ],
+      ),
+    );
+    final password = pwdController.text;
+    pwdController.dispose();
+    if (!mounted) {
+      return;
+    }
+    if (submitted != true || password.isEmpty) {
+      ref.read(authProvider.notifier).clearPendingGoogleLink();
+      return;
+    }
+    final ok =
+        await ref.read(authProvider.notifier).linkGoogleWithPassword(password);
+    if (ok && mounted) {
+      _didAutoNavigate = true;
+      IeumFeedback.play(FeedbackType.correct);
+      context.go(IeumRoutes.home);
     }
   }
 
@@ -175,6 +237,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 expand: true,
                 isLoading: auth.isLoading,
                 onTap: _submit,
+              ),
+              const SizedBox(height: IeumSpace.s),
+              VoxelButton(
+                label: l10n.continueWithGoogle,
+                variant: VoxelButtonVariant.surface,
+                expand: true,
+                leading: const Icon(Icons.g_mobiledata_rounded, size: 22),
+                onTap: auth.isLoading ? null : () => _submitGoogle(l10n),
               ),
               const SizedBox(height: IeumSpace.s),
               VoxelButton(
@@ -408,9 +478,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             child: PressableBlock(
               onTap: () => ref.read(profileProvider.notifier).setLanguage(lang),
               feedbackType: FeedbackType.toggle,
-              backgroundColor: active ? tokens.secondaryAction : tokens.surface,
-              borderColor:
-                  active ? tokens.secondaryActionBorder : tokens.border,
+              backgroundColor: active ? tokens.selectedFill : tokens.surface,
+              borderColor: active ? tokens.selectedBorder : tokens.border,
               borderRadius: IeumRadius.s,
               padding: const EdgeInsets.symmetric(vertical: IeumSpace.s),
               child: Center(
@@ -419,8 +488,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   style: TextStyle(
                     fontSize: IeumTypography.captionSize,
                     fontWeight: FontWeight.w700,
-                    color:
-                        active ? tokens.onSecondaryAction : tokens.textPrimary,
+                    color: active ? tokens.onSelectedFill : tokens.textPrimary,
                   ),
                 ),
               ),

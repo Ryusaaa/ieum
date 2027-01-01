@@ -8,7 +8,6 @@ import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/feedback/voice_service.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
 import 'package:ieum_app/core/motion/ieum_motion.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/core/widgets/animated_voxel_icon.dart';
 import 'package:ieum_app/core/widgets/ieum_bottom_nav.dart';
@@ -18,6 +17,7 @@ import 'package:ieum_app/core/widgets/practice_feedback_popup.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
 import 'package:ieum_app/domain/exp_policy.dart';
+import 'package:ieum_app/domain/study_streak.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_avatar.dart';
 import 'package:ieum_app/features/content/content_controller.dart';
@@ -28,6 +28,7 @@ import 'package:ieum_app/features/rewards/celebration_dialog.dart';
 import 'package:ieum_app/features/settings/settings_controller.dart';
 import 'package:ieum_app/models/profile_models.dart';
 import 'package:ieum_app/routing/app_router.dart';
+import 'package:ieum_app/state/progress_store.dart';
 import 'package:ieum_app/state/session_controller.dart';
 import 'package:ieum_app/state/srs_controller.dart';
 
@@ -167,11 +168,23 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
     IeumFeedback.play(isGood ? FeedbackType.correct : FeedbackType.wrong);
     ref.read(srsProvider.notifier).reviewCard(cardId, grade);
     ref.read(dailyQuestProvider.notifier).increment(DailyQuestKind.reviewCards);
+    var expAwarded = 0;
     if (isGood) {
-      ref
+      final delta = ExpPolicy.expFor(ExpAwardEvent.srsReviewGood);
+      final awarded = ref
           .read(profileProvider.notifier)
-          .addExp(ExpPolicy.expFor(ExpAwardEvent.srsReviewGood));
+          .addExp(delta, itemKey: 'srs:$cardId');
+      if (awarded) {
+        expAwarded = delta;
+      }
     }
+    ref.read(profileProvider.notifier).recordStudySession();
+    ref.read(studyActivityProvider.notifier).recordActivity(
+          kind: StudyActivityKind.vocab,
+          correct: isGood,
+          expEarned: expAwarded,
+          completedSession: true,
+        );
     final remaining =
         ref.read(srsProvider).dueCards(DateTime.now().toUtc()).length;
     setState(() {
@@ -217,7 +230,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
       IeumFeedback.play(FeedbackType.correct);
     } else {
       IeumFeedback.play(FeedbackType.wrong);
-      if (!MotionScope.of(context).reduceMotion) {
+      if (mounted) {
         _shakeController.forward(from: 0);
       }
     }
@@ -247,13 +260,19 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
   Widget build(BuildContext context) {
     final tokens = context.ieumTokens;
     final deck = ref.watch(srsProvider);
-    final profile = ref.watch(profileProvider);
+    final preferredLanguage = ref.watch(
+      profileProvider.select((p) => p.preferredLanguage),
+    );
+    final avatarConfig = ref.watch(
+      profileProvider.select((p) => p.avatarConfig),
+    );
     final due = deck.dueCards(DateTime.now().toUtc());
-    final l10n = IeumL10n.of(profile.preferredLanguage);
+    final l10n = IeumL10n.of(preferredLanguage);
     final textTheme = Theme.of(context).textTheme;
     final total = deck.cards.length;
     final completed = (total - due.length).clamp(0, total);
-    final progressValue = total == 0 ? 1.0 : completed / total;
+    final currentIndex = due.isEmpty ? total : (completed + 1).clamp(1, total);
+    final progressValue = total == 0 ? 1.0 : currentIndex / total;
 
     return Scaffold(
       body: SafeArea(
@@ -265,8 +284,8 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
               _buildTopProgress(
                 tokens: tokens,
                 context: context,
-                profile: profile,
-                completed: completed,
+                avatarConfig: avatarConfig,
+                completed: currentIndex,
                 total: total,
                 progressValue: progressValue,
               ),
@@ -289,7 +308,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
                         tokens: tokens,
                         due: due,
                         allCards: deck.cards,
-                        profile: profile,
+                        preferredLanguage: preferredLanguage,
                         l10n: l10n,
                         textTheme: textTheme,
                       ),
@@ -305,7 +324,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
   Widget _buildTopProgress({
     required IeumThemeTokens tokens,
     required BuildContext context,
-    required UserProfile profile,
+    required AvatarConfig avatarConfig,
     required int completed,
     required int total,
     required double progressValue,
@@ -336,7 +355,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
         ),
         const SizedBox(width: IeumSpace.xs),
         VoxelAvatar(
-          config: profile.avatarConfig,
+          config: avatarConfig,
           size: IeumSpace.xxl,
           state: _avatarState,
         ),
@@ -364,9 +383,8 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
         PressableBlock(
           onTap: () => setState(() => _slowVoice = !_slowVoice),
           feedbackType: FeedbackType.toggle,
-          backgroundColor: _slowVoice ? tokens.secondaryAction : tokens.surface,
-          borderColor:
-              _slowVoice ? tokens.secondaryActionBorder : tokens.border,
+          backgroundColor: _slowVoice ? tokens.selectedFill : tokens.surface,
+          borderColor: _slowVoice ? tokens.selectedBorder : tokens.border,
           borderRadius: IeumRadius.pill,
           padding: const EdgeInsets.symmetric(
             horizontal: IeumSpace.m,
@@ -377,7 +395,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
             style: TextStyle(
               fontSize: IeumTypography.captionSize,
               fontWeight: FontWeight.w700,
-              color: _slowVoice ? tokens.onSecondaryAction : tokens.textPrimary,
+              color: _slowVoice ? tokens.onSelectedFill : tokens.textPrimary,
             ),
           ),
         ),
@@ -394,8 +412,8 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
     return PressableBlock(
       onTap: onTap,
       feedbackType: FeedbackType.tab,
-      backgroundColor: active ? tokens.secondaryAction : tokens.surface,
-      borderColor: active ? tokens.secondaryActionBorder : tokens.border,
+      backgroundColor: active ? tokens.selectedFill : tokens.surface,
+      borderColor: active ? tokens.selectedBorder : tokens.border,
       borderRadius: IeumRadius.pill,
       shadowDepth: active ? IeumElevation.subtle : IeumElevation.none,
       padding: const EdgeInsets.symmetric(
@@ -407,7 +425,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
         style: TextStyle(
           fontSize: IeumTypography.captionSize,
           fontWeight: FontWeight.w700,
-          color: active ? tokens.onSecondaryAction : tokens.textPrimary,
+          color: active ? tokens.onSelectedFill : tokens.textPrimary,
         ),
       ),
     );
@@ -443,15 +461,13 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
     required IeumThemeTokens tokens,
     required List<VocabCard> due,
     required List<VocabCard> allCards,
-    required UserProfile profile,
+    required PreferredLanguage preferredLanguage,
     required IeumL10n l10n,
     required TextTheme textTheme,
   }) {
     final card = due.first;
-    final motion = MotionScope.of(context);
-    final meaning = card.meaningFor(profile.preferredLanguage);
-    final exampleTranslation =
-        card.exampleTranslationFor(profile.preferredLanguage);
+    final meaning = card.meaningFor(preferredLanguage);
+    final exampleTranslation = card.exampleTranslationFor(preferredLanguage);
 
     return SingleChildScrollView(
       child: Column(
@@ -462,9 +478,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
           AnimatedBuilder(
             animation: _shakeController,
             builder: (context, child) {
-              final dx = motion.reduceMotion
-                  ? 0.0
-                  : math.sin(_shakeController.value * math.pi * 4) * 6.0;
+              final dx = math.sin(_shakeController.value * math.pi * 4) * 6.0;
               return Transform.translate(offset: Offset(dx, 0), child: child);
             },
             child: Dismissible(
@@ -481,23 +495,17 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
                 padding: const EdgeInsets.all(IeumSpace.l),
                 child: Column(
                   children: [
-                    Image.asset(
-                      AssetCatalog.resolve(
-                        'world.learning_objects.srs_flashcard',
-                      ),
-                      width: 68,
-                      height: 68,
-                    ),
-                    const SizedBox(height: IeumSpace.s),
                     Text(
                       card.hangul,
                       style: textTheme.headlineMedium?.copyWith(
                         fontSize: IeumTypography.flashcardSize,
                       ),
                     ),
-                    const SizedBox(height: IeumSpace.xs),
-                    Text(card.romanization, style: textTheme.bodySmall),
                     if (_revealed) ...[
+                      if (card.romanization.isNotEmpty) ...[
+                        const SizedBox(height: IeumSpace.xs),
+                        Text(card.romanization, style: textTheme.bodySmall),
+                      ],
                       const SizedBox(height: IeumSpace.m),
                       Text(
                         meaning,
@@ -506,8 +514,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
                         ),
                       ),
                       if (card.isMachineTranslated ||
-                          card.isFallbackEnglishFor(
-                              profile.preferredLanguage)) ...[
+                          card.isFallbackEnglishFor(preferredLanguage)) ...[
                         const SizedBox(height: IeumSpace.xs),
                         Wrap(
                           spacing: IeumSpace.s,
@@ -575,10 +582,10 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
                     VoxelButton(
                       label: l10n.playVoiceOver,
                       variant: VoxelButtonVariant.secondary,
-                      leading: const AnimatedVoxelIcon(
-                        assetId: 'ui.icon.speaker',
-                        size: 22,
-                        playing: false,
+                      leading: Icon(
+                        Icons.volume_up_rounded,
+                        size: 20,
+                        color: tokens.onSecondaryAction,
                       ),
                       onTap: () => _speakCard(card.hangul),
                     ),
@@ -645,7 +652,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
               tokens,
               card,
               allCards,
-              profile.preferredLanguage,
+              preferredLanguage,
               meaning,
               l10n,
               textTheme,
@@ -717,66 +724,94 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: IeumSpace.s,
-          crossAxisSpacing: IeumSpace.s,
-          childAspectRatio: 2.3,
-          children: List.generate(options.length, (idx) {
-            final selected = _selectedOption == idx;
-            final isRight = selected && _answerCorrect == true;
-            final isWrong = selected && _answerCorrect == false;
-            return PressableBlock(
-              onTap: () => _selectQuizOption(idx, correctIndex, card, language),
-              backgroundColor: isRight
-                  ? tokens.successFill.withValues(alpha: 0.32)
-                  : isWrong
-                      ? tokens.dangerFill.withValues(alpha: 0.16)
-                      : tokens.surface,
-              borderColor: isRight
-                  ? tokens.successBorder
-                  : isWrong
-                      ? tokens.dangerFill
-                      : tokens.border,
-              padding: const EdgeInsets.all(IeumSpace.s),
-              child: Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (isRight) ...[
-                      Icon(
-                        Icons.check_circle_outline_rounded,
-                        size: 18,
-                        color: tokens.successText,
-                      ),
-                      const SizedBox(width: IeumSpace.xs),
-                    ] else if (isWrong) ...[
-                      Icon(
-                        Icons.cancel_outlined,
-                        size: 18,
-                        color: tokens.dangerText,
-                      ),
-                      const SizedBox(width: IeumSpace.xs),
-                    ],
-                    Flexible(
-                      child: Text(
-                        options[idx],
-                        textAlign: TextAlign.center,
-                        style: textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: tokens.textPrimary,
-                        ),
-                      ),
+        for (var row = 0; row < options.length; row += 2) ...[
+          if (row > 0) const SizedBox(height: IeumSpace.s),
+          Row(
+            children: [
+              for (var col = 0; col < 2; col++) ...[
+                if (col > 0) const SizedBox(width: IeumSpace.s),
+                if (row + col < options.length)
+                  Expanded(
+                    child: _buildQuizOptionTile(
+                      idx: row + col,
+                      label: options[row + col],
+                      correctIndex: correctIndex,
+                      card: card,
+                      language: language,
+                      tokens: tokens,
+                      textTheme: textTheme,
                     ),
-                  ],
+                  )
+                else
+                  const Spacer(),
+              ],
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildQuizOptionTile({
+    required int idx,
+    required String label,
+    required int correctIndex,
+    required VocabCard card,
+    required PreferredLanguage language,
+    required IeumThemeTokens tokens,
+    required TextTheme textTheme,
+  }) {
+    final selected = _selectedOption == idx;
+    final isRight = selected && _answerCorrect == true;
+    final isWrong = selected && _answerCorrect == false;
+    return PressableBlock(
+      onTap: () => _selectQuizOption(idx, correctIndex, card, language),
+      backgroundColor: isRight
+          ? tokens.successFill.withValues(alpha: 0.32)
+          : isWrong
+              ? tokens.dangerFill.withValues(alpha: 0.16)
+              : tokens.surface,
+      borderColor: isRight
+          ? tokens.successBorder
+          : isWrong
+              ? tokens.dangerFill
+              : tokens.border,
+      padding: const EdgeInsets.symmetric(
+        horizontal: IeumSpace.s,
+        vertical: IeumSpace.m,
+      ),
+      child: Center(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (isRight) ...[
+              Icon(
+                Icons.check_circle_outline_rounded,
+                size: 18,
+                color: tokens.successText,
+              ),
+              const SizedBox(width: IeumSpace.xs),
+            ] else if (isWrong) ...[
+              Icon(
+                Icons.cancel_outlined,
+                size: 18,
+                color: tokens.dangerText,
+              ),
+              const SizedBox(width: IeumSpace.xs),
+            ],
+            Flexible(
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: tokens.textPrimary,
                 ),
               ),
-            );
-          }),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

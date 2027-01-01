@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ieum_app/core/feedback/korean_speech_normalizer.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/domain/grammar_catalog.dart';
 import 'package:ieum_app/domain/hangul_catalog.dart';
 import 'package:ieum_app/domain/topik_session.dart';
@@ -21,15 +20,21 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  test('SettingsController defaults reduceMotion on and toggles cleanly', () {
+  test('SettingsController defaults themePreference to system', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
 
-    expect(container.read(settingsProvider).reduceMotion, isTrue);
-    container.read(settingsProvider.notifier).setReduceMotion(false);
-    expect(container.read(settingsProvider).reduceMotion, isFalse);
-    container.read(settingsProvider.notifier).setReduceMotion(true);
-    expect(container.read(settingsProvider).reduceMotion, isTrue);
+    expect(
+      container.read(settingsProvider).themePreference,
+      IeumThemePreference.system,
+    );
+    container
+        .read(settingsProvider.notifier)
+        .setThemePreference(IeumThemePreference.sky);
+    expect(
+      container.read(settingsProvider).themePreference,
+      IeumThemePreference.sky,
+    );
   });
 
   test('KoreanSpeechNormalizer handles jamo, mixed text, and TOPIK blanks', () {
@@ -56,7 +61,7 @@ void main() {
     expect(TopikCatalog.sampleQuestions.length, 12);
   });
 
-  testWidgets('VoxelRoomScreen displays localized development note',
+  testWidgets('VoxelRoomScreen displays localized inventory and clear labels',
       (WidgetTester tester) async {
     for (final lang in PreferredLanguage.values) {
       final l10n = IeumL10n.of(lang);
@@ -66,36 +71,38 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const MotionScope(
-            reduceMotionOverride: true,
+          child: TickerMode(
+            enabled: false,
             child: MaterialApp(home: VoxelRoomScreen()),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text(l10n.voxelRoomDevTitle), findsOneWidget);
-      expect(find.text(l10n.voxelRoomDevBody), findsOneWidget);
+      expect(find.text(l10n.voxelRoomHint), findsOneWidget);
+      expect(find.text(l10n.voxelRoomTitle), findsOneWidget);
       container.dispose();
     }
   });
 
-  testWidgets(
-      'Bottom nav slides smoothly between tabs with default Reduce Motion',
+  testWidgets('Bottom nav slides smoothly between tabs with full motion',
       (WidgetTester tester) async {
     await tester.pumpWidget(const ProviderScope(child: IeumApp()));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.ensureVisible(find.text('Lanjut Mode Offline'));
     await tester.tap(find.text('Lanjut Mode Offline'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
     await tester.tap(find.text('TOPIK'));
-    await tester.pump(const Duration(milliseconds: 120));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Simulasi TOPIK'), findsAtLeastNWidgets(1));
 
     await tester.tap(find.text('Profil'));
-    await tester.pump(const Duration(milliseconds: 120));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Profil Pengguna'), findsOneWidget);
   });
 
@@ -116,49 +123,64 @@ void main() {
   testWidgets(
       'Hangul writing board captures drag strokes and updates mastery %',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const ProviderScope(child: IeumApp()));
+    await tester.pumpWidget(
+      const ProviderScope(child: IeumApp()),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.ensureVisible(find.text('Lanjut Mode Offline'));
     await tester.tap(find.text('Lanjut Mode Offline'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     await tester.ensureVisible(find.text('Tahap 1 • Hangul Dasar'));
     await tester.tap(find.text('Tahap 1 • Hangul Dasar'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Lanjutkan Belajar').last);
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     final board = find.byKey(const ValueKey('hangul_writing_board'));
     await tester.ensureVisible(board);
-    final start = tester.getCenter(board) - const Offset(30, 30);
-    final gesture = await tester.startGesture(start);
-    await gesture.moveBy(const Offset(60, 0));
-    await gesture.moveBy(const Offset(0, 60));
-    await gesture.moveBy(const Offset(10, 10));
-    await gesture.moveBy(const Offset(10, 10));
+    final topLeft = tester.getTopLeft(board);
+    final boxSize = tester.getSize(board);
+    final side = boxSize.shortestSide;
+    final dx = topLeft.dx + (boxSize.width - side) * 0.5;
+    final dy = topLeft.dy + (boxSize.height - side) * 0.5;
+    final p0 = Offset(dx + side * 0.18, dy + side * 0.20);
+    final p1 = Offset(dx + side * 0.82, dy + side * 0.20);
+    final p2 = Offset(dx + side * 0.82, dy + side * 0.84);
+    final gesture = await tester.startGesture(p0);
+    await gesture.moveTo(p1);
+    await gesture.moveTo(p2);
     await gesture.up();
     await tester.pump();
 
     await tester.tap(find.text('Cek Goresan'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Benar! +5 EXP'), findsOneWidget);
-    expect(find.text('25%'), findsAtLeastNWidgets(1));
+    expect(find.text('20%'), findsAtLeastNWidgets(1));
 
     await tester.tap(find.text('Penguatan Semua Huruf Hangul'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Penguatan Huruf Hangul'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsAtLeastNWidgets(1));
   });
 
-  testWidgets('Settings exposes Reduce Motion and Theme Mode controls',
+  testWidgets('Settings exposes Theme Mode controls and hides Reduce Motion',
       (WidgetTester tester) async {
     await tester.pumpWidget(const ProviderScope(child: IeumApp()));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.ensureVisible(find.text('Lanjut Mode Offline'));
     await tester.tap(find.text('Lanjut Mode Offline'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     await tester.tap(find.bySemanticsLabel('Pengaturan Aplikasi'));
-    await tester.pumpAndSettle();
-    expect(find.text('Kurangi Gerakan (Reduce Motion)'), findsOneWidget);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Kurangi Gerakan (Reduce Motion)'), findsNothing);
     expect(find.text('Tema Tampilan'), findsOneWidget);
   });
 
@@ -166,45 +188,54 @@ void main() {
       'Target TOPIK Apply refreshes and Exam focuses 1 question per page',
       (WidgetTester tester) async {
     await tester.pumpWidget(const ProviderScope(child: IeumApp()));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.ensureVisible(find.text('Lanjut Mode Offline'));
     await tester.tap(find.text('Lanjut Mode Offline'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     await tester.tap(find.text('TOPIK'));
-    await tester.pumpAndSettle();
-
-    await tester.ensureVisible(find.text('L4'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('L4'));
     await tester.pump();
-    await tester.ensureVisible(find.text('Terapkan Target'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Terapkan Target'));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    await tester.ensureVisible(find.text('4'));
+    await tester.pump();
+    await tester.tap(find.text('4'));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.byType(CircularProgressIndicator), findsAtLeastNWidgets(1));
+    expect(find.byType(LinearProgressIndicator), findsAtLeastNWidgets(1));
 
-    await tester.pumpAndSettle();
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(LinearProgressIndicator), findsNothing);
 
-    await tester.drag(find.byType(ListView).first, const Offset(0, 300));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Mulai latihan'));
-    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.text('Atur sendiri: bagian, sumber buku, jumlah'),
+    );
+    await tester.pump();
+    await tester.tap(find.text('Atur sendiri: bagian, sumber buku, jumlah'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('Opsi Lanjutan'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.text('읽기 (Reading)'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.scrollUntilVisible(
-      find.text('Mulai'),
+      find.text('Mulai').last,
       200,
       scrollable: find.byType(Scrollable).last,
     );
-    await tester.tap(find.text('Mulai'));
-    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mulai').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.textContaining('1 / '), findsOneWidget);
     expect(find.text('Berikutnya'), findsOneWidget);
 
     await tester.tap(find.text('Berikutnya'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.textContaining('2 / '), findsOneWidget);
   });
 }

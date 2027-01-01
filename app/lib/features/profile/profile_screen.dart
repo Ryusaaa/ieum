@@ -4,26 +4,16 @@ import 'package:go_router/go_router.dart';
 import 'package:ieum_app/assets/asset_catalog.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
-import 'package:ieum_app/core/network/ieum_api_client.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
-import 'package:ieum_app/core/widgets/block_progress.dart';
-import 'package:ieum_app/core/widgets/count_up.dart';
+import 'package:ieum_app/core/widgets/animated_voxel_icon.dart';
 import 'package:ieum_app/core/widgets/ieum_bottom_nav.dart';
-import 'package:ieum_app/core/widgets/ieum_connecting_progress.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
-import 'package:ieum_app/core/widgets/voxel_button.dart';
-import 'package:ieum_app/domain/readiness_calculator.dart';
-import 'package:ieum_app/features/auth/auth_controller.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_avatar.dart';
-import 'package:ieum_app/features/avatar/voxel_avatar_builder.dart';
 import 'package:ieum_app/features/social/social_controller.dart';
 import 'package:ieum_app/models/profile_models.dart';
 import 'package:ieum_app/routing/app_router.dart';
 import 'package:ieum_app/state/session_controller.dart';
-import 'package:ieum_app/state/srs_controller.dart';
-
-enum _ProfileTab { avatar, stats, social }
 
 class UserProfileScreen extends ConsumerStatefulWidget {
   const UserProfileScreen({super.key});
@@ -33,50 +23,17 @@ class UserProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
-  _ProfileTab _tab = _ProfileTab.avatar;
-  IeumCharacterState _previewState = IeumCharacterState.idle;
-  bool _saving = false;
-  String? _statusMessage;
+  static const double _passportAvatarSize = 108;
+  static const double _topikBadgeSize = 28;
 
-  Future<void> _saveProfile(IeumL10n l10n) async {
-    setState(() {
-      _saving = true;
-      _statusMessage = null;
-    });
-    final auth = ref.read(authProvider);
-    final profile = ref.read(profileProvider);
-    if (!auth.isOfflineMode && auth.accessToken.isNotEmpty) {
-      try {
-        await ref
-            .read(ieumApiClientProvider)
-            .updateProfile(accessToken: auth.accessToken, profile: profile);
-      } catch (_) {}
-    }
-    if (!mounted) {
-      return;
-    }
-    IeumFeedback.play(FeedbackType.correct);
-    setState(() {
-      _saving = false;
-      _previewState = IeumCharacterState.celebrate;
-      _statusMessage = l10n.profileSaved;
-    });
-  }
+  IeumCharacterState _previewState = IeumCharacterState.idle;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.ieumTokens;
     final profile = ref.watch(profileProvider);
-    final deck = ref.watch(srsProvider);
-    final social = ref.watch(socialProvider);
     final l10n = IeumL10n.of(profile.preferredLanguage);
     final textTheme = Theme.of(context).textTheme;
-    final mastered = deck.cards.where((c) => c.state.repetitions >= 2).length;
-    final readiness = ReadinessCalculator.computePercent(
-      masteredCards: mastered,
-      totalCards: deck.cards.length,
-      avgTopikScore: 0,
-    );
 
     return Scaffold(
       body: SafeArea(
@@ -88,20 +45,49 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
             _buildPassportCard(
               tokens: tokens,
               profile: profile,
-              social: social,
-              readiness: readiness,
               l10n: l10n,
               textTheme: textTheme,
             ),
             const SizedBox(height: IeumSpace.m),
-            _buildTabBlocks(tokens, l10n),
-            const SizedBox(height: IeumSpace.m),
-            if (_tab == _ProfileTab.avatar)
-              _buildAvatarTab(tokens, profile, l10n, textTheme)
-            else if (_tab == _ProfileTab.stats)
-              _buildStatsTab(tokens, profile, deck, readiness, l10n, textTheme)
-            else
-              _buildSocialTab(tokens, profile, social, l10n, textTheme),
+            _ProfileHubMenuTile(
+              key: const ValueKey('profile_menu_cosmetics'),
+              icon: Icons.checkroom_outlined,
+              title: l10n.profileEditCosmetics,
+              subtitle: l10n.profileEditCosmeticsSub,
+              onTap: () => context.push(IeumRoutes.avatarCosmetics),
+            ),
+            const SizedBox(height: IeumSpace.s),
+            _ProfileHubMenuTile(
+              key: const ValueKey('profile_menu_stats'),
+              icon: Icons.bar_chart_rounded,
+              title: l10n.profileStatsMenu,
+              subtitle: l10n.profileStatsMenuSub,
+              onTap: () => context.push(IeumRoutes.stats),
+            ),
+            const SizedBox(height: IeumSpace.s),
+            _ProfileHubMenuTile(
+              key: const ValueKey('profile_menu_friends'),
+              icon: Icons.group_outlined,
+              title: l10n.friendsQuickLink,
+              subtitle: l10n.profileFriendsMenuSub,
+              onTap: () => context.push(IeumRoutes.socialFeeds),
+            ),
+            const SizedBox(height: IeumSpace.s),
+            _ProfileHubMenuTile(
+              key: const ValueKey('profile_menu_room'),
+              icon: Icons.weekend_outlined,
+              title: l10n.voxelRoomTitle,
+              subtitle: l10n.profileRoomMenuSub,
+              onTap: () => context.push(IeumRoutes.voxelRoom),
+            ),
+            const SizedBox(height: IeumSpace.s),
+            _ProfileHubMenuTile(
+              key: const ValueKey('profile_menu_settings'),
+              icon: Icons.settings_outlined,
+              title: l10n.settingsTitle,
+              subtitle: l10n.profileSettingsMenuSub,
+              onTap: () => context.push(IeumRoutes.settings),
+            ),
           ],
         ),
       ),
@@ -204,627 +190,171 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
   Widget _buildPassportCard({
     required IeumThemeTokens tokens,
     required UserProfile profile,
-    required SocialState social,
-    required int readiness,
     required IeumL10n l10n,
     required TextTheme textTheme,
   }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: tokens.surface,
-        borderRadius: BorderRadius.circular(IeumRadius.l),
-        border: Border.all(
-          color: tokens.border,
-          width: tokens.cardBorderWidth,
-        ),
-        boxShadow: IeumShadows.blockLip(
-          color: tokens.border,
-          depth: IeumElevation.raised,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              IeumSpace.m,
-              IeumSpace.mMinus,
-              IeumSpace.m,
-              IeumSpace.xs,
-            ),
-            child: Row(
-              children: [
-                _dot(tokens.primaryAction),
-                const SizedBox(width: IeumSpace.xs),
-                _dot(tokens.badgeAccent),
-                const SizedBox(width: IeumSpace.xs),
-                _dot(tokens.successFill),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: IeumSpace.s,
-                    vertical: IeumSpace.xxs,
-                  ),
-                  decoration: BoxDecoration(
-                    color: tokens.secondaryAction,
-                    borderRadius: BorderRadius.circular(IeumRadius.xs),
-                  ),
-                  child: Text(
-                    'TOPIK ${profile.targetTopikLevel}',
-                    style: TextStyle(
-                      fontSize: IeumTypography.microSize,
-                      fontWeight: FontWeight.w700,
-                      color: tokens.onSecondaryAction,
-                    ),
-                  ),
-                ),
-              ],
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(IeumRadius.m),
+      child: Container(
+        padding: const EdgeInsets.all(IeumSpace.m),
+        decoration: BoxDecoration(
+          color: tokens.bannerBackground,
+          border: Border(
+            bottom: BorderSide(
+              color: tokens.badgeAccent,
+              width: IeumSpace.s,
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              IeumSpace.m,
-              IeumSpace.xs,
-              IeumSpace.m,
-              IeumSpace.m,
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Column(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(IeumSpace.xs),
-                      decoration: BoxDecoration(
-                        color: tokens.surfaceMuted,
-                        borderRadius: BorderRadius.circular(IeumRadius.m),
-                        border: Border.all(color: tokens.border),
-                      ),
-                      child: VoxelAvatar(
-                        config: profile.avatarConfig,
-                        size: 96,
-                        state: _previewState,
-                        enableRotateDrag: true,
-                        onTap: () => setState(
-                          () => _previewState = IeumCharacterState.cheer,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: IeumSpace.xs),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: IeumSpace.s,
-                        vertical: IeumSpace.xxs,
-                      ),
-                      decoration: BoxDecoration(
-                        color: tokens.badgeAccent,
-                        borderRadius: BorderRadius.circular(IeumRadius.pill),
-                        border: Border.all(color: tokens.badgeAccentBorder),
-                      ),
-                      child: Text(
-                        'Lv.${profile.stats.level}',
-                        style: TextStyle(
-                          fontSize: IeumTypography.microSize,
-                          fontWeight: FontWeight.w700,
-                          color: tokens.onBadgeAccent,
-                        ),
-                      ),
-                    ),
-                  ],
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            RepaintBoundary(
+              child: VoxelAvatar(
+                config: profile.avatarConfig,
+                size: _passportAvatarSize,
+                state: _previewState,
+                useAnimatedSprite: true,
+                enableRotateDrag: true,
+                onTap: () => setState(
+                  () => _previewState = IeumCharacterState.cheer,
                 ),
-                const SizedBox(width: IeumSpace.m),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              ),
+            ),
+            const SizedBox(width: IeumSpace.m),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Text(
-                        profile.displayName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: IeumSpace.xxs),
-                      Text(
-                        l10n.usernameTag(profile.effectiveUsername),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: tokens.textSecondary,
-                          fontWeight: FontWeight.w700,
+                      Expanded(
+                        child: Text(
+                          '이음 학생증',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: IeumTypography.displayFontFamily,
+                            fontSize: IeumTypography.titleSize,
+                            color: tokens.onBannerPrimary,
+                          ),
                         ),
                       ),
-                      const SizedBox(height: IeumSpace.s),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              l10n.topikReadyLabel,
-                              style: textTheme.labelSmall,
-                            ),
-                          ),
-                          Text(
-                            '$readiness%',
-                            style: textTheme.labelSmall?.copyWith(
-                              color: tokens.textPrimary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: IeumSpace.xs),
-                      IeumConnectingProgress(
-                        value: readiness / 100,
-                        blocks: 5,
+                      AnimatedVoxelIcon(
+                        assetId:
+                            'sprite.v04.ui_badge_topik${profile.targetTopikLevel.clamp(1, 6)}_shine',
+                        size: _topikBadgeSize,
                       ),
                     ],
                   ),
-                ),
-              ],
-            ),
-          ),
-          Divider(height: IeumElevation.subtle, color: tokens.border),
-          IntrinsicHeight(
-            child: Row(
-              children: [
-                Expanded(
-                  child: _metricCell(
-                    tokens: tokens,
-                    textTheme: textTheme,
-                    label: 'EXP',
-                    child: CountUp(
-                      value: profile.stats.exp,
-                      style: textTheme.titleSmall,
+                  const SizedBox(height: IeumSpace.xxs),
+                  Text(
+                    'Kartu Pelajar · @${profile.effectiveUsername}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: tokens.onBannerAccent,
                     ),
                   ),
-                ),
-                VerticalDivider(
-                  width: IeumElevation.subtle,
-                  color: tokens.border,
-                ),
-                Expanded(
-                  child: _metricCell(
-                    tokens: tokens,
-                    textTheme: textTheme,
-                    label: 'Streak',
-                    child: Text(
-                      l10n.daysLabel(profile.stats.streakDays),
-                      style: textTheme.titleSmall,
+                  const SizedBox(height: IeumSpace.xs),
+                  Text(
+                    'Lv.${profile.stats.level} · TOPIK ${profile.targetTopikLevel}',
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: tokens.onBannerPrimary,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                ),
-                VerticalDivider(
-                  width: IeumElevation.subtle,
-                  color: tokens.border,
-                ),
-                Expanded(
-                  child: _metricCell(
-                    tokens: tokens,
-                    textTheme: textTheme,
-                    label: l10n.friendListTitle,
-                    child: Text(
-                      '${social.acceptedFriends.length}',
-                      style: textTheme.titleSmall,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _dot(Color color) {
-    return Container(
-      width: IeumSpace.s,
-      height: IeumSpace.s,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(IeumRadius.xs),
-      ),
-    );
-  }
-
-  Widget _metricCell({
-    required IeumThemeTokens tokens,
-    required TextTheme textTheme,
-    required String label,
-    required Widget child,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        vertical: IeumSpace.sPlus,
-        horizontal: IeumSpace.s,
-      ),
-      child: Column(
-        children: [
-          child,
-          const SizedBox(height: IeumSpace.xxs),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: textTheme.labelSmall,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTabBlocks(IeumThemeTokens tokens, IeumL10n l10n) {
-    final tabs = [
-      (_ProfileTab.avatar, l10n.tabAvatar),
-      (_ProfileTab.stats, l10n.tabStats),
-      (_ProfileTab.social, l10n.tabSocial),
-    ];
-    return Row(
-      children: [
-        for (var i = 0; i < tabs.length; i++) ...[
-          if (i > 0) const SizedBox(width: IeumSpace.s),
-          Expanded(
-            child: PressableBlock(
-              onTap: () => setState(() => _tab = tabs[i].$1),
-              feedbackType: FeedbackType.tab,
-              backgroundColor:
-                  _tab == tabs[i].$1 ? tokens.secondaryAction : tokens.surface,
-              borderColor: _tab == tabs[i].$1
-                  ? tokens.secondaryActionBorder
-                  : tokens.border,
-              shadowColor: _tab == tabs[i].$1
-                  ? tokens.secondaryActionBorder
-                  : tokens.border,
-              borderRadius: IeumRadius.s,
-              shadowDepth: _tab == tabs[i].$1
-                  ? IeumElevation.raised
-                  : IeumElevation.none,
-              padding: const EdgeInsets.symmetric(
-                vertical: IeumSpace.sPlus,
-                horizontal: IeumSpace.xs,
-              ),
-              child: Center(
-                child: Text(
-                  tabs[i].$2,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: IeumTypography.captionSize,
-                    fontWeight: FontWeight.w700,
-                    color: _tab == tabs[i].$1
-                        ? tokens.onSecondaryAction
-                        : tokens.textPrimary,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildAvatarTab(
-    IeumThemeTokens tokens,
-    UserProfile profile,
-    IeumL10n l10n,
-    TextTheme textTheme,
-  ) {
-    final controller = ref.read(profileProvider.notifier);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        PressableBlock(
-          padding: const EdgeInsets.all(IeumSpace.m),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l10n.avatarPresets, style: textTheme.titleSmall),
-              const SizedBox(height: IeumSpace.s),
-              Row(
-                children: AvatarConfig.allowedPresets.map((preset) {
-                  final selected = profile.avatarConfig.preset == preset;
-                  return Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: IeumSpace.xs,
-                      ),
-                      child: PressableBlock(
-                        onTap: () {
-                          controller.selectPreset(preset);
-                          setState(
-                            () => _previewState = IeumCharacterState.tryOn,
-                          );
-                        },
-                        feedbackType: FeedbackType.avatarPop,
-                        backgroundColor:
-                            selected ? tokens.surfaceMuted : tokens.surface,
-                        borderColor:
-                            selected ? tokens.primaryAction : tokens.border,
-                        borderWidth:
-                            selected ? IeumSpace.xxs : tokens.cardBorderWidth,
-                        padding: const EdgeInsets.all(IeumSpace.s),
-                        child: Center(
-                          child: Image.asset(
-                            AssetCatalog.resolve('characters.avatar_$preset'),
-                            width: 52,
-                            height: 52,
-                          ),
+                  const SizedBox(height: IeumSpace.xxs),
+                  Consumer(
+                    builder: (_, cardRef, __) {
+                      final friendCount = cardRef.watch(
+                        socialProvider.select((s) => s.acceptedFriends.length),
+                      );
+                      return Text(
+                        '${l10n.daysLabel(profile.stats.streakDays)} · $friendCount ${l10n.friendListTitle}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: tokens.onBannerAccent,
                         ),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: IeumSpace.m),
-        PressableBlock(
-          padding: const EdgeInsets.all(IeumSpace.m),
-          child: VoxelAvatarBuilder(
-            layers: profile.avatarConfig.layers,
-            onChanged: (layers) {
-              controller.updateAvatarLayers(layers);
-              setState(() => _previewState = IeumCharacterState.tryOn);
-            },
-          ),
-        ),
-        if (_statusMessage != null) ...[
-          const SizedBox(height: IeumSpace.s),
-          Text(
-            _statusMessage!,
-            textAlign: TextAlign.center,
-            style: textTheme.bodySmall?.copyWith(
-              color: tokens.successText,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-        const SizedBox(height: IeumSpace.m),
-        VoxelButton(
-          label: l10n.saveProfile,
-          variant: VoxelButtonVariant.primary,
-          expand: true,
-          isLoading: _saving,
-          onTap: () => _saveProfile(l10n),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildStatsTab(
-    IeumThemeTokens tokens,
-    UserProfile profile,
-    SrsDeckState deck,
-    int readiness,
-    IeumL10n l10n,
-    TextTheme textTheme,
-  ) {
-    return Column(
-      children: [
-        PressableBlock(
-          padding: const EdgeInsets.all(IeumSpace.m),
-          child: Row(
-            children: [
-              Image.asset(
-                AssetCatalog.resolve('world.learning_objects.progress_trophy'),
-                width: 56,
-                height: 56,
-              ),
-              const SizedBox(width: IeumSpace.m),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    CountUp(
-                      value: profile.stats.exp,
-                      suffix: ' EXP',
-                      style: textTheme.titleMedium,
-                    ),
-                    Text(
-                      'Lv.${profile.stats.level} • ${l10n.daysLabel(profile.stats.streakDays)}',
-                      style: textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: IeumSpace.s),
-                    BlockProgress(value: readiness / 100, totalBlocks: 8),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: IeumSpace.s),
-        Row(
-          children: [
-            Expanded(
-              child: PressableBlock(
-                onTap: () => context.push(IeumRoutes.voxelRoom),
-                feedbackType: FeedbackType.open,
-                backgroundColor: tokens.primaryAction,
-                borderColor: tokens.primaryActionBorder,
-                shadowColor: tokens.primaryActionBorder,
-                shadowDepth: IeumElevation.raised,
-                padding: const EdgeInsets.all(IeumSpace.m),
-                child: Column(
-                  children: [
-                    Image.asset(
-                      AssetCatalog.resolve('ui.icon.menu_room'),
-                      width: 36,
-                      height: 36,
-                      cacheWidth: 96,
-                      cacheHeight: 96,
-                    ),
-                    const SizedBox(height: IeumSpace.s),
-                    Text(
-                      l10n.voxelRoomTitle,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: IeumTypography.captionSize,
-                        fontWeight: FontWeight.w700,
-                        color: tokens.onPrimaryAction,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: IeumSpace.s),
-            Expanded(
-              child: PressableBlock(
-                onTap: () => context.push(IeumRoutes.stats),
-                feedbackType: FeedbackType.open,
-                backgroundColor: tokens.surface,
-                borderColor: tokens.border,
-                shadowColor: tokens.border,
-                shadowDepth: IeumElevation.raised,
-                padding: const EdgeInsets.all(IeumSpace.m),
-                child: Column(
-                  children: [
-                    Image.asset(
-                      AssetCatalog.resolve(
-                        'world.topik_objects.topik_timer_target',
-                      ),
-                      width: 36,
-                      height: 36,
-                      cacheWidth: 96,
-                      cacheHeight: 96,
-                    ),
-                    const SizedBox(height: IeumSpace.s),
-                    Text(
-                      l10n.statsTitle,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: IeumTypography.captionSize,
-                        fontWeight: FontWeight.w700,
-                        color: tokens.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSocialTab(
-    IeumThemeTokens tokens,
-    UserProfile profile,
-    SocialState social,
-    IeumL10n l10n,
-    TextTheme textTheme,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        PressableBlock(
-          padding: const EdgeInsets.all(IeumSpace.m),
-          child: Row(
-            children: [
-              Image.asset(
-                AssetCatalog.resolve('ui.icon.friends'),
-                width: 44,
-                height: 44,
-              ),
-              const SizedBox(width: IeumSpace.m),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.usernameTag(profile.effectiveUsername),
-                      style: textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: tokens.textPrimary,
-                      ),
-                    ),
-                    Text(
-                      '${social.acceptedFriends.length} ${l10n.friendListTitle} • ${social.posts.length} Feeds',
-                      style: textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: IeumSpace.s,
-                  vertical: IeumSpace.xxs,
-                ),
-                decoration: BoxDecoration(
-                  color: social.isLiveConnected
-                      ? tokens.successFill
-                      : tokens.surfaceMuted,
-                  borderRadius: BorderRadius.circular(IeumRadius.pill),
-                  border: Border.all(
-                    color: social.isLiveConnected
-                        ? tokens.successBorder
-                        : tokens.border,
-                  ),
-                ),
-                child: Text(
-                  social.isLiveConnected
-                      ? l10n.socialLiveStatus
-                      : l10n.socialOfflineStatus,
-                  style: TextStyle(
-                    fontSize: IeumTypography.microSize,
-                    fontWeight: FontWeight.w700,
-                    color: social.isLiveConnected
-                        ? tokens.onSuccessFill
-                        : tokens.textSecondary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: IeumSpace.s),
-        VoxelButton(
-          label: l10n.openFeedsCta,
-          variant: VoxelButtonVariant.primary,
-          expand: true,
-          onTap: () => context.push(IeumRoutes.socialFeeds),
-        ),
-        const SizedBox(height: IeumSpace.s),
-        for (final post in social.posts.take(3)) ...[
-          PressableBlock(
-            padding: const EdgeInsets.all(IeumSpace.m),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(
-                    width: IeumSpace.xs,
-                    decoration: BoxDecoration(
-                      color: tokens.primaryAction,
-                      borderRadius: BorderRadius.circular(IeumRadius.pill),
-                    ),
-                  ),
-                  const SizedBox(width: IeumSpace.sPlus),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${post.displayName} (@${post.username})',
-                          style: textTheme.bodySmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: tokens.textPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: IeumSpace.xxs),
-                        Text(post.body, style: textTheme.bodySmall),
-                      ],
-                    ),
+                      );
+                    },
                   ),
                 ],
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileHubMenuTile extends StatelessWidget {
+  const _ProfileHubMenuTile({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.ieumTokens;
+    final textTheme = Theme.of(context).textTheme;
+    return PressableBlock(
+      onTap: onTap,
+      feedbackType: FeedbackType.open,
+      backgroundColor: tokens.surface,
+      borderColor: tokens.border,
+      borderRadius: IeumRadius.m,
+      padding: const EdgeInsets.symmetric(
+        horizontal: IeumSpace.m,
+        vertical: IeumSpace.mMinus,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: tokens.surfaceMuted,
+              borderRadius: BorderRadius.circular(IeumRadius.s),
+              border: Border.all(color: tokens.border),
+            ),
+            child: Icon(icon, color: tokens.textPrimary, size: 22),
           ),
-          const SizedBox(height: IeumSpace.xs),
+          const SizedBox(width: IeumSpace.m),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: tokens.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: IeumSpace.xxs),
+                Text(
+                  subtitle,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: tokens.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Icon(Icons.chevron_right, color: tokens.textSecondary),
         ],
-      ],
+      ),
     );
   }
 }

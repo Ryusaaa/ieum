@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:ieum_app/assets/asset_catalog.dart';
+import 'package:ieum_app/assets/v04_sprite_manifest.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
+import 'package:ieum_app/core/widgets/sprite_sheet_player.dart';
 import 'package:ieum_app/routing/app_router.dart';
 
 class IeumBottomNav extends StatefulWidget {
@@ -25,10 +26,10 @@ class IeumBottomNav extends StatefulWidget {
 class _IeumBottomNavState extends State<IeumBottomNav>
     with SingleTickerProviderStateMixin {
   static const Duration _slideDuration = IeumMotionTokens.normal;
-  static const double _barHeight = 68;
+  static const double _barHeight = 72;
   static const double _indicatorAccentHeight = 3;
   static const double _indicatorAccentWidth = 28;
-  static const double _iconSize = 26;
+  static const double _iconSize = 32;
   static int _lastActiveIndex = 0;
 
   static const List<String> _routes = [
@@ -68,9 +69,7 @@ class _IeumBottomNavState extends State<IeumBottomNav>
     }
     _startedInitialSlide = true;
     final clampedEnd = widget.currentIndex.clamp(0, _routes.length - 1);
-    final systemDisabled =
-        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    if (systemDisabled || _lastActiveIndex == clampedEnd) {
+    if (_lastActiveIndex == clampedEnd) {
       _slideController.value = 1;
     } else {
       _slideController.forward(from: 0);
@@ -87,13 +86,7 @@ class _IeumBottomNavState extends State<IeumBottomNav>
       _positionAnim = Tween<double>(begin: from, end: to).animate(
         CurvedAnimation(parent: _slideController, curve: Curves.easeOutCubic),
       );
-      final systemDisabled =
-          MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-      if (systemDisabled) {
-        _slideController.value = 1;
-      } else {
-        _slideController.forward(from: 0);
-      }
+      _slideController.forward(from: 0);
       _lastActiveIndex = widget.currentIndex.clamp(0, _routes.length - 1);
     }
   }
@@ -111,23 +104,23 @@ class _IeumBottomNavState extends State<IeumBottomNav>
     final items = [
       (
         label: l10n.navHome,
-        assetId: 'ui.icon.nav_home',
+        spriteId: 'sprite.v04.ui_nav_home_active',
       ),
       (
         label: l10n.navStudy,
-        assetId: 'ui.icon.nav_study',
+        spriteId: 'sprite.v04.ui_nav_learn_active',
       ),
       (
         label: l10n.navTopik,
-        assetId: 'ui.icon.nav_topik',
+        spriteId: 'sprite.v04.ui_nav_topik_active',
       ),
       (
         label: l10n.navTutor,
-        assetId: 'ui.icon.nav_tutor',
+        spriteId: 'sprite.v04.ui_nav_tutor_active',
       ),
       (
         label: l10n.navProfile,
-        assetId: 'ui.icon.nav_profile',
+        spriteId: 'sprite.v04.ui_nav_profile_active',
       ),
     ];
 
@@ -135,20 +128,17 @@ class _IeumBottomNavState extends State<IeumBottomNav>
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
-          IeumSpace.m,
+          IeumSpace.mMinus,
           IeumSpace.xs,
-          IeumSpace.m,
-          IeumSpace.s,
+          IeumSpace.mMinus,
+          IeumSpace.mMinus,
         ),
         child: Container(
           height: _barHeight,
+          padding: const EdgeInsets.all(IeumSpace.xsPlus),
           decoration: BoxDecoration(
-            color: tokens.surface,
+            color: tokens.bannerBackground,
             borderRadius: BorderRadius.circular(IeumRadius.l),
-            border: Border.all(
-              color: tokens.border,
-              width: tokens.cardBorderWidth,
-            ),
             boxShadow: IeumShadows.floatingNav,
           ),
           child: LayoutBuilder(
@@ -160,24 +150,16 @@ class _IeumBottomNavState extends State<IeumBottomNav>
                     AnimatedBuilder(
                       animation: _positionAnim,
                       builder: (context, _) {
-                        final left =
-                            (_positionAnim.value * slotWidth) + IeumSpace.xs;
+                        final left = _positionAnim.value * slotWidth;
                         return Positioned(
                           left: left,
-                          top: IeumSpace.xs,
-                          bottom: IeumSpace.xs,
-                          width: (slotWidth - IeumSpace.xs * 2).clamp(
-                            0.0,
-                            constraints.maxWidth,
-                          ),
+                          top: 0,
+                          bottom: 0,
+                          width: slotWidth,
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              color: tokens.surfaceMuted,
+                              color: tokens.surface,
                               borderRadius: BorderRadius.circular(IeumRadius.m),
-                              border: Border.all(
-                                color: tokens.border,
-                                width: tokens.cardBorderWidth,
-                              ),
                             ),
                             child: Align(
                               alignment: Alignment.bottomCenter,
@@ -202,6 +184,7 @@ class _IeumBottomNavState extends State<IeumBottomNav>
                       children: List.generate(items.length, (idx) {
                         final active = idx == widget.currentIndex;
                         final item = items[idx];
+                        final spec = V04SpriteManifest.resolve(item.spriteId);
                         return Expanded(
                           child: Semantics(
                             button: true,
@@ -228,12 +211,13 @@ class _IeumBottomNavState extends State<IeumBottomNav>
                                       active ? -IeumSpace.xxs : 0,
                                       0,
                                     ),
-                                    child: Image.asset(
-                                      AssetCatalog.resolve(item.assetId),
-                                      width: _iconSize,
-                                      height: _iconSize,
-                                      cacheWidth: 96,
-                                      cacheHeight: 96,
+                                    child: SpriteSheetPlayer(
+                                      assetId: item.spriteId,
+                                      frameCount: spec?.frameCount ?? 6,
+                                      fps: spec?.fps ?? 12,
+                                      loop: spec?.loop ?? false,
+                                      playing: active,
+                                      size: _iconSize,
                                     ),
                                   ),
                                   const SizedBox(height: IeumSpace.xxs),
@@ -249,7 +233,7 @@ class _IeumBottomNavState extends State<IeumBottomNav>
                                           : FontWeight.w500,
                                       color: active
                                           ? tokens.textPrimary
-                                          : tokens.textSecondary,
+                                          : tokens.onBannerPrimary,
                                     ),
                                   ),
                                 ],

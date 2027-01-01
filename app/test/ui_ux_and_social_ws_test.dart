@@ -3,14 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/network/ieum_api_client.dart';
 import 'package:ieum_app/features/auth/auth_controller.dart';
 import 'package:ieum_app/features/auth/auth_screen.dart';
 import 'package:ieum_app/features/dashboard/dashboard_screen.dart';
 import 'package:ieum_app/features/practice/flashcard_screen.dart';
 import 'package:ieum_app/features/profile/profile_screen.dart';
-import 'package:ieum_app/features/settings/settings_controller.dart';
 import 'package:ieum_app/features/social/social_controller.dart';
 import 'package:ieum_app/features/social/social_feeds_screen.dart';
 import 'package:ieum_app/features/social/social_socket_client.dart';
@@ -145,8 +143,8 @@ void main() {
       (tester) async {
     await tester.pumpWidget(
       ProviderScope(
-        child: MotionScope(
-          reduceMotionOverride: true,
+        child: TickerMode(
+          enabled: false,
           child: MaterialApp(
             theme: IeumTheme.light(),
             home: const AuthScreen(),
@@ -186,8 +184,8 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: MotionScope(
-          reduceMotionOverride: true,
+        child: TickerMode(
+          enabled: false,
           child: MaterialApp(
             theme: IeumTheme.light(),
             home: const LessonPracticeScreen(),
@@ -220,8 +218,8 @@ void main() {
       (tester) async {
     await tester.pumpWidget(
       ProviderScope(
-        child: MotionScope(
-          reduceMotionOverride: true,
+        child: TickerMode(
+          enabled: false,
           child: MaterialApp(
             theme: IeumTheme.light(),
             home: const DashboardScreen(),
@@ -236,8 +234,8 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        child: MotionScope(
-          reduceMotionOverride: true,
+        child: TickerMode(
+          enabled: false,
           child: MaterialApp(
             theme: IeumTheme.light(),
             home: const UserProfileScreen(),
@@ -316,8 +314,8 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: MotionScope(
-          reduceMotionOverride: true,
+        child: TickerMode(
+          enabled: false,
           child: MaterialApp(
             theme: IeumTheme.light(),
             home: const SocialFeedsScreen(),
@@ -367,12 +365,6 @@ void main() {
     await tester.tap(find.text('Tolak').first);
     await tester.pumpAndSettle();
     expect(container.read(socialProvider).incomingRequests, isEmpty);
-  });
-
-  test('SettingsController defaults reduceMotion to true', () {
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
-    expect(container.read(settingsProvider).reduceMotion, isTrue);
   });
 
   test(
@@ -432,12 +424,15 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [ieumApiClientProvider.overrideWithValue(api)],
-        child: const IeumApp(reduceMotion: true),
+        child: const IeumApp(),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump(Duration.zero);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.text('Roadmap Belajar'), findsOneWidget);
+    expect(find.text('Tahap 1 • Hangul Dasar'), findsOneWidget);
     expect(find.text('MASUK & MULAI BELAJAR'), findsNothing);
   });
 }

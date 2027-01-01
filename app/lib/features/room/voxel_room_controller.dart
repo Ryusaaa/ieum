@@ -3,83 +3,119 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ieum_app/features/voxel/voxel_room_layout.dart';
+import 'package:ieum_app/features/voxel/voxel_scene.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class VoxelRoomItem {
+  const VoxelRoomItem({
+    required this.assetId,
+    required this.label,
+    required this.category,
+  });
+
+  final String assetId;
+  final String label;
+  final String category;
+}
 
 class VoxelRoomCatalog {
   VoxelRoomCatalog._();
 
   static const int gridSize = 4;
 
-  static const List<String> placeableAssetIds = [
-    'world.learning_objects.learning_path_node',
-    'world.learning_objects.vocab_book',
-    'world.learning_objects.srs_flashcard',
-    'world.learning_objects.progress_trophy',
-    'world.topik_objects.topik_timer_target',
-    'world.hangul.hangul_tile_consonant',
-    'world.learning_objects.tutor_chat_bubble',
-    'world.topik_objects.topik_listening_object',
-    'world.topik_objects.topik_reading_object',
-    'world.topik_objects.topik_writing_object',
-    'ui.icon.flame',
-    'ui.icon.mic',
-    'ui.icon.speaker',
+  static const List<String> categories = ['Furnitur', 'Dekor', 'Musim'];
+
+  static const Set<String> wallIds = {'jendela_seoul', 'poster_hangul'};
+  static const String rugId = 'karpet';
+
+  static const List<VoxelRoomItem> items = [
+    VoxelRoomItem(
+      assetId: 'meja',
+      label: 'Meja',
+      category: 'Furnitur',
+    ),
+    VoxelRoomItem(
+      assetId: 'kursi',
+      label: 'Kursi',
+      category: 'Furnitur',
+    ),
+    VoxelRoomItem(
+      assetId: 'rak_buku',
+      label: 'Rak',
+      category: 'Furnitur',
+    ),
+    VoxelRoomItem(
+      assetId: 'lampu_meja',
+      label: 'Lampu',
+      category: 'Furnitur',
+    ),
+    VoxelRoomItem(
+      assetId: 'tanaman',
+      label: 'Tanaman',
+      category: 'Furnitur',
+    ),
+    VoxelRoomItem(
+      assetId: 'peti',
+      label: 'Peti',
+      category: 'Furnitur',
+    ),
+    VoxelRoomItem(
+      assetId: 'jendela_seoul',
+      label: 'Jendela',
+      category: 'Dekor',
+    ),
+    VoxelRoomItem(
+      assetId: 'poster_hangul',
+      label: 'Poster',
+      category: 'Dekor',
+    ),
+    VoxelRoomItem(
+      assetId: 'karpet',
+      label: 'Karpet',
+      category: 'Dekor',
+    ),
+    VoxelRoomItem(
+      assetId: 'musim_semi',
+      label: 'Sakura',
+      category: 'Musim',
+    ),
+    VoxelRoomItem(
+      assetId: 'chuseok',
+      label: 'Chuseok',
+      category: 'Musim',
+    ),
+    VoxelRoomItem(
+      assetId: 'seollal',
+      label: 'Seollal',
+      category: 'Musim',
+    ),
   ];
 
-  static const Map<String, ({String modelId, String? clip})> modelBindings = {
-    'world.learning_objects.learning_path_node': (
-      modelId: 'model3d.voxel_learning_path_node',
-      clip: 'hover',
-    ),
-    'world.learning_objects.vocab_book': (
-      modelId: 'model3d.voxel_vocab_book',
-      clip: null,
-    ),
-    'world.learning_objects.srs_flashcard': (
-      modelId: 'model3d.voxel_srs_flashcard',
-      clip: 'hover',
-    ),
-    'world.learning_objects.progress_trophy': (
-      modelId: 'model3d.voxel_progress_trophy',
-      clip: 'celebrate',
-    ),
-    'world.topik_objects.topik_timer_target': (
-      modelId: 'model3d.voxel_topik_target',
-      clip: 'pulse',
-    ),
-    'world.hangul.hangul_tile_consonant': (
-      modelId: 'model3d.voxel_hangul_tile_block',
-      clip: null,
-    ),
-    'world.learning_objects.tutor_chat_bubble': (
-      modelId: 'model3d.voxel_tutor_chat_bubble',
-      clip: 'typing',
-    ),
-    'world.topik_objects.topik_listening_object': (
-      modelId: 'model3d.voxel_topik_listening',
-      clip: 'pulse',
-    ),
-    'world.topik_objects.topik_reading_object': (
-      modelId: 'model3d.voxel_topik_reading',
-      clip: null,
-    ),
-    'world.topik_objects.topik_writing_object': (
-      modelId: 'model3d.voxel_topik_writing',
-      clip: null,
-    ),
-    'ui.icon.flame': (
-      modelId: 'model3d.voxel_streak_flame',
-      clip: 'pulse',
-    ),
-    'ui.icon.mic': (
-      modelId: 'model3d.voxel_mic_voice',
-      clip: 'pulse',
-    ),
-    'ui.icon.speaker': (
-      modelId: 'model3d.voxel_speaker_sound',
-      clip: 'pulse',
-    ),
-  };
+  static bool accepts(String itemId, int slot) => VoxelRoomSlots.accepts(
+        wallIds.contains(itemId)
+            ? VoxelItemKind.wall
+            : itemId == rugId
+                ? VoxelItemKind.rug
+                : VoxelItemKind.floor,
+        slot,
+      );
+
+  static List<String> get placeableAssetIds =>
+      items.map((item) => item.assetId).toList(growable: false);
+
+  static List<VoxelRoomItem> itemsForCategory(String category) =>
+      items.where((item) => item.category == category).toList(growable: false);
+
+  static String unlockRequirementFor(String assetId) => switch (assetId) {
+        'poster_hangul' => 'hangul',
+        'rak_buku' => 'partikel',
+        'lampu_meja' => 'konjugasi',
+        'karpet' => 'ekspresi',
+        'peti' => 'penghubung',
+        'musim_semi' || 'chuseok' || 'seollal' => 'milestone_3',
+        _ => 'starter',
+      };
 }
 
 class VoxelRoomState {
@@ -105,7 +141,7 @@ class VoxelRoomState {
 }
 
 class VoxelRoomController extends Notifier<VoxelRoomState> {
-  static const String _prefsKey = 'ieum.voxel_room.tiles';
+  static const String _prefsKey = 'ieum.voxel_room.tiles.v2';
 
   bool _disposed = false;
 
@@ -114,12 +150,9 @@ class VoxelRoomController extends Notifier<VoxelRoomState> {
     _disposed = false;
     ref.onDispose(() => _disposed = true);
     unawaited(Future<void>(_load));
-    return VoxelRoomState(
-      tiles: {
-        5: VoxelRoomCatalog.placeableAssetIds[0],
-        10: VoxelRoomCatalog.placeableAssetIds[3],
-      },
-      selectedAssetId: VoxelRoomCatalog.placeableAssetIds[1],
+    return const VoxelRoomState(
+      tiles: {0: 'rak_buku', 5: 'meja', 12: 'tanaman', 17: 'jendela_seoul'},
+      selectedAssetId: 'kursi',
     );
   }
 
@@ -159,14 +192,38 @@ class VoxelRoomController extends Notifier<VoxelRoomState> {
     }
   }
 
-  void tapTile(int index) {
+  void tapTile(int slot) {
     final updated = Map<int, String>.from(state.tiles);
     final brush = state.selectedAssetId;
+    final current = updated[slot];
     if (brush == null) {
-      updated.remove(index);
+      if (updated.remove(slot) == null) {
+        return;
+      }
+    } else if (!VoxelRoomCatalog.accepts(brush, slot)) {
+      return;
+    } else if (current != null && roomItemId(current) == brush) {
+      updated[slot] = '$brush@${(roomItemTurns(current) + 1) % 4}';
     } else {
-      updated[index] = brush;
+      updated[slot] = brush;
     }
+    _commit(updated);
+  }
+
+  void moveItem(int from, int to) {
+    final value = state.tiles[from];
+    if (value == null ||
+        state.tiles.containsKey(to) ||
+        !VoxelRoomCatalog.accepts(roomItemId(value), to)) {
+      return;
+    }
+    final updated = Map<int, String>.from(state.tiles)
+      ..remove(from)
+      ..[to] = value;
+    _commit(updated);
+  }
+
+  void _commit(Map<int, String> updated) {
     state = state.copyWith(tiles: updated);
     unawaited(_save(updated));
   }

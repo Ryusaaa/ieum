@@ -6,8 +6,11 @@ import 'package:ieum_app/features/debug/avatar_debug_screen.dart';
 import 'package:ieum_app/features/debug/widget_gallery_screen.dart';
 import 'package:ieum_app/features/practice/grammar_screen.dart';
 import 'package:ieum_app/features/practice/hangul_reinforcement_screen.dart';
+import 'package:ieum_app/features/practice/today_session_screen.dart';
+import 'package:ieum_app/features/profile/avatar_cosmetics_screen.dart';
 import 'package:ieum_app/features/room/voxel_room_screen.dart';
 import 'package:ieum_app/features/settings/settings_screen.dart';
+import 'package:ieum_app/features/social/add_friend_screen.dart';
 import 'package:ieum_app/features/social/social_feeds_screen.dart';
 import 'package:ieum_app/screens/flashcard_screen.dart';
 import 'package:ieum_app/screens/hangul_screen.dart';
@@ -24,8 +27,10 @@ class IeumRoutes {
   static const String onboarding = '/';
   static const String home = '/home';
   static const String profile = '/profile';
+  static const String avatarCosmetics = '/profile/cosmetics';
   static const String hangul = '/hangul';
   static const String hangulReinforcement = '/hangul/reinforcement';
+  static const String todaySession = '/today';
   static const String grammar = '/grammar';
   static const String flashcards = '/flashcards';
   static const String topik = '/topik';
@@ -33,6 +38,7 @@ class IeumRoutes {
   static const String stats = '/stats';
   static const String settings = '/settings';
   static const String socialFeeds = '/social/feeds';
+  static const String addFriend = '/social/add';
   static const String voxelRoom = '/room';
   static const String contentLibrary = '/library';
   static const String contentBookStudy = '/library/:slug';
@@ -72,6 +78,13 @@ GoRouter buildAppRouter() {
         ),
       ),
       GoRoute(
+        path: IeumRoutes.avatarCosmetics,
+        pageBuilder: (_, state) => buildIeumTransitionPage(
+          state: state,
+          child: const AvatarCosmeticsScreen(),
+        ),
+      ),
+      GoRoute(
         path: IeumRoutes.hangul,
         pageBuilder: (_, state) => buildIeumTransitionPage(
           state: state,
@@ -83,6 +96,13 @@ GoRouter buildAppRouter() {
         pageBuilder: (_, state) => buildIeumTransitionPage(
           state: state,
           child: const HangulReinforcementScreen(),
+        ),
+      ),
+      GoRoute(
+        path: IeumRoutes.todaySession,
+        pageBuilder: (_, state) => buildIeumTransitionPage(
+          state: state,
+          child: const TodaySessionScreen(),
         ),
       ),
       GoRoute(
@@ -135,6 +155,13 @@ GoRouter buildAppRouter() {
         pageBuilder: (_, state) => buildIeumTransitionPage(
           state: state,
           child: const SocialFeedsScreen(),
+        ),
+      ),
+      GoRoute(
+        path: IeumRoutes.addFriend,
+        pageBuilder: (_, state) => buildIeumTransitionPage(
+          state: state,
+          child: const AddFriendScreen(),
         ),
       ),
       GoRoute(

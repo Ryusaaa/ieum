@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:ieum_app/core/motion/ieum_motion.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
 
 class BlockProgress extends StatelessWidget {
@@ -27,7 +26,6 @@ class BlockProgress extends StatelessWidget {
     final resolvedEmpty = emptyColor ?? tokens.surfaceMuted;
     final clamped = value.clamp(0.0, 1.0);
     final activeCount = (clamped * totalBlocks).round();
-    final motion = MotionScope.of(context);
 
     return Semantics(
       label: semanticLabel,
@@ -48,7 +46,6 @@ class BlockProgress extends StatelessWidget {
                 emptyColor: resolvedEmpty,
                 filledBorderColor: tokens.textPrimary,
                 emptyBorderColor: tokens.border,
-                reduceMotion: motion.reduceMotion,
               ),
             ),
           );
@@ -67,7 +64,6 @@ class _VoxelBlockSegment extends StatefulWidget {
     required this.emptyColor,
     required this.filledBorderColor,
     required this.emptyBorderColor,
-    required this.reduceMotion,
   });
 
   final bool filled;
@@ -77,7 +73,6 @@ class _VoxelBlockSegment extends StatefulWidget {
   final Color emptyColor;
   final Color filledBorderColor;
   final Color emptyBorderColor;
-  final bool reduceMotion;
 
   @override
   State<_VoxelBlockSegment> createState() => _VoxelBlockSegmentState();
@@ -103,10 +98,6 @@ class _VoxelBlockSegmentState extends State<_VoxelBlockSegment>
     if (oldWidget.filled == widget.filled) {
       return;
     }
-    if (widget.reduceMotion) {
-      _controller.value = widget.filled ? 1 : 0;
-      return;
-    }
     if (widget.filled) {
       _controller.forward(from: 0);
     } else {
@@ -127,7 +118,7 @@ class _VoxelBlockSegmentState extends State<_VoxelBlockSegment>
       builder: (context, _) {
         final t = _controller.value;
         final color = Color.lerp(widget.emptyColor, widget.fillColor, t)!;
-        final dropY = widget.reduceMotion ? 0.0 : -8 * (1 - t) * t * 4;
+        final dropY = -8 * (1 - t) * t * 4;
         return Transform.translate(
           offset: Offset(0, dropY),
           child: Container(

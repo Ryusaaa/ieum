@@ -4,8 +4,8 @@ import 'package:ieum_app/assets/asset_catalog.dart';
 void main() {
   test('resolves known manifest asset ids to webp paths', () {
     expect(
-      AssetCatalog.resolve('characters.tutor_ieum_happy'),
-      'assets/characters/tutor/tutor_ieum_happy.webp',
+      AssetCatalog.resolve('sprite.v04.chr_tutor_idle'),
+      'assets/sprites/v0_4/chr_tutor_idle.webp',
     );
     expect(
       AssetCatalog.resolve('world.hangul.hangul_tile_consonant'),

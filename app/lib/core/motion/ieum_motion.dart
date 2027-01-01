@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 
 class IeumMotion {
   IeumMotion._();
@@ -18,6 +17,11 @@ class IeumMotion {
   static const Duration slow = Duration(milliseconds: 520);
   static const Duration stagger = Duration(milliseconds: 40);
   static const Duration wrongShake = Duration(milliseconds: 280);
+  static const Duration typingCycle = Duration(milliseconds: 900);
+  static const Duration typingStagger = Duration(milliseconds: 150);
+  static const Duration typingFadeOut = Duration(milliseconds: 150);
+  static const Duration typingExpand = Duration(milliseconds: 220);
+  static const Duration typingSlowThreshold = Duration(seconds: 6);
 
   static const Curve enter = Easing.emphasizedDecelerate;
   static const Curve exit = Easing.emphasizedAccelerate;
@@ -43,23 +47,4 @@ class IeumMotion {
     stiffness: 220,
     damping: 14,
   );
-
-  static bool isReduced(BuildContext context) {
-    final scopeReduced = MotionScope.of(context).reduceMotion;
-    final systemDisabled =
-        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    return scopeReduced || systemDisabled;
-  }
-
-  static Duration resolve(
-    BuildContext context,
-    Duration normal, {
-    Duration fallback = Duration.zero,
-  }) {
-    return isReduced(context) ? fallback : normal;
-  }
-
-  static Curve resolveCurve(BuildContext context, Curve normal) {
-    return isReduced(context) ? Curves.linear : normal;
-  }
 }

@@ -10,6 +10,9 @@ import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/stagger_in.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
 import 'package:ieum_app/features/content/content_controller.dart';
+import 'package:ieum_app/features/content/content_import_controller.dart';
+import 'package:ieum_app/features/content/content_import_models.dart';
+import 'package:ieum_app/features/content/content_import_sheet.dart';
 import 'package:ieum_app/features/content/content_models.dart';
 import 'package:ieum_app/routing/app_router.dart';
 import 'package:ieum_app/state/session_controller.dart';
@@ -36,6 +39,7 @@ class _ContentLibraryScreenState extends ConsumerState<ContentLibraryScreen> {
       if (!current.isLoading && current.catalog.isEmpty) {
         ref.read(contentControllerProvider.notifier).refreshCatalog();
       }
+      ref.read(contentImportControllerProvider.notifier).refreshJobs();
     });
   }
 
@@ -194,6 +198,7 @@ class _ContentLibraryScreenState extends ConsumerState<ContentLibraryScreen> {
     final profile = ref.watch(profileProvider);
     final l10n = IeumL10n.of(profile.preferredLanguage);
     final state = ref.watch(contentControllerProvider);
+    final importState = ref.watch(contentImportControllerProvider);
     final textTheme = Theme.of(context).textTheme;
 
     final books = state.catalog.isNotEmpty
@@ -208,6 +213,14 @@ class _ContentLibraryScreenState extends ConsumerState<ContentLibraryScreen> {
             _buildHeader(context, tokens, l10n, textTheme, state.storageUsage),
             const SizedBox(height: IeumSpace.m),
             _buildStorageCard(tokens, l10n, textTheme, state),
+            if (importState.jobs.isNotEmpty) ...[
+              const SizedBox(height: IeumSpace.m),
+              for (final job in importState.jobs
+                  .where((j) => !j.isPublished && !j.isCancelled)) ...[
+                _buildImportJobCard(context, tokens, l10n, textTheme, job),
+                const SizedBox(height: IeumSpace.s),
+              ],
+            ],
             if (state.errorKind == ContentErrorKind.forbidden) ...[
               const SizedBox(height: IeumSpace.m),
               _buildForbiddenBanner(tokens, l10n, textTheme),
@@ -314,8 +327,42 @@ class _ContentLibraryScreenState extends ConsumerState<ContentLibraryScreen> {
           ),
           const SizedBox(width: IeumSpace.xs),
           PressableBlock(
-            onTap: () =>
-                ref.read(contentControllerProvider.notifier).refreshCatalog(),
+            onTap: () => showContentImportUploadSheet(context, ref),
+            backgroundColor: IeumColors.inkMuted,
+            borderColor: IeumColors.inkSoft,
+            shadowColor: IeumColors.inkDeep,
+            borderRadius: IeumRadius.s,
+            shadowDepth: IeumElevation.subtle,
+            padding: const EdgeInsets.symmetric(
+              horizontal: IeumSpace.s,
+              vertical: IeumSpace.xsPlus,
+            ),
+            semanticLabel: l10n.contentImportBookCta,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.upload_file_rounded,
+                  color: tokens.onBannerPrimary,
+                  size: IeumSpace.m,
+                ),
+                const SizedBox(width: IeumSpace.xxs),
+                Text(
+                  l10n.contentImportBookCta,
+                  style: textTheme.labelSmall?.copyWith(
+                    color: tokens.onBannerPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: IeumSpace.xs),
+          PressableBlock(
+            onTap: () {
+              ref.read(contentControllerProvider.notifier).refreshCatalog();
+              ref.read(contentImportControllerProvider.notifier).refreshJobs();
+            },
             backgroundColor: IeumColors.inkMuted,
             borderColor: IeumColors.inkSoft,
             shadowColor: IeumColors.inkDeep,
@@ -1022,6 +1069,137 @@ class _ContentLibraryScreenState extends ConsumerState<ContentLibraryScreen> {
                 fontWeight: FontWeight.w700,
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildImportJobCard(
+    BuildContext context,
+    IeumThemeTokens tokens,
+    IeumL10n l10n,
+    TextTheme textTheme,
+    ImportJob job,
+  ) {
+    final progressValue = (job.stageProgress / 100.0).clamp(0.0, 1.0);
+    return PressableBlock(
+      padding: const EdgeInsets.all(IeumSpace.m),
+      backgroundColor: tokens.surface,
+      borderColor: job.isFailed ? tokens.dangerFill : tokens.border,
+      borderRadius: IeumRadius.m,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  job.title.isNotEmpty ? job.title : job.bookSlug,
+                  style: textTheme.titleSmall?.copyWith(
+                    color: tokens.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              _buildPillBadge(
+                label: l10n.contentImportStatusLabel(job.status),
+                background: job.isFailed
+                    ? tokens.dangerFill.withValues(alpha: 0.16)
+                    : tokens.surfaceMuted,
+                border: job.isFailed ? tokens.dangerFill : tokens.border,
+                foreground:
+                    job.isFailed ? tokens.dangerText : tokens.textPrimary,
+                textTheme: textTheme,
+              ),
+            ],
+          ),
+          const SizedBox(height: IeumSpace.xs),
+          if (job.isActive) ...[
+            BlockProgress(value: progressValue),
+            const SizedBox(height: IeumSpace.xs),
+          ],
+          if (job.isAwaitingReview) ...[
+            Text(
+              'OK: ${job.counts.ok} • ${l10n.contentImportStatusLabel('awaiting_review')}: ${job.counts.needsReview}',
+              style: textTheme.bodySmall?.copyWith(
+                color: tokens.textSecondary,
+              ),
+            ),
+            const SizedBox(height: IeumSpace.s),
+          ],
+          if (job.isFailed && job.errorCode.isNotEmpty) ...[
+            Text(
+              job.errorCode,
+              style: textTheme.bodySmall?.copyWith(color: tokens.dangerText),
+            ),
+            const SizedBox(height: IeumSpace.xs),
+          ],
+          Wrap(
+            spacing: IeumSpace.xs,
+            runSpacing: IeumSpace.xs,
+            children: [
+              if (job.isAwaitingReview) ...[
+                if (job.counts.needsReview > 0)
+                  PressableBlock(
+                    onTap: () =>
+                        showContentImportReviewSheet(context, ref, job),
+                    backgroundColor: tokens.secondaryAction,
+                    borderColor: tokens.secondaryActionBorder,
+                    borderRadius: IeumRadius.s,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: IeumSpace.s,
+                      vertical: IeumSpace.xs,
+                    ),
+                    child: Text(
+                      l10n.contentImportReviewCta,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: tokens.onSecondaryAction,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                if (job.counts.ok > 0)
+                  PressableBlock(
+                    onTap: () => ref
+                        .read(contentImportControllerProvider.notifier)
+                        .publishJob(job.jobId),
+                    backgroundColor: tokens.primaryAction,
+                    borderColor: tokens.primaryActionBorder,
+                    borderRadius: IeumRadius.s,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: IeumSpace.s,
+                      vertical: IeumSpace.xs,
+                    ),
+                    child: Text(
+                      l10n.contentImportPublishCta,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: tokens.onPrimaryAction,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+              ],
+              PressableBlock(
+                onTap: () => ref
+                    .read(contentImportControllerProvider.notifier)
+                    .cancelJob(job.jobId),
+                backgroundColor: tokens.surfaceMuted,
+                borderColor: tokens.border,
+                borderRadius: IeumRadius.s,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: IeumSpace.s,
+                  vertical: IeumSpace.xs,
+                ),
+                child: Text(
+                  l10n.contentCancelCta,
+                  style: textTheme.labelSmall?.copyWith(
+                    color: tokens.dangerText,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),

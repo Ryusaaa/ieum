@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/core/widgets/block_progress.dart';
 import 'package:ieum_app/core/widgets/count_up.dart';
@@ -22,7 +21,6 @@ class WidgetGalleryScreen extends StatefulWidget {
 }
 
 class _WidgetGalleryScreenState extends State<WidgetGalleryScreen> {
-  bool _reduceMotion = false;
   int _exp = 120;
   int _progressBlocks = 4;
   int _staggerSeed = 0;
@@ -30,68 +28,29 @@ class _WidgetGalleryScreenState extends State<WidgetGalleryScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    return MotionScope(
-      reduceMotionOverride: _reduceMotion,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Widget Gallery'),
-          leading: IconButton(
-            onPressed: () {
-              IeumFeedback.play(FeedbackType.tap);
-              context.go(IeumRoutes.home);
-            },
-            icon: const Icon(Icons.arrow_back),
-          ),
-        ),
-        body: ListView(
-          padding: const EdgeInsets.all(IeumSpace.m),
-          children: [
-            _buildReduceMotionCard(textTheme),
-            const SizedBox(height: IeumSpace.m),
-            _buildButtonsSection(textTheme),
-            const SizedBox(height: IeumSpace.m),
-            _buildProgressAndCountSection(textTheme),
-            const SizedBox(height: IeumSpace.m),
-            _buildSheetAndRouteSection(textTheme),
-            const SizedBox(height: IeumSpace.m),
-            _buildBigMomentsSection(textTheme),
-            const SizedBox(height: IeumSpace.m),
-            _buildStaggerSection(textTheme),
-          ],
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Widget Gallery'),
+        leading: IconButton(
+          onPressed: () {
+            IeumFeedback.play(FeedbackType.tap);
+            context.go(IeumRoutes.home);
+          },
+          icon: const Icon(Icons.arrow_back),
         ),
       ),
-    );
-  }
-
-  Widget _buildReduceMotionCard(TextTheme textTheme) {
-    return PressableBlock(
-      onTap: () => setState(() => _reduceMotion = !_reduceMotion),
-      feedbackType: FeedbackType.toggle,
-      padding: const EdgeInsets.symmetric(
-        horizontal: IeumSpace.m,
-        vertical: IeumSpace.s,
-      ),
-      child: Row(
+      body: ListView(
+        padding: const EdgeInsets.all(IeumSpace.m),
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Reduce Motion', style: textTheme.titleMedium),
-                Text(
-                  _reduceMotion ? 'Aktif (fade/instan)' : 'Nonaktif (spring)',
-                  style: textTheme.bodySmall,
-                ),
-              ],
-            ),
-          ),
-          Switch(
-            value: _reduceMotion,
-            onChanged: (v) {
-              IeumFeedback.play(FeedbackType.toggle);
-              setState(() => _reduceMotion = v);
-            },
-          ),
+          _buildButtonsSection(textTheme),
+          const SizedBox(height: IeumSpace.m),
+          _buildProgressAndCountSection(textTheme),
+          const SizedBox(height: IeumSpace.m),
+          _buildSheetAndRouteSection(textTheme),
+          const SizedBox(height: IeumSpace.m),
+          _buildBigMomentsSection(textTheme),
+          const SizedBox(height: IeumSpace.m),
+          _buildStaggerSection(textTheme),
         ],
       ),
     );

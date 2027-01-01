@@ -124,7 +124,14 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Mulai latihan'));
+        await tester.scrollUntilVisible(
+          find.text('Atur sendiri: bagian, sumber buku, jumlah'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(
+          find.text('Atur sendiri: bagian, sumber buku, jumlah'),
+        );
         await tester.pumpAndSettle();
 
         expect(find.text('Atur Sesi TOPIK'), findsOneWidget);
@@ -152,15 +159,22 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Mulai latihan'));
+        await tester.scrollUntilVisible(
+          find.text('Atur sendiri: bagian, sumber buku, jumlah'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(
+          find.text('Atur sendiri: bagian, sumber buku, jumlah'),
+        );
         await tester.pumpAndSettle();
 
         await tester.scrollUntilVisible(
-          find.text('Mulai'),
+          find.text('Mulai').last,
           200,
           scrollable: find.byType(Scrollable).last,
         );
-        await tester.tap(find.text('Mulai'));
+        await tester.tap(find.text('Mulai').last);
         await tester.pumpAndSettle();
 
         expect(recordedModes, contains(SystemUiMode.immersiveSticky));

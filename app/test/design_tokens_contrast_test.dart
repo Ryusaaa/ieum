@@ -5,7 +5,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/theme/generated_tokens.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/features/practice/topik_screen.dart';
@@ -97,6 +96,207 @@ void main() {
         'night_border': (
           GeneratedDesignTokens.nightBorder,
           IeumColors.nightBorder,
+        ),
+        'sky_paper': (GeneratedDesignTokens.skyPaper, IeumColors.skyPaper),
+        'sky_surface': (
+          GeneratedDesignTokens.skySurface,
+          IeumColors.skySurface,
+        ),
+        'sky_muted': (GeneratedDesignTokens.skyMuted, IeumColors.skyMuted),
+        'sky_border': (GeneratedDesignTokens.skyBorder, IeumColors.skyBorder),
+        'sky_ink': (GeneratedDesignTokens.skyInk, IeumColors.skyInk),
+        'sky_ink_deep': (
+          GeneratedDesignTokens.skyInkDeep,
+          IeumColors.skyInkDeep,
+        ),
+        'sky_ink_soft': (
+          GeneratedDesignTokens.skyInkSoft,
+          IeumColors.skyInkSoft,
+        ),
+        'sky_primary': (
+          GeneratedDesignTokens.skyPrimary,
+          IeumColors.skyPrimary,
+        ),
+        'sky_primary_dark': (
+          GeneratedDesignTokens.skyPrimaryDark,
+          IeumColors.skyPrimaryDark,
+        ),
+        'sky_banner': (GeneratedDesignTokens.skyBanner, IeumColors.skyBanner),
+        'sky_banner_dark': (
+          GeneratedDesignTokens.skyBannerDark,
+          IeumColors.skyBannerDark,
+        ),
+        'dark_gold': (GeneratedDesignTokens.darkGold, IeumColors.darkGold),
+        'dark_gold_dark': (
+          GeneratedDesignTokens.darkGoldDark,
+          IeumColors.darkGoldDark,
+        ),
+        'sakura_paper': (
+          GeneratedDesignTokens.sakuraPaper,
+          IeumColors.sakuraPaper,
+        ),
+        'sakura_surface': (
+          GeneratedDesignTokens.sakuraSurface,
+          IeumColors.sakuraSurface,
+        ),
+        'sakura_muted': (
+          GeneratedDesignTokens.sakuraMuted,
+          IeumColors.sakuraMuted,
+        ),
+        'sakura_border': (
+          GeneratedDesignTokens.sakuraBorder,
+          IeumColors.sakuraBorder,
+        ),
+        'sakura_ink': (GeneratedDesignTokens.sakuraInk, IeumColors.sakuraInk),
+        'sakura_ink_soft': (
+          GeneratedDesignTokens.sakuraInkSoft,
+          IeumColors.sakuraInkSoft,
+        ),
+        'sakura_primary': (
+          GeneratedDesignTokens.sakuraPrimary,
+          IeumColors.sakuraPrimary,
+        ),
+        'sakura_primary_dark': (
+          GeneratedDesignTokens.sakuraPrimaryDark,
+          IeumColors.sakuraPrimaryDark,
+        ),
+        'sakura_secondary': (
+          GeneratedDesignTokens.sakuraSecondary,
+          IeumColors.sakuraSecondary,
+        ),
+        'sakura_banner': (
+          GeneratedDesignTokens.sakuraBanner,
+          IeumColors.sakuraBanner,
+        ),
+        'sakura_banner_accent': (
+          GeneratedDesignTokens.sakuraBannerAccent,
+          IeumColors.sakuraBannerAccent,
+        ),
+        'matcha_paper': (
+          GeneratedDesignTokens.matchaPaper,
+          IeumColors.matchaPaper,
+        ),
+        'matcha_surface': (
+          GeneratedDesignTokens.matchaSurface,
+          IeumColors.matchaSurface,
+        ),
+        'matcha_muted': (
+          GeneratedDesignTokens.matchaMuted,
+          IeumColors.matchaMuted,
+        ),
+        'matcha_border': (
+          GeneratedDesignTokens.matchaBorder,
+          IeumColors.matchaBorder,
+        ),
+        'matcha_ink': (GeneratedDesignTokens.matchaInk, IeumColors.matchaInk),
+        'matcha_ink_soft': (
+          GeneratedDesignTokens.matchaInkSoft,
+          IeumColors.matchaInkSoft,
+        ),
+        'matcha_primary': (
+          GeneratedDesignTokens.matchaPrimary,
+          IeumColors.matchaPrimary,
+        ),
+        'matcha_primary_dark': (
+          GeneratedDesignTokens.matchaPrimaryDark,
+          IeumColors.matchaPrimaryDark,
+        ),
+        'matcha_secondary': (
+          GeneratedDesignTokens.matchaSecondary,
+          IeumColors.matchaSecondary,
+        ),
+        'matcha_banner': (
+          GeneratedDesignTokens.matchaBanner,
+          IeumColors.matchaBanner,
+        ),
+        'matcha_banner_accent': (
+          GeneratedDesignTokens.matchaBannerAccent,
+          IeumColors.matchaBannerAccent,
+        ),
+        'lavender_paper': (
+          GeneratedDesignTokens.lavenderPaper,
+          IeumColors.lavenderPaper,
+        ),
+        'lavender_surface': (
+          GeneratedDesignTokens.lavenderSurface,
+          IeumColors.lavenderSurface,
+        ),
+        'lavender_muted': (
+          GeneratedDesignTokens.lavenderMuted,
+          IeumColors.lavenderMuted,
+        ),
+        'lavender_border': (
+          GeneratedDesignTokens.lavenderBorder,
+          IeumColors.lavenderBorder,
+        ),
+        'lavender_ink': (
+          GeneratedDesignTokens.lavenderInk,
+          IeumColors.lavenderInk,
+        ),
+        'lavender_ink_soft': (
+          GeneratedDesignTokens.lavenderInkSoft,
+          IeumColors.lavenderInkSoft,
+        ),
+        'lavender_primary': (
+          GeneratedDesignTokens.lavenderPrimary,
+          IeumColors.lavenderPrimary,
+        ),
+        'lavender_primary_dark': (
+          GeneratedDesignTokens.lavenderPrimaryDark,
+          IeumColors.lavenderPrimaryDark,
+        ),
+        'lavender_secondary': (
+          GeneratedDesignTokens.lavenderSecondary,
+          IeumColors.lavenderSecondary,
+        ),
+        'lavender_banner': (
+          GeneratedDesignTokens.lavenderBanner,
+          IeumColors.lavenderBanner,
+        ),
+        'lavender_banner_accent': (
+          GeneratedDesignTokens.lavenderBannerAccent,
+          IeumColors.lavenderBannerAccent,
+        ),
+        'hanji_paper': (
+          GeneratedDesignTokens.hanjiPaper,
+          IeumColors.hanjiPaper,
+        ),
+        'hanji_surface': (
+          GeneratedDesignTokens.hanjiSurface,
+          IeumColors.hanjiSurface,
+        ),
+        'hanji_muted': (
+          GeneratedDesignTokens.hanjiMuted,
+          IeumColors.hanjiMuted,
+        ),
+        'hanji_border': (
+          GeneratedDesignTokens.hanjiBorder,
+          IeumColors.hanjiBorder,
+        ),
+        'hanji_ink': (GeneratedDesignTokens.hanjiInk, IeumColors.hanjiInk),
+        'hanji_ink_soft': (
+          GeneratedDesignTokens.hanjiInkSoft,
+          IeumColors.hanjiInkSoft,
+        ),
+        'hanji_primary': (
+          GeneratedDesignTokens.hanjiPrimary,
+          IeumColors.hanjiPrimary,
+        ),
+        'hanji_primary_dark': (
+          GeneratedDesignTokens.hanjiPrimaryDark,
+          IeumColors.hanjiPrimaryDark,
+        ),
+        'hanji_secondary': (
+          GeneratedDesignTokens.hanjiSecondary,
+          IeumColors.hanjiSecondary,
+        ),
+        'hanji_banner': (
+          GeneratedDesignTokens.hanjiBanner,
+          IeumColors.hanjiBanner,
+        ),
+        'hanji_banner_accent': (
+          GeneratedDesignTokens.hanjiBannerAccent,
+          IeumColors.hanjiBannerAccent,
         ),
       };
 
@@ -212,15 +412,42 @@ void main() {
     test('IeumTheme registers IeumThemeTokens extension and supports lerp', () {
       final lightTheme = IeumTheme.light();
       final darkTheme = IeumTheme.dark();
+      final skyTheme = IeumTheme.sky();
+      final sakuraTheme = IeumTheme.sakura();
+      final matchaTheme = IeumTheme.matcha();
+      final lavenderTheme = IeumTheme.lavender();
+      final hanjiTheme = IeumTheme.hanji();
       final lightExt = lightTheme.extension<IeumThemeTokens>();
       final darkExt = darkTheme.extension<IeumThemeTokens>();
+      final skyExt = skyTheme.extension<IeumThemeTokens>();
+      final sakuraExt = sakuraTheme.extension<IeumThemeTokens>();
+      final matchaExt = matchaTheme.extension<IeumThemeTokens>();
+      final lavenderExt = lavenderTheme.extension<IeumThemeTokens>();
+      final hanjiExt = hanjiTheme.extension<IeumThemeTokens>();
 
       expect(lightExt, isNotNull);
       expect(darkExt, isNotNull);
+      expect(skyExt, isNotNull);
+      expect(sakuraExt, isNotNull);
+      expect(matchaExt, isNotNull);
+      expect(lavenderExt, isNotNull);
+      expect(hanjiExt, isNotNull);
       expect(lightExt!.isDark, isFalse);
       expect(darkExt!.isDark, isTrue);
+      expect(skyExt!.isDark, isFalse);
+      expect(sakuraExt!.isDark, isFalse);
+      expect(matchaExt!.isDark, isFalse);
+      expect(lavenderExt!.isDark, isFalse);
+      expect(hanjiExt!.isDark, isFalse);
       expect(lightTheme.scaffoldBackgroundColor, IeumColors.paper);
       expect(darkTheme.scaffoldBackgroundColor, IeumColors.night);
+      expect(skyTheme.scaffoldBackgroundColor, IeumColors.skyPaper);
+      expect(sakuraTheme.scaffoldBackgroundColor, IeumColors.sakuraPaper);
+      expect(matchaTheme.scaffoldBackgroundColor, IeumColors.matchaPaper);
+      expect(lavenderTheme.scaffoldBackgroundColor, IeumColors.lavenderPaper);
+      expect(hanjiTheme.scaffoldBackgroundColor, IeumColors.hanjiPaper);
+      expect(darkExt.selectedFill, isNot(equals(darkExt.surface)));
+      expect(darkExt.selectedFill, isNot(equals(darkExt.bannerBackground)));
 
       final copied = lightExt.copyWith(cardRadius: IeumRadius.l);
       expect(copied.cardRadius, IeumRadius.l);
@@ -229,6 +456,10 @@ void main() {
       final mid = lightExt.lerp(darkExt, 0.5);
       expect(
           mid.background, Color.lerp(IeumColors.paper, IeumColors.night, 0.5));
+
+      final midSky = lightExt.lerp(skyExt, 0.5);
+      expect(midSky.background,
+          Color.lerp(IeumColors.paper, IeumColors.skyPaper, 0.5));
     });
   });
 
@@ -267,8 +498,15 @@ void main() {
         );
       }
 
-      for (final tokens in [IeumThemeTokens.light(), IeumThemeTokens.dark()]) {
-        final modeLabel = tokens.isDark ? 'dark' : 'light';
+      for (final (modeLabel, tokens) in [
+        ('light', IeumThemeTokens.light()),
+        ('dark', IeumThemeTokens.dark()),
+        ('sky', IeumThemeTokens.sky()),
+        ('sakura', IeumThemeTokens.sakura()),
+        ('matcha', IeumThemeTokens.matcha()),
+        ('lavender', IeumThemeTokens.lavender()),
+        ('hanji', IeumThemeTokens.hanji()),
+      ]) {
         final semanticPairs = <(String, Color, Color)>[
           (
             '$modeLabel textPrimary/background',
@@ -299,6 +537,11 @@ void main() {
             '$modeLabel onSecondaryAction/secondaryAction',
             tokens.onSecondaryAction,
             tokens.secondaryAction
+          ),
+          (
+            '$modeLabel onSelectedFill/selectedFill',
+            tokens.onSelectedFill,
+            tokens.selectedFill
           ),
           (
             '$modeLabel onBannerPrimary/bannerBackground',
@@ -418,8 +661,8 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: MotionScope(
-            reduceMotionOverride: true,
+          child: TickerMode(
+            enabled: false,
             child: MaterialApp(
               theme: IeumTheme.light(),
               home: const TopikPracticeScreen(),

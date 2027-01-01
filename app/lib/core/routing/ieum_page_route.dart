@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ieum_app/core/motion/ieum_motion.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 
 enum IeumTransitionKind { fadeThrough, sharedAxisX, sharedAxisZ }
 
@@ -13,34 +12,46 @@ CustomTransitionPage<T> buildIeumTransitionPage<T>({
   bool enableSwipeBack = true,
   IeumTransitionKind transitionKind = IeumTransitionKind.sharedAxisX,
 }) {
+  final isTabTransition = transitionKind == IeumTransitionKind.fadeThrough;
   return CustomTransitionPage<T>(
     key: state.pageKey,
-    transitionDuration: IeumMotion.large,
-    reverseTransitionDuration: IeumMotion.medium,
+    transitionDuration: Duration(milliseconds: isTabTransition ? 220 : 260),
+    reverseTransitionDuration:
+        Duration(milliseconds: isTabTransition ? 180 : 220),
     child: enableSwipeBack ? IeumSwipeBackWrapper(child: child) : child,
     transitionsBuilder: (context, animation, secondaryAnimation, pageChild) {
-      if (IeumMotion.isReduced(context)) {
-        return FadeTransition(
-          opacity: animation,
-          child: pageChild,
-        );
-      }
+      final scaffoldBg = Theme.of(context).scaffoldBackgroundColor;
       return switch (transitionKind) {
-        IeumTransitionKind.fadeThrough => FadeThroughTransition(
-            animation: animation,
-            secondaryAnimation: secondaryAnimation,
-            child: pageChild,
+        IeumTransitionKind.fadeThrough => FadeTransition(
+            opacity: CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+            ),
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.014),
+                end: Offset.zero,
+              ).animate(
+                CurvedAnimation(
+                  parent: animation,
+                  curve: Curves.easeOutCubic,
+                ),
+              ),
+              child: pageChild,
+            ),
           ),
         IeumTransitionKind.sharedAxisZ => SharedAxisTransition(
             animation: animation,
             secondaryAnimation: secondaryAnimation,
             transitionType: SharedAxisTransitionType.scaled,
+            fillColor: scaffoldBg,
             child: pageChild,
           ),
         IeumTransitionKind.sharedAxisX => SharedAxisTransition(
             animation: animation,
             secondaryAnimation: secondaryAnimation,
             transitionType: SharedAxisTransitionType.horizontal,
+            fillColor: scaffoldBg,
             child: pageChild,
           ),
       };
@@ -118,11 +129,6 @@ class _IeumSwipeBackWrapperState extends State<IeumSwipeBackWrapper>
       } else {
         Navigator.of(context).maybePop();
       }
-      return;
-    }
-    final motion = MotionScope.of(context);
-    if (motion.reduceMotion) {
-      _dragOffset.value = 0;
       return;
     }
     final spring = SpringSimulation(

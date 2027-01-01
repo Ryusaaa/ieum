@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
-import 'package:ieum_app/core/motion/ieum_motion.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
 
@@ -17,7 +15,6 @@ Future<T?> showIeumPopupDialog<T>({
   IconData? icon,
 }) {
   IeumFeedback.play(FeedbackType.open);
-  final motion = MotionScope.of(context);
   final dismissLabel =
       MaterialLocalizations.of(context).modalBarrierDismissLabel;
 
@@ -26,10 +23,7 @@ Future<T?> showIeumPopupDialog<T>({
     barrierDismissible: true,
     barrierLabel: dismissLabel,
     barrierColor: IeumColors.scrim,
-    transitionDuration: motion.duration(
-      IeumMotionTokens.normal,
-      fallback: IeumMotion.instant,
-    ),
+    transitionDuration: IeumMotionTokens.normal,
     pageBuilder: (dialogContext, _, __) {
       return SafeArea(
         child: Center(
@@ -60,17 +54,10 @@ Future<T?> showIeumPopupDialog<T>({
       );
     },
     transitionBuilder: (transitionContext, animation, _, child) {
-      final reduceMotion = MotionScope.of(transitionContext).reduceMotion;
       final fade = CurvedAnimation(
         parent: animation,
         curve: Curves.easeOut,
       );
-      if (reduceMotion) {
-        return FadeTransition(
-          opacity: fade,
-          child: child,
-        );
-      }
       final scale = Tween<double>(
         begin: 0.88,
         end: 1.0,

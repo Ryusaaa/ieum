@@ -1,67 +1,136 @@
 import 'dart:async';
-import 'dart:convert';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ieum_app/domain/hangul_catalog.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ieum_app/state/progress_store.dart';
 
-class HangulMasteryController extends Notifier<Map<String, int>> {
-  static const String _prefsKey = 'ieum.hangul.mastery';
-  static const int masteryThreshold = 80;
+class HangulLetterProgress {
+  const HangulLetterProgress({
+    required this.stage,
+    this.nextReviewAt,
+  });
+
+  final int stage;
+  final DateTime? nextReviewAt;
+
+  int get percent => ProgressStore.stageToPercent(stage);
+
+  bool get isMastered => stage >= HangulMasteryController.masteredStage;
+
+  PersistedHangulRecord toRecord() => PersistedHangulRecord(
+        stage: stage,
+        nextReviewAt: nextReviewAt,
+      );
+
+  factory HangulLetterProgress.fromRecord(PersistedHangulRecord record) {
+    return HangulLetterProgress(
+      stage: record.stage.clamp(0, HangulMasteryController.masteredStage),
+      nextReviewAt: record.nextReviewAt,
+    );
+  }
+}
+
+class HangulMasteryController
+    extends Notifier<Map<String, HangulLetterProgress>> {
+  static const int masteredStage = 4;
 
   bool _disposed = false;
+  String _accountKey = 'local';
+  Future<void> _hydrateFuture = Future<void>.value();
+
+  Future<void> ensureHydrated() => _hydrateFuture;
 
   @override
-  Map<String, int> build() {
+  Map<String, HangulLetterProgress> build() {
     _disposed = false;
     ref.onDispose(() => _disposed = true);
-    unawaited(Future<void>(_load));
+    _accountKey = ref.watch(progressAccountIdProvider);
+    _hydrateFuture = _load(_accountKey);
     return const {};
   }
 
-  Future<void> _load() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      if (_disposed) {
-        return;
-      }
-      final raw = prefs.getString(_prefsKey);
-      if (raw == null || raw.isEmpty) {
-        return;
-      }
-      final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      final restored = <String, int>{};
-      for (final entry in decoded.entries) {
-        final pct = int.tryParse(entry.value.toString());
-        if (pct != null) {
-          restored[entry.key] = pct.clamp(0, 100);
-        }
-      }
-      if (!_disposed) {
-        state = restored;
-      }
-    } on MissingPluginException {
-      return;
-    } on PlatformException {
+  Future<void> _load(String accountKey) async {
+    final restored = await ref
+        .read(progressStoreProvider)
+        .loadHangulStagesWithMigration(accountKey);
+    if (_disposed || _accountKey != accountKey || restored == null) {
       return;
     }
+    final mapped = {
+      for (final e in restored.entries)
+        e.key: HangulLetterProgress.fromRecord(e.value),
+    };
+    if (state.isEmpty) {
+      state = mapped;
+      return;
+    }
+    final merged = Map<String, HangulLetterProgress>.from(mapped);
+    for (final entry in state.entries) {
+      merged[entry.key] = entry.value;
+    }
+    state = merged;
   }
 
-  int percentOf(String glyph) => (state[glyph] ?? 0).clamp(0, 100);
+  int stageOf(String glyph) =>
+      (state[glyph]?.stage ?? 0).clamp(0, masteredStage);
 
-  void recordSuccess(String glyph, {int delta = 25}) {
-    final current = percentOf(glyph);
-    final next = (current + delta).clamp(0, 100);
-    final updated = Map<String, int>.from(state)..[glyph] = next;
+  int percentOf(String glyph) => ProgressStore.stageToPercent(stageOf(glyph));
+
+  bool isMastered(String glyph) => stageOf(glyph) >= masteredStage;
+
+  bool isDueForReview(String glyph, {DateTime? now}) {
+    final record = state[glyph];
+    if (record == null || record.stage < masteredStage) {
+      return false;
+    }
+    final due = record.nextReviewAt;
+    if (due == null) {
+      return false;
+    }
+    final ts = now ?? ref.read(progressClockProvider)();
+    return !ts.isBefore(due);
+  }
+
+  void completeStage(String glyph, int stage, {DateTime? now}) {
+    final targetStage = stage.clamp(1, masteredStage);
+    final current = state[glyph];
+    final nextStage = current == null || targetStage > current.stage
+        ? targetStage
+        : current.stage;
+    final ts = now ?? ref.read(progressClockProvider)();
+    final nextReview = nextStage >= masteredStage
+        ? (current?.nextReviewAt ?? DateTime(ts.year, ts.month, ts.day + 1))
+        : current?.nextReviewAt;
+    final updated = Map<String, HangulLetterProgress>.from(state)
+      ..[glyph] = HangulLetterProgress(
+        stage: nextStage,
+        nextReviewAt: nextReview,
+      );
     state = updated;
     unawaited(_save(updated));
   }
 
-  void recordMiss(String glyph, {int delta = 10}) {
-    final current = percentOf(glyph);
-    final next = (current - delta).clamp(0, 100);
-    final updated = Map<String, int>.from(state)..[glyph] = next;
+  void recordReviewResult(
+    String glyph, {
+    required bool passed,
+    DateTime? now,
+  }) {
+    final current = state[glyph];
+    if (current == null || current.stage < masteredStage) {
+      return;
+    }
+    final ts = now ?? ref.read(progressClockProvider)();
+    final updatedItem = passed
+        ? HangulLetterProgress(
+            stage: masteredStage,
+            nextReviewAt: DateTime(ts.year, ts.month, ts.day + 3),
+          )
+        : const HangulLetterProgress(
+            stage: masteredStage - 1,
+            nextReviewAt: null,
+          );
+    final updated = Map<String, HangulLetterProgress>.from(state)
+      ..[glyph] = updatedItem;
     state = updated;
     unawaited(_save(updated));
   }
@@ -78,24 +147,18 @@ class HangulMasteryController extends Notifier<Map<String, int>> {
   }
 
   int masteredCount() {
-    return HangulCatalog.entries
-        .where((e) => percentOf(e.glyph) >= masteryThreshold)
-        .length;
+    return HangulCatalog.entries.where((e) => isMastered(e.glyph)).length;
   }
 
-  Future<void> _save(Map<String, int> data) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_prefsKey, jsonEncode(data));
-    } on MissingPluginException {
-      return;
-    } on PlatformException {
-      return;
-    }
+  Future<void> _save(Map<String, HangulLetterProgress> data) {
+    return ref.read(progressStoreProvider).saveHangulStages(
+      _accountKey,
+      {for (final e in data.entries) e.key: e.value.toRecord()},
+    );
   }
 }
 
-final hangulMasteryProvider =
-    NotifierProvider<HangulMasteryController, Map<String, int>>(
+final hangulMasteryProvider = NotifierProvider<HangulMasteryController,
+    Map<String, HangulLetterProgress>>(
   HangulMasteryController.new,
 );

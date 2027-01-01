@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/features/auth/auth_controller.dart';
 import 'package:ieum_app/features/content/content_library_screen.dart';
 import 'package:ieum_app/features/content/content_local_store.dart';
@@ -33,6 +32,7 @@ class _InMemoryContentLocalStore implements ContentLocalStore {
   final Map<String, List<ContentItem>> _items = {};
   int _limitBytes = defaultContentStorageLimitBytes;
   String _catalogEtag = '';
+  List<ContentBook> _cachedBooks = const [];
 
   @override
   Future<Map<String, DownloadedBookMeta>> listDownloaded() async {
@@ -70,6 +70,27 @@ class _InMemoryContentLocalStore implements ContentLocalStore {
   }
 
   @override
+  Future<void> mergeItemsByKey(
+    String slug,
+    List<ContentItem> upserts,
+    List<String> removedKeys,
+  ) async {
+    final existing = List<ContentItem>.from(_items[slug] ?? const []);
+    final byKey = <String, ContentItem>{
+      for (final item in existing) item.effectiveKey: item,
+    };
+    for (final key in removedKeys) {
+      byKey.remove(key);
+    }
+    for (final item in upserts) {
+      byKey[item.effectiveKey] = item;
+    }
+    final merged = byKey.values.toList()
+      ..sort((a, b) => a.position.compareTo(b.position));
+    _items[slug] = merged;
+  }
+
+  @override
   Future<List<ContentItem>> loadItems(String slug) async {
     return List<ContentItem>.from(_items[slug] ?? const []);
   }
@@ -103,6 +124,16 @@ class _InMemoryContentLocalStore implements ContentLocalStore {
 
   @override
   Future<String> getCatalogEtag() async => _catalogEtag;
+
+  @override
+  Future<CachedCatalogSnapshot> getCachedCatalog() async =>
+      CachedCatalogSnapshot(etag: _catalogEtag, books: _cachedBooks);
+
+  @override
+  Future<void> saveCachedCatalog(String etag, List<ContentBook> books) async {
+    _catalogEtag = etag;
+    _cachedBooks = List<ContentBook>.from(books);
+  }
 
   @override
   Future<void> saveCatalogEtag(String etag) async {
@@ -210,8 +241,8 @@ Widget _buildTestApp({
       authProvider.overrideWith(() => _FakeAuthController(accessToken)),
       contentRepositoryProvider.overrideWithValue(repository),
     ],
-    child: MotionScope(
-      reduceMotionOverride: true,
+    child: TickerMode(
+      enabled: false,
       child: MaterialApp(
         theme: IeumTheme.light(),
         home: const ContentLibraryScreen(),

@@ -4,6 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ieum_app/core/feedback/voice_service.dart';
 import 'package:ieum_app/main.dart';
 
+Future<void> _pumpTransition(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+  await tester.pump();
+}
+
 class _SpyVoiceOver implements VoiceOverService {
   final List<String> spoken = [];
 
@@ -25,18 +31,17 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [voiceOverProvider.overrideWithValue(spyVoice)],
-        child: const IeumApp(reduceMotion: true),
+        child: const IeumApp(),
       ),
     );
+    await _pumpTransition(tester);
     await tester.ensureVisible(find.text('Lanjut Mode Offline'));
     await tester.tap(find.text('Lanjut Mode Offline'));
-    await tester.pumpAndSettle();
+    await _pumpTransition(tester);
 
     await tester.ensureVisible(find.text('Tahap 1 • Hangul Dasar'));
     await tester.tap(find.text('Tahap 1 • Hangul Dasar'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Lanjutkan Belajar').last);
-    await tester.pumpAndSettle();
+    await _pumpTransition(tester);
 
     expect(find.text('Huruf Hangul'), findsOneWidget);
     await tester.scrollUntilVisible(
@@ -45,16 +50,16 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     await tester.ensureVisible(find.text('ㅏ (a)'));
-    await tester.pumpAndSettle();
+    await _pumpTransition(tester);
     await tester.tap(find.text('ㅏ (a)'));
-    await tester.pumpAndSettle();
+    await _pumpTransition(tester);
     expect(spyVoice.spoken, contains('ㅏ'));
 
     await tester.tap(find.byTooltip('Back'));
-    await tester.pumpAndSettle();
+    await _pumpTransition(tester);
 
     await tester.tap(find.text('Belajar'));
-    await tester.pumpAndSettle();
+    await _pumpTransition(tester);
     expect(find.text('Jatuh tempo: 24 kartu'), findsOneWidget);
 
     await tester.scrollUntilVisible(find.text('Putar Voice Over (ko-KR)'), 200);
@@ -64,12 +69,12 @@ void main() {
 
     await tester.scrollUntilVisible(find.text('Lihat Arti'), 200);
     await tester.tap(find.text('Lihat Arti'));
-    await tester.pumpAndSettle();
+    await _pumpTransition(tester);
     expect(find.text('penghubung'), findsOneWidget);
 
     await tester.scrollUntilVisible(find.text('Baik'), 200);
     await tester.tap(find.text('Baik'));
-    await tester.pumpAndSettle();
+    await _pumpTransition(tester);
     expect(find.text('Jatuh tempo: 23 kartu'), findsOneWidget);
   });
 }

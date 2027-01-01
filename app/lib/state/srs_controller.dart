@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ieum_app/domain/sm2_scheduler.dart';
 import 'package:ieum_app/features/content/content_models.dart';
 import 'package:ieum_app/models/profile_models.dart';
+import 'package:ieum_app/state/progress_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class VocabCard {
@@ -96,12 +99,14 @@ class SrsDeckState {
     required this.pendingEvents,
     this.activeSourceLabel = 'Bawaan Ieum',
     this.reportedTranslationIds = const <String>{},
+    this.archivedCards = const <String, SrsCardState>{},
   });
 
   final List<VocabCard> cards;
   final List<PendingReviewEvent> pendingEvents;
   final String activeSourceLabel;
   final Set<String> reportedTranslationIds;
+  final Map<String, SrsCardState> archivedCards;
 
   List<VocabCard> dueCards(DateTime now) {
     return cards.where((c) => !c.state.dueAt.isAfter(now)).toList();
@@ -114,6 +119,12 @@ class SrsController extends Notifier<SrsDeckState> {
 
   final SrsScheduler _scheduler = const Sm2Scheduler();
   bool _disposed = false;
+  String _accountKey = 'local';
+  Map<String, SrsCardState> _persistedCards = {};
+  final Set<String> _reviewedInSession = {};
+  Future<void> _hydrateFuture = Future<void>.value();
+
+  Future<void> ensureHydrated() => _hydrateFuture;
 
   static List<VocabCard> _starterDeck(SrsCardState initialState) {
     const raw = [
@@ -405,7 +416,10 @@ class SrsController extends Notifier<SrsDeckState> {
     ref.onDispose(() {
       _disposed = true;
     });
-    Future<void>(_hydrateReportedTranslations);
+    _accountKey = ref.watch(progressAccountIdProvider);
+    _persistedCards = {};
+    _reviewedInSession.clear();
+    _hydrateFuture = _hydrateState(_accountKey);
     final initialDue = DateTime.utc(2026, 1, 1);
     final initialState = SrsCardState(
       easeFactor: Sm2Scheduler.defaultEaseFactor,
@@ -416,6 +430,39 @@ class SrsController extends Notifier<SrsDeckState> {
     return SrsDeckState(
       cards: _starterDeck(initialState),
       pendingEvents: const [],
+    );
+  }
+
+  Future<void> _hydrateState(String accountKey) async {
+    await Future.wait([
+      _hydrateReportedTranslations(),
+      _hydratePersistedCards(accountKey),
+    ]);
+  }
+
+  Future<void> _hydratePersistedCards(String accountKey) async {
+    final saved = await ref.read(progressStoreProvider).loadSrsCards(
+          accountKey,
+        );
+    if (_disposed || _accountKey != accountKey || saved == null) {
+      return;
+    }
+    _persistedCards = Map<String, SrsCardState>.from(saved.cards);
+    final mergedArchived = Map<String, SrsCardState>.from(saved.archived)
+      ..addAll(state.archivedCards);
+    final updatedCards = state.cards.map((card) {
+      if (_reviewedInSession.contains(card.id)) {
+        return card;
+      }
+      final savedCard = _persistedCards[card.id];
+      return savedCard == null ? card : card.copyWith(state: savedCard);
+    }).toList();
+    state = SrsDeckState(
+      cards: updatedCards,
+      pendingEvents: state.pendingEvents,
+      activeSourceLabel: state.activeSourceLabel,
+      reportedTranslationIds: state.reportedTranslationIds,
+      archivedCards: mergedArchived,
     );
   }
 
@@ -433,6 +480,7 @@ class SrsController extends Notifier<SrsDeckState> {
       pendingEvents: state.pendingEvents,
       activeSourceLabel: state.activeSourceLabel,
       reportedTranslationIds: saved.toSet(),
+      archivedCards: state.archivedCards,
     );
   }
 
@@ -443,6 +491,7 @@ class SrsController extends Notifier<SrsDeckState> {
       pendingEvents: state.pendingEvents,
       activeSourceLabel: state.activeSourceLabel,
       reportedTranslationIds: next,
+      archivedCards: state.archivedCards,
     );
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(
@@ -452,13 +501,15 @@ class SrsController extends Notifier<SrsDeckState> {
   }
 
   void reviewCard(String cardId, int grade, {DateTime? now}) {
-    final reviewedAt = (now ?? DateTime.now()).toUtc();
+    final reviewedAt = (now ?? ref.read(progressClockProvider)()).toUtc();
     final updatedCards = state.cards.map((card) {
       if (card.id != cardId) {
         return card;
       }
-      return card.copyWith(
-          state: _scheduler.schedule(card.state, grade, reviewedAt));
+      final nextState = _scheduler.schedule(card.state, grade, reviewedAt);
+      _persistedCards[cardId] = nextState;
+      _reviewedInSession.add(cardId);
+      return card.copyWith(state: nextState);
     }).toList();
     final event = PendingReviewEvent(
       clientEventId: '$cardId-${reviewedAt.microsecondsSinceEpoch}',
@@ -471,7 +522,25 @@ class SrsController extends Notifier<SrsDeckState> {
       pendingEvents: [...state.pendingEvents, event],
       activeSourceLabel: state.activeSourceLabel,
       reportedTranslationIds: state.reportedTranslationIds,
+      archivedCards: state.archivedCards,
     );
+    unawaited(_persistDeck());
+  }
+
+  Future<void> _persistDeck() {
+    final allCards = Map<String, SrsCardState>.from(_persistedCards);
+    for (final card in state.cards) {
+      if (card.state.repetitions > 0 || card.state.intervalDays > 0) {
+        allCards[card.id] = card.state;
+      }
+    }
+    return ref.read(progressStoreProvider).saveSrsCards(
+          _accountKey,
+          PersistedSrsData(
+            cards: allCards,
+            archived: state.archivedCards,
+          ),
+        );
   }
 
   void syncDownloadedBookVocab(
@@ -480,6 +549,8 @@ class SrsController extends Notifier<SrsDeckState> {
     final existingStates = <String, SrsCardState>{
       for (final card in state.cards) card.id: card.state,
     };
+    final updatedArchived = Map<String, SrsCardState>.from(state.archivedCards);
+    final syncedSlugs = books.map((b) => b.bookSlug).toSet();
     final initialDue = DateTime.utc(2026, 1, 1);
     final initialState = SrsCardState(
       easeFactor: Sm2Scheduler.defaultEaseFactor,
@@ -489,6 +560,7 @@ class SrsController extends Notifier<SrsDeckState> {
     );
 
     final bookCards = <VocabCard>[];
+    final activeIds = <String>{};
     final titles = <String>[];
     for (final book in books) {
       var countForBook = 0;
@@ -505,10 +577,19 @@ class SrsController extends Notifier<SrsDeckState> {
         if (korean.isEmpty || (meaningEn.isEmpty && meaningId.isEmpty)) {
           continue;
         }
-        final cardId = '${book.bookSlug}:${item.id}';
+        final cardId = '${book.bookSlug}:${item.effectiveKey}';
+        final legacyId = '${book.bookSlug}:${item.id}';
+        final restoredState = existingStates[cardId] ??
+            existingStates[legacyId] ??
+            _persistedCards[cardId] ??
+            _persistedCards[legacyId] ??
+            updatedArchived.remove(cardId) ??
+            updatedArchived.remove(legacyId) ??
+            initialState;
         final example = (item.payload['example'] as String? ?? '').trim();
         final romanization =
             (item.payload['romanization'] as String? ?? '').trim();
+        activeIds.add(cardId);
         bookCards.add(
           VocabCard(
             id: cardId,
@@ -517,7 +598,7 @@ class SrsController extends Notifier<SrsDeckState> {
             meaningId: meaningId,
             meaningEn: meaningEn,
             meaningKo: meaningKo,
-            state: existingStates[cardId] ?? initialState,
+            state: restoredState,
             exampleKo: example,
             exampleId: meaningId,
             exampleEn: meaningEn,
@@ -533,19 +614,31 @@ class SrsController extends Notifier<SrsDeckState> {
       }
     }
 
-    if (bookCards.isEmpty) {
+    for (final card in state.cards) {
+      if (syncedSlugs.contains(card.sourceBookSlug) &&
+          !activeIds.contains(card.id)) {
+        updatedArchived[card.id] = card.state;
+      }
+    }
+
+    if (bookCards.isEmpty &&
+        updatedArchived.length == state.archivedCards.length) {
       return;
     }
 
-    final label = titles.length == 1
-        ? titles.first
-        : '${titles.first} +${titles.length - 1} buku';
+    final label = titles.isEmpty
+        ? 'Bawaan Ieum'
+        : titles.length == 1
+            ? titles.first
+            : '${titles.first} +${titles.length - 1} buku';
     state = SrsDeckState(
-      cards: bookCards,
+      cards: bookCards.isEmpty ? state.cards : bookCards,
       pendingEvents: state.pendingEvents,
-      activeSourceLabel: label,
+      activeSourceLabel: bookCards.isEmpty ? state.activeSourceLabel : label,
       reportedTranslationIds: state.reportedTranslationIds,
+      archivedCards: updatedArchived,
     );
+    unawaited(_persistDeck());
   }
 
   void resetAllCards() {
@@ -556,10 +649,13 @@ class SrsController extends Notifier<SrsDeckState> {
       repetitions: 0,
       dueAt: initialDue,
     );
+    _persistedCards.clear();
+    _reviewedInSession.clear();
     state = SrsDeckState(
       cards: _starterDeck(initialState),
       pendingEvents: const [],
     );
+    unawaited(ref.read(progressStoreProvider).clearSrsCards(_accountKey));
   }
 }
 

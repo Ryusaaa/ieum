@@ -11,6 +11,8 @@ import 'package:ieum_app/models/profile_models.dart';
 import 'package:ieum_app/routing/app_router.dart';
 import 'package:ieum_app/state/session_controller.dart';
 
+enum _SocialTab { feed, friends, weekly }
+
 class SocialFeedsScreen extends ConsumerStatefulWidget {
   const SocialFeedsScreen({super.key});
 
@@ -23,6 +25,7 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
   final TextEditingController _postController = TextEditingController();
   late final SocialController _socialController;
   String _selectedPostType = 'note';
+  _SocialTab _tab = _SocialTab.feed;
 
   @override
   void initState() {
@@ -69,9 +72,12 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
   @override
   Widget build(BuildContext context) {
     final tokens = context.ieumTokens;
-    final profile = ref.watch(profileProvider);
+    final preferredLanguage = ref.watch(
+      profileProvider.select((p) => p.preferredLanguage),
+    );
+    final profile = ref.read(profileProvider);
     final social = ref.watch(socialProvider);
-    final l10n = IeumL10n.of(profile.preferredLanguage);
+    final l10n = IeumL10n.of(preferredLanguage);
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
@@ -79,6 +85,15 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
         child: Column(
           children: [
             _buildTopBar(tokens, profile, social, l10n, textTheme),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                IeumSpace.m,
+                IeumSpace.s,
+                IeumSpace.m,
+                0,
+              ),
+              child: _buildSocialTabs(tokens, l10n),
+            ),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.all(IeumSpace.m),
@@ -93,30 +108,171 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
                     ),
                     const SizedBox(height: IeumSpace.m),
                   ],
-                  _buildFriendSection(tokens, social, l10n, textTheme),
-                  const SizedBox(height: IeumSpace.m),
-                  _buildComposerCard(tokens, l10n, textTheme),
-                  const SizedBox(height: IeumSpace.m),
-                  if (social.posts.isEmpty)
+                  if (_tab == _SocialTab.feed) ...[
+                    _buildComposerCard(tokens, l10n, textTheme),
+                    const SizedBox(height: IeumSpace.m),
+                    if (social.posts.isEmpty)
+                      PressableBlock(
+                        padding: const EdgeInsets.all(IeumSpace.m),
+                        child: Text(
+                          l10n.socialEmptyFeeds,
+                          textAlign: TextAlign.center,
+                          style: textTheme.bodySmall,
+                        ),
+                      )
+                    else
+                      for (final post in social.posts) ...[
+                        _buildFeedCard(tokens, post, l10n, textTheme),
+                        const SizedBox(height: IeumSpace.s),
+                      ],
+                  ] else if (_tab == _SocialTab.friends) ...[
+                    _buildFriendSection(tokens, social, l10n, textTheme),
+                    const SizedBox(height: IeumSpace.m),
                     PressableBlock(
-                      padding: const EdgeInsets.all(IeumSpace.m),
-                      child: Text(
-                        l10n.socialEmptyFeeds,
-                        textAlign: TextAlign.center,
-                        style: textTheme.bodySmall,
+                      key: const ValueKey('social_open_add_friend'),
+                      onTap: () => context.push(IeumRoutes.addFriend),
+                      backgroundColor: tokens.primaryAction,
+                      borderColor: tokens.primaryActionBorder,
+                      borderRadius: IeumRadius.s,
+                      padding: const EdgeInsets.symmetric(
+                        vertical: IeumSpace.mMinus,
                       ),
-                    )
-                  else
-                    for (final post in social.posts) ...[
-                      _buildFeedCard(tokens, post, l10n, textTheme),
-                      const SizedBox(height: IeumSpace.s),
-                    ],
+                      child: Center(
+                        child: Text(
+                          l10n.socialAddFriendCta,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: tokens.onPrimaryAction,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ] else ...[
+                    _buildWeeklyBoard(tokens, profile, social, l10n, textTheme),
+                  ],
                 ],
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildSocialTabs(IeumThemeTokens tokens, IeumL10n l10n) {
+    final tabs = [
+      (_SocialTab.feed, l10n.socialTabFeed),
+      (_SocialTab.friends, l10n.socialTabFriends),
+      (_SocialTab.weekly, l10n.socialTabWeekly),
+    ];
+    return Row(
+      children: [
+        for (var i = 0; i < tabs.length; i++) ...[
+          if (i > 0) const SizedBox(width: IeumSpace.s),
+          Expanded(
+            child: PressableBlock(
+              key: ValueKey('social_tab_${tabs[i].$1.name}'),
+              onTap: () => setState(() => _tab = tabs[i].$1),
+              backgroundColor:
+                  _tab == tabs[i].$1 ? tokens.selectedFill : tokens.surface,
+              borderColor:
+                  _tab == tabs[i].$1 ? tokens.selectedBorder : tokens.border,
+              borderRadius: IeumRadius.s,
+              padding: const EdgeInsets.symmetric(vertical: IeumSpace.s),
+              child: Center(
+                child: Text(
+                  tabs[i].$2,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: IeumTypography.captionSize,
+                    fontWeight: FontWeight.w700,
+                    color: _tab == tabs[i].$1
+                        ? tokens.onSelectedFill
+                        : tokens.textPrimary,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildWeeklyBoard(
+    IeumThemeTokens tokens,
+    UserProfile profile,
+    SocialState social,
+    IeumL10n l10n,
+    TextTheme textTheme,
+  ) {
+    final entries = [
+      (
+        name: profile.displayName,
+        username: profile.effectiveUsername,
+        level: profile.stats.level,
+        streak: profile.stats.streakDays,
+      ),
+      for (final f in social.acceptedFriends)
+        (
+          name: f.displayName,
+          username: f.username,
+          level: f.level,
+          streak: f.streakDays,
+        ),
+    ]..sort((a, b) => b.level.compareTo(a.level));
+
+    if (entries.isEmpty) {
+      return PressableBlock(
+        padding: const EdgeInsets.all(IeumSpace.m),
+        child: Text(l10n.socialEmptyFriends, style: textTheme.bodySmall),
+      );
+    }
+
+    return Column(
+      children: [
+        for (var i = 0; i < entries.length; i++) ...[
+          PressableBlock(
+            padding: const EdgeInsets.all(IeumSpace.sPlus),
+            child: Row(
+              children: [
+                Text(
+                  '#${i + 1}',
+                  style: textTheme.titleSmall?.copyWith(
+                    color: tokens.primaryAction,
+                  ),
+                ),
+                const SizedBox(width: IeumSpace.m),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        entries[i].name,
+                        style: textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        '@${entries[i].username}',
+                        style: textTheme.labelSmall?.copyWith(
+                          color: tokens.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  'Lv.${entries[i].level} • ${l10n.daysLabel(entries[i].streak)}',
+                  style: textTheme.labelMedium,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: IeumSpace.xs),
+        ],
+      ],
     );
   }
 

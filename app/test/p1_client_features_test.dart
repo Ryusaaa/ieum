@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 import 'package:ieum_app/features/practice/pronunciation_scorer.dart';
 import 'package:ieum_app/features/quests/daily_quest_controller.dart';
+import 'package:ieum_app/features/room/voxel_room_controller.dart';
 import 'package:ieum_app/features/room/voxel_room_screen.dart';
+import 'package:ieum_app/features/voxel/voxel_room_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -47,31 +48,66 @@ void main() {
     expect(container.read(dailyQuestProvider).rewardClaimed, isTrue);
   });
 
-  testWidgets('VoxelRoomScreen places selected object onto floor tile',
+  test('VoxelRoomController validates wall/floor slots, rotation, and moveItem',
+      () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    final ctrl = container.read(voxelRoomProvider.notifier);
+
+    ctrl.selectBrush('kursi');
+    ctrl.tapTile(1);
+    expect(container.read(voxelRoomProvider).tiles[1], 'kursi');
+
+    ctrl.tapTile(1);
+    expect(container.read(voxelRoomProvider).tiles[1], 'kursi@1');
+    ctrl.tapTile(1);
+    expect(container.read(voxelRoomProvider).tiles[1], 'kursi@2');
+    ctrl.tapTile(1);
+    expect(container.read(voxelRoomProvider).tiles[1], 'kursi@3');
+    ctrl.tapTile(1);
+    expect(container.read(voxelRoomProvider).tiles[1], 'kursi@0');
+
+    ctrl.selectBrush('jendela_seoul');
+    ctrl.tapTile(2);
+    expect(container.read(voxelRoomProvider).tiles.containsKey(2), isFalse);
+
+    ctrl.selectBrush('kursi');
+    ctrl.tapTile(16);
+    expect(container.read(voxelRoomProvider).tiles.containsKey(16), isFalse);
+
+    ctrl.moveItem(1, 2);
+    expect(container.read(voxelRoomProvider).tiles.containsKey(1), isFalse);
+    expect(container.read(voxelRoomProvider).tiles[2], 'kursi@0');
+
+    ctrl.moveItem(2, 0);
+    expect(container.read(voxelRoomProvider).tiles[2], 'kursi@0');
+    expect(container.read(voxelRoomProvider).tiles[0], 'rak_buku');
+
+    ctrl.moveItem(2, 16);
+    expect(container.read(voxelRoomProvider).tiles[2], 'kursi@0');
+    expect(container.read(voxelRoomProvider).tiles.containsKey(16), isFalse);
+
+    ctrl.selectBrush(null);
+    ctrl.tapTile(2);
+    expect(container.read(voxelRoomProvider).tiles.containsKey(2), isFalse);
+  });
+
+  testWidgets('VoxelRoomScreen renders room stage and VoxelRoomView',
       (WidgetTester tester) async {
     await tester.pumpWidget(
-      const ProviderScope(
-        child: MotionScope(
-          reduceMotionOverride: true,
+      ProviderScope(
+        child: TickerMode(
+          enabled: false,
           child: MaterialApp(home: VoxelRoomScreen()),
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text('Ruang Voxel Saya'), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey('room_tile_0')));
-    await tester.pumpAndSettle();
-
-    await tester.scrollUntilVisible(
-      find.text('Kosongkan Ubin'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Kosongkan Ubin'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('room_tile_12')));
-    await tester.pumpAndSettle();
+    expect(find.byType(VoxelRoomView), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Kosongkan Ubin'), 200);
+    expect(find.text('Kosongkan Ubin'), findsOneWidget);
   });
 }

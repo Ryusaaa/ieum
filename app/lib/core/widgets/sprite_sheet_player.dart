@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:ieum_app/assets/asset_catalog.dart';
-import 'package:ieum_app/core/motion/motion_scope.dart';
 
 class SpriteSheetPlayer extends StatefulWidget {
   const SpriteSheetPlayer({
@@ -30,7 +29,7 @@ class SpriteSheetPlayer extends StatefulWidget {
 class _SpriteSheetPlayerState extends State<SpriteSheetPlayer>
     with SingleTickerProviderStateMixin {
   late final Ticker _ticker;
-  int _frameIndex = 0;
+  int _currentFrame = 0;
 
   @override
   void initState() {
@@ -39,8 +38,9 @@ class _SpriteSheetPlayerState extends State<SpriteSheetPlayer>
   }
 
   void _syncTicker() {
-    final reduce = MotionScope.of(context).reduceMotion;
-    final shouldTick = widget.playing && !reduce;
+    final enabled = TickerMode.valuesOf(context).enabled;
+    final shouldTick =
+        enabled && widget.playing && widget.frameCount > 1 && widget.fps > 0;
     if (shouldTick && !_ticker.isActive) {
       _ticker.start();
     } else if (!shouldTick && _ticker.isActive) {
@@ -58,8 +58,9 @@ class _SpriteSheetPlayerState extends State<SpriteSheetPlayer>
   void didUpdateWidget(SpriteSheetPlayer oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.assetId != widget.assetId ||
-        oldWidget.playing != widget.playing) {
-      _frameIndex = 0;
+        oldWidget.playing != widget.playing ||
+        oldWidget.frameCount != widget.frameCount) {
+      _currentFrame = 0;
       if (_ticker.isActive) {
         _ticker.stop();
       }
@@ -71,7 +72,7 @@ class _SpriteSheetPlayerState extends State<SpriteSheetPlayer>
     if (!widget.playing || widget.fps <= 0 || widget.frameCount <= 1) {
       return;
     }
-    final rawFrame = (elapsed.inMilliseconds * widget.fps) ~/ 1000;
+    final rawFrame = (elapsed.inMicroseconds * widget.fps) ~/ 1000000;
     final nextFrame = widget.loop
         ? rawFrame % widget.frameCount
         : rawFrame.clamp(0, widget.frameCount - 1);
@@ -80,8 +81,8 @@ class _SpriteSheetPlayerState extends State<SpriteSheetPlayer>
         _ticker.isActive) {
       _ticker.stop();
     }
-    if (nextFrame != _frameIndex && mounted) {
-      setState(() => _frameIndex = nextFrame);
+    if (nextFrame != _currentFrame && mounted) {
+      setState(() => _currentFrame = nextFrame);
     }
   }
 
@@ -93,9 +94,10 @@ class _SpriteSheetPlayerState extends State<SpriteSheetPlayer>
 
   @override
   Widget build(BuildContext context) {
-    final reduce = MotionScope.of(context).reduceMotion;
-    final activeFrame = (!widget.playing || reduce) ? 0 : _frameIndex;
+    final resolvedAsset = AssetCatalog.resolve(widget.assetId);
     final sheetWidth = widget.size * widget.frameCount;
+    final activeFrame =
+        widget.playing && widget.frameCount > 1 ? _currentFrame : 0;
 
     final sprite = SizedBox(
       width: widget.size,
@@ -110,7 +112,7 @@ class _SpriteSheetPlayerState extends State<SpriteSheetPlayer>
           child: Transform.translate(
             offset: Offset(-activeFrame * widget.size, 0),
             child: Image.asset(
-              AssetCatalog.resolve(widget.assetId),
+              resolvedAsset,
               width: sheetWidth,
               height: widget.size,
               fit: BoxFit.fill,

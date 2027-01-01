@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ieum_app/assets/asset_catalog.dart';
+import 'package:ieum_app/assets/v04_sprite_manifest.dart';
 import 'package:ieum_app/core/widgets/sprite_sheet_player.dart';
 
 class AnimatedVoxelIcon extends StatelessWidget {
@@ -16,41 +17,24 @@ class AnimatedVoxelIcon extends StatelessWidget {
   final bool playing;
   final String? semanticLabel;
 
-  static const Map<String, ({String sheetId, int fps, bool loop})> _sheetMap = {
-    'ui.icon.flame': (
-      sheetId: 'sprite.icon.ui_icon_streak_flame_sheet',
-      fps: 6,
-      loop: true,
-    ),
-    'ui.icon.mic': (
-      sheetId: 'sprite.icon.ui_icon_mic_voice_sheet',
-      fps: 6,
-      loop: true,
-    ),
-    'ui.icon.speaker': (
-      sheetId: 'sprite.icon.ui_icon_speaker_sound_sheet',
-      fps: 6,
-      loop: true,
-    ),
-    'world.learning_objects.progress_trophy': (
-      sheetId: 'sprite.icon.ui_icon_trophy_sparkle_sheet',
-      fps: 5,
-      loop: true,
-    ),
-    'world.reward_chest': (
-      sheetId: 'sprite.icon.ui_icon_voxel_chest_sheet',
-      fps: 6,
-      loop: false,
-    ),
+  static const Map<String, String> _logicalToV04 = {
+    'ui.icon.flame': 'sprite.v04.ui_streak_flame_burn',
+    'ui.icon.mic': 'sprite.v04.ui_mic_pulse',
+    'ui.icon.speaker': 'sprite.v04.ui_speaker_wave',
+    'world.learning_objects.progress_trophy': 'sprite.v04.ui_trophy_shine',
+    'world.reward_chest': 'sprite.v04.ui_chest_open',
+    'ui.icon.menu_library': 'sprite.v04.ui_book_flip',
+    'world.learning_objects.vocab_book': 'sprite.v04.ui_book_flip',
   };
 
   @override
   Widget build(BuildContext context) {
-    final spec = _sheetMap[assetId];
+    final mappedId = _logicalToV04[assetId] ?? assetId;
+    final spec = V04SpriteManifest.resolve(mappedId);
     if (spec != null) {
       return SpriteSheetPlayer(
-        assetId: spec.sheetId,
-        frameCount: 4,
+        assetId: spec.assetId,
+        frameCount: spec.frameCount,
         fps: spec.fps,
         loop: spec.loop,
         playing: playing,

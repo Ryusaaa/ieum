@@ -1,9 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:ieum_app/assets/asset_catalog.dart';
-import 'package:ieum_app/core/widgets/sprite_sheet_player.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_character_motion.dart';
+import 'package:ieum_app/features/voxel/voxel_avatar_view.dart';
+import 'package:ieum_app/features/voxel/voxel_scene.dart';
 import 'package:ieum_app/models/profile_models.dart';
+
+AvatarLook avatarLookFrom(AvatarConfig config, {String? expression}) {
+  final layers = config.layers;
+  return AvatarLook(
+    outfit: layers.outfit,
+    expression: expression ?? layers.expression,
+    hair: layers.hair,
+    accessory: layers.accessory,
+    skin: config.palette['skin'] ?? 'base_skin_2',
+    hairColor: config.palette['hair'] ?? 'hair',
+  );
+}
 
 class VoxelAvatar extends StatelessWidget {
   const VoxelAvatar({
@@ -13,7 +25,7 @@ class VoxelAvatar extends StatelessWidget {
     this.state = IeumCharacterState.idle,
     this.amplitude = 0,
     this.enableRotateDrag = false,
-    this.useAnimatedSprite = false,
+    this.useAnimatedSprite = true,
     this.onTap,
     this.semanticLabel,
   });
@@ -29,47 +41,6 @@ class VoxelAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (useAnimatedSprite) {
-      final spec = _sheetForState(state);
-      return VoxelCharacterStage(
-        size: size,
-        state: state,
-        amplitude: amplitude,
-        enableRotateDrag: enableRotateDrag,
-        onTap: onTap,
-        semanticLabel: semanticLabel,
-        child: SpriteSheetPlayer(
-          assetId: spec.assetId,
-          frameCount: 4,
-          fps: spec.fps,
-          loop: spec.loop,
-          size: size,
-        ),
-      );
-    }
-
-    final layers = config.layers;
-    final expressionId = _resolveExpressionForState(layers.expression, state);
-    final layerAssetIds = [
-      'characters.avatar_base_default',
-      AvatarLayerCatalog.resolveAsset(
-        AvatarLayerCatalog.outfitItems,
-        layers.outfit,
-      ),
-      AvatarLayerCatalog.resolveAsset(
-        AvatarLayerCatalog.expressionItems,
-        expressionId,
-      ),
-      AvatarLayerCatalog.resolveAsset(
-        AvatarLayerCatalog.hairItems,
-        layers.hair,
-      ),
-      AvatarLayerCatalog.resolveAsset(
-        AvatarLayerCatalog.accessoryItems,
-        layers.accessory,
-      ),
-    ];
-
     return VoxelCharacterStage(
       size: size,
       state: state,
@@ -77,51 +48,31 @@ class VoxelAvatar extends StatelessWidget {
       enableRotateDrag: enableRotateDrag,
       onTap: onTap,
       semanticLabel: semanticLabel,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          for (final assetId in layerAssetIds)
-            if (assetId != null)
-              Image.asset(
-                AssetCatalog.resolve(assetId),
-                width: size,
-                height: size,
-                fit: BoxFit.contain,
-                gaplessPlayback: true,
-              ),
-        ],
+      child: VoxelAvatarView(
+        look: avatarLookFrom(config, expression: _expressionFor(state)),
+        size: size,
+        pose: _poseFor(state),
+        animate: useAnimatedSprite,
+        characterState: state,
+        amplitude: amplitude,
       ),
     );
   }
 
-  ({String assetId, int fps, bool loop}) _sheetForState(
-    IeumCharacterState state,
-  ) {
-    return switch (state) {
-      IeumCharacterState.cheer || IeumCharacterState.celebrate => (
-          assetId: 'sprite.character.avatar_cheer_sheet',
-          fps: 8,
-          loop: false,
-        ),
-      IeumCharacterState.wave || IeumCharacterState.talk => (
-          assetId: 'sprite.character.avatar_walk_sheet',
-          fps: 6,
-          loop: true,
-        ),
-      _ => (
-          assetId: 'sprite.character.avatar_idle_sheet',
-          fps: 4,
-          loop: true,
-        ),
-    };
-  }
+  String _poseFor(IeumCharacterState state) => switch (state) {
+        IeumCharacterState.celebrate => 'celebrate',
+        IeumCharacterState.cheer => 'cheer',
+        IeumCharacterState.wave => 'wave',
+        IeumCharacterState.talk || IeumCharacterState.listen => 'study',
+        IeumCharacterState.think || IeumCharacterState.sadSoft => 'think',
+        IeumCharacterState.tryOn => 'walk',
+        IeumCharacterState.idle || IeumCharacterState.sleep => 'idle',
+      };
 
-  String _resolveExpressionForState(String fallback, IeumCharacterState state) {
-    return switch (state) {
-      IeumCharacterState.cheer || IeumCharacterState.celebrate => 'proud',
-      IeumCharacterState.think || IeumCharacterState.sadSoft => 'thinking',
-      IeumCharacterState.listen => 'surprised',
-      _ => fallback,
-    };
-  }
+  String? _expressionFor(IeumCharacterState state) => switch (state) {
+        IeumCharacterState.cheer || IeumCharacterState.celebrate => 'proud',
+        IeumCharacterState.think || IeumCharacterState.sadSoft => 'thinking',
+        IeumCharacterState.listen => 'surprised',
+        _ => null,
+      };
 }
