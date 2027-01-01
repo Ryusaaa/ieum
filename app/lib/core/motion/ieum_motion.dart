@@ -17,6 +17,11 @@ class IeumMotion {
   static const Duration slow = Duration(milliseconds: 520);
   static const Duration stagger = Duration(milliseconds: 40);
   static const Duration wrongShake = Duration(milliseconds: 280);
+  static const Duration typingCycle = Duration(milliseconds: 900);
+  static const Duration typingStagger = Duration(milliseconds: 150);
+  static const Duration typingFadeOut = Duration(milliseconds: 150);
+  static const Duration typingExpand = Duration(milliseconds: 220);
+  static const Duration typingSlowThreshold = Duration(seconds: 6);
 
   static const Curve enter = Easing.emphasizedDecelerate;
   static const Curve exit = Easing.emphasizedAccelerate;

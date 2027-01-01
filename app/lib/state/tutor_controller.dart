@@ -3,12 +3,43 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/feedback/korean_speech_normalizer.dart';
+import 'package:ieum_app/core/l10n/ieum_l10n.dart';
 import 'package:ieum_app/core/network/ieum_api_client.dart';
 import 'package:ieum_app/features/auth/auth_controller.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/practice/pronunciation_scorer.dart';
 import 'package:ieum_app/models/profile_models.dart';
+import 'package:ieum_app/state/progress_store.dart';
 import 'package:ieum_app/state/session_controller.dart';
+
+String mapTutorErrorToFriendlyMessage(Object error, IeumL10n l10n) {
+  if (error is TimeoutException) {
+    return l10n.tutorErrorTimeout;
+  }
+  final lower = error.toString().toLowerCase();
+  if (lower.contains('timeout') || lower.contains('timed out')) {
+    return l10n.tutorErrorTimeout;
+  }
+  if (lower.contains('401') ||
+      lower.contains('403') ||
+      lower.contains('unauthorized') ||
+      lower.contains('expired')) {
+    return l10n.tutorErrorUnauthorized;
+  }
+  if (lower.contains('429') ||
+      lower.contains('rate limit') ||
+      lower.contains('quota')) {
+    return l10n.tutorErrorRateLimit;
+  }
+  if (lower.contains('socket') ||
+      lower.contains('network') ||
+      lower.contains('connection') ||
+      lower.contains('clientexception') ||
+      lower.contains('failed host lookup')) {
+    return l10n.tutorErrorNetwork;
+  }
+  return l10n.tutorErrorGeneric;
+}
 
 class TutorMessage {
   const TutorMessage({
@@ -24,6 +55,25 @@ class TutorMessage {
   final String? feedbackNote;
   final int? pronunciationScore;
   final bool isLive;
+
+  Map<String, dynamic> toJson() => {
+        'isUser': isUser,
+        'text': text,
+        if (feedbackNote != null) 'feedbackNote': feedbackNote,
+        if (pronunciationScore != null)
+          'pronunciationScore': pronunciationScore,
+        'isLive': isLive,
+      };
+
+  factory TutorMessage.fromJson(Map<String, dynamic> raw) {
+    return TutorMessage(
+      isUser: raw['isUser'] == true,
+      text: (raw['text'] ?? '').toString(),
+      feedbackNote: raw['feedbackNote']?.toString(),
+      pronunciationScore: (raw['pronunciationScore'] as num?)?.toInt(),
+      isLive: raw['isLive'] == true,
+    );
+  }
 }
 
 class TutorSandboxSettings {
@@ -441,15 +491,62 @@ class TutorState {
 
 class TutorController extends Notifier<TutorState> {
   final TutorClient _fallbackClient = const SmartOfflineTutorClient();
+  String _accountKey = 'local';
+  int _hydrationEpoch = 0;
 
   @override
   TutorState build() {
     final auth = ref.watch(authProvider);
+    final accountKey = ref.watch(progressAccountIdProvider);
     final isLive = !auth.isOfflineMode && auth.accessToken.isNotEmpty;
+    _accountKey = accountKey;
+    final epoch = ++_hydrationEpoch;
+    Future<void>.microtask(() => _hydrateHistory(accountKey, epoch));
     return TutorState(
       messages: const [],
       isStreaming: false,
       isLiveMode: isLive,
+    );
+  }
+
+  Future<void> _hydrateHistory(String accountKey, int epoch) async {
+    final raw = await ref.read(progressStoreProvider).loadTutorMessages(
+          accountKey,
+        );
+    if (_hydrationEpoch != epoch ||
+        _accountKey != accountKey ||
+        raw.isEmpty ||
+        state.messages.isNotEmpty ||
+        state.isStreaming) {
+      return;
+    }
+    final restored = [
+      for (final item in raw) TutorMessage.fromJson(item),
+    ].where((m) => m.text.trim().isNotEmpty).toList();
+    if (restored.isEmpty) {
+      return;
+    }
+    final trimmed = restored.length > ProgressStore.maxTutorMessages
+        ? restored.sublist(restored.length - ProgressStore.maxTutorMessages)
+        : restored;
+    state = state.copyWith(messages: trimmed);
+  }
+
+  List<TutorMessage> _trimMessages(List<TutorMessage> messages) {
+    if (messages.length <= ProgressStore.maxTutorMessages) {
+      return messages;
+    }
+    return messages.sublist(messages.length - ProgressStore.maxTutorMessages);
+  }
+
+  void _persistMessages(List<TutorMessage> messages) {
+    final nonEmpty = messages.where((m) => m.text.trim().isNotEmpty).toList();
+    final trimmed = _trimMessages(nonEmpty);
+    unawaited(
+      ref.read(progressStoreProvider).saveTutorMessages(
+        _accountKey,
+        [for (final msg in trimmed) msg.toJson()],
+      ),
     );
   }
 
@@ -494,6 +591,7 @@ class TutorController extends Notifier<TutorState> {
     if (state.isStreaming) {
       return;
     }
+    _hydrationEpoch++;
     state = state.copyWith(
       messages: const [],
       canRetry: false,
@@ -501,6 +599,7 @@ class TutorController extends Notifier<TutorState> {
       amplitude: 0,
       clearNotice: true,
     );
+    unawaited(ref.read(progressStoreProvider).clearTutorMessages(_accountKey));
   }
 
   void appendExternalExchange({
@@ -514,7 +613,7 @@ class TutorController extends Notifier<TutorState> {
     if (trimmedUser.isEmpty && trimmedAssistant.isEmpty) {
       return;
     }
-    final nextMessages = <TutorMessage>[
+    final nextMessages = _trimMessages(<TutorMessage>[
       ...state.messages,
       if (trimmedUser.isNotEmpty) TutorMessage(isUser: true, text: trimmedUser),
       if (trimmedAssistant.isNotEmpty)
@@ -524,27 +623,29 @@ class TutorController extends Notifier<TutorState> {
           feedbackNote: feedbackNote,
           isLive: isLive,
         ),
-    ];
+    ]);
     state = state.copyWith(
       messages: nextMessages,
       isLiveMode: isLive,
     );
+    _persistMessages(nextMessages);
   }
 
   Future<void> saveSandbox(TutorSandboxSettings next) async {
     state = state.copyWith(sandbox: next, savingSandbox: true);
     final auth = ref.read(authProvider);
-    final level = ref.read(profileProvider).targetTopikLevel;
+    final profile = ref.read(profileProvider);
     if (!auth.isOfflineMode && auth.accessToken.isNotEmpty) {
       try {
         await ref.read(ieumApiClientProvider).saveTutorSandbox(
               accessToken: auth.accessToken,
-              config: next.toDto(level),
+              config: next.toDto(profile.targetTopikLevel),
             );
       } catch (err) {
+        final l10n = IeumL10n.of(profile.preferredLanguage);
         state = state.copyWith(
           savingSandbox: false,
-          statusNotice: err.toString(),
+          statusNotice: mapTutorErrorToFriendlyMessage(err, l10n),
         );
         return;
       }
@@ -588,18 +689,20 @@ class TutorController extends Notifier<TutorState> {
               '피드백: ${retry.isEmpty ? "발음이 아주 정확해요!" : "다시 연습할 음절: $retry"}${good.isNotEmpty ? " • 정확함: $good" : ""}',
     };
     IeumFeedback.play(pct >= 70 ? FeedbackType.correct : FeedbackType.wrong);
+    final nextMessages = _trimMessages([
+      ...state.messages,
+      TutorMessage(
+        isUser: false,
+        text: reply,
+        pronunciationScore: pct,
+      ),
+    ]);
     state = state.copyWith(
-      messages: [
-        ...state.messages,
-        TutorMessage(
-          isUser: false,
-          text: reply,
-          pronunciationScore: pct,
-        ),
-      ],
+      messages: nextMessages,
       characterState:
           pct >= 70 ? IeumCharacterState.cheer : IeumCharacterState.sadSoft,
     );
+    _persistMessages(nextMessages);
   }
 
   Future<void> sendMessage(String prompt) async {
@@ -609,11 +712,11 @@ class TutorController extends Notifier<TutorState> {
     }
     final history = _recentHistory();
     state = state.copyWith(
-      messages: [
+      messages: _trimMessages([
         ...state.messages,
         TutorMessage(isUser: true, text: trimmed),
         const TutorMessage(isUser: false, text: ''),
-      ],
+      ]),
       isStreaming: true,
       isListening: false,
       characterState: IeumCharacterState.think,
@@ -629,7 +732,15 @@ class TutorController extends Notifier<TutorState> {
     if (prompt == null || state.isStreaming) {
       return;
     }
+    final nextMessages = [...state.messages];
+    if (nextMessages.isEmpty || nextMessages.last.isUser) {
+      nextMessages.add(const TutorMessage(isUser: false, text: ''));
+    } else {
+      nextMessages[nextMessages.length - 1] =
+          const TutorMessage(isUser: false, text: '');
+    }
     state = state.copyWith(
+      messages: _trimMessages(nextMessages),
       isStreaming: true,
       canRetry: false,
       characterState: IeumCharacterState.think,
@@ -702,8 +813,10 @@ class TutorController extends Notifier<TutorState> {
         amplitude: 0,
         characterState: IeumCharacterState.idle,
       );
+      _persistMessages(state.messages);
     } catch (err) {
       IeumFeedback.play(FeedbackType.error);
+      final friendly = mapTutorErrorToFriendlyMessage(err, IeumL10n.of(lang));
       if (buffer.isEmpty) {
         final fallbackBuf = StringBuffer();
         await for (final tok in _fallbackClient.streamReply(
@@ -722,23 +835,26 @@ class TutorController extends Notifier<TutorState> {
           feedbackNote: parsed.feedback,
           isLive: false,
         );
+        final trimmed = _trimMessages(updated);
         state = state.copyWith(
-          messages: updated,
+          messages: trimmed,
           isStreaming: false,
           isLiveMode: false,
           canRetry: true,
           amplitude: 0,
           characterState: IeumCharacterState.sadSoft,
-          statusNotice: err.toString(),
+          statusNotice: friendly,
         );
+        _persistMessages(trimmed);
       } else {
         state = state.copyWith(
           isStreaming: false,
           canRetry: true,
           amplitude: 0,
           characterState: IeumCharacterState.sadSoft,
-          statusNotice: err.toString(),
+          statusNotice: friendly,
         );
+        _persistMessages(state.messages);
       }
     }
   }

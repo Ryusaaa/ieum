@@ -183,7 +183,7 @@ class IeumL10n {
   String scoreResult(int s, int total) =>
       _pick('Skor: $s / $total', 'Score: $s / $total', '점수: $s / $total');
 
-  String get tutorTitle => _pick('AI Tutor 이음', 'AI Tutor 이음', 'AI 튜터 이음');
+  String get tutorTitle => _pick('Tutor 이음', 'Tutor 이음', '튜터 이음');
   String get tutorSubtitleActive => _pick(
         'Agnes AI • Mode Suara & Chat aktif',
         'Agnes AI • Voice & Chat active',
@@ -197,11 +197,8 @@ class IeumL10n {
       'Tutor beristirahat (ketuk untuk bangunkan)',
       'Tutor resting (tap to wake)',
       '튜터 휴식 중 (터치하여 깨우기)');
-  String get tutorPlaceholder => _pick(
-        'Tahan mic untuk bicara atau ketik...',
-        'Tap mic to speak or type...',
-        '마이크를 누르거나 입력하세요...',
-      );
+  String get tutorPlaceholder =>
+      _pick('Tulis pesan…', 'Write a message…', '메시지를 입력하세요…');
   String get replayVoice =>
       _pick('Putar Ulang Suara', 'Replay Voice', '음성 다시 듣기');
   String get sendLabel => _pick('Kirim', 'Send', '전송');
@@ -405,7 +402,8 @@ class IeumL10n {
   String get grammarSampleLabel =>
       _pick('Contoh Kalimat', 'Example Sentence', '예문');
 
-  String tutorStatusOnline(int level) => 'Online · TOPIK $level';
+  String tutorStatusOnline(int level) => 'TOPIK $level · online';
+  String tutorStatusOfflineLevel(int level) => 'TOPIK $level · offline';
   String get tutorStatusOffline =>
       _pick('Mode offline', 'Offline mode', '오프라인 모드');
   String get tutorModeLive => _pick('Live Agnes AI • Real-time',
@@ -776,6 +774,132 @@ class IeumL10n {
         '한국어·TOPIK, 한국 문화, 튜터 이음 소개, 이음 앱 안내에 집중합니다.',
       );
   String get tutorResetChat => _pick('Mulai Chat Baru', 'New Chat', '새 대화 시작');
+  String get tutorBackLabel => _pick('Kembali', 'Back', '뒤로');
+  String get tutorSettingsLabel =>
+      _pick('Pengaturan tutor', 'Tutor settings', '튜터 설정');
+  String get tutorEmptyHeading => '오늘 뭐 했어요?';
+  String get tutorEmptySubheading => _pick(
+        'Ceritakan harimu, saya bantu koreksi.',
+        'Tell me about your day, I will help correct it.',
+        '오늘 있었던 일을 말해 보세요. 자연스럽게 고쳐 드릴게요.',
+      );
+  List<({String title, String subtitle, String prompt})>
+      get tutorStarterItems => switch (lang) {
+            PreferredLanguage.id => const [
+                (
+                  title: 'Latihan percakapan',
+                  subtitle: 'Ngobrol santai sesuai levelmu',
+                  prompt: 'Ayo latihan percakapan santai sesuai levelku',
+                ),
+                (
+                  title: 'Koreksi kalimatku',
+                  subtitle: 'Tulis satu kalimat Korea',
+                  prompt: 'Tolong koreksi kalimat bahasa Koreaku',
+                ),
+                (
+                  title: 'Contoh kalimat TOPIK I',
+                  subtitle: 'Lengkap dengan artinya',
+                  prompt: 'Contoh kalimat TOPIK I',
+                ),
+              ],
+            PreferredLanguage.en => const [
+                (
+                  title: 'Conversation practice',
+                  subtitle: 'Casual chat at your level',
+                  prompt:
+                      'Let us practice casual Korean conversation at my level',
+                ),
+                (
+                  title: 'Correct my sentence',
+                  subtitle: 'Write one Korean sentence',
+                  prompt: 'Please correct my Korean sentence',
+                ),
+                (
+                  title: 'TOPIK I example sentences',
+                  subtitle: 'Complete with meanings',
+                  prompt: 'TOPIK I example sentence',
+                ),
+              ],
+            PreferredLanguage.ko => const [
+                (
+                  title: '회화 연습',
+                  subtitle: '내 수준에 맞춰 편하게 대화하기',
+                  prompt: '내 수준에 맞춰 편하게 한국어 회화 연습해요',
+                ),
+                (
+                  title: '내 문장 교정하기',
+                  subtitle: '한국어 문장 하나 써 보기',
+                  prompt: '내가 쓴 한국어 문장을 교정해 줘',
+                ),
+                (
+                  title: 'TOPIK I 예문',
+                  subtitle: '뜻과 함께 확인하기',
+                  prompt: 'TOPIK I 예문 알려줘',
+                ),
+              ],
+          };
+  String get tutorDictateLabel =>
+      _pick('Dikte suara', 'Voice dictation', '음성 입력');
+  String get tutorWaitingSemantics => _pick(
+        'Tutor sedang menyusun jawaban',
+        'Tutor is composing a reply',
+        '튜터가 답변을 작성하고 있습니다',
+      );
+  String get tutorWaitingSlowLabel => _pick(
+        'Masih menyusun jawaban…',
+        'Still composing a reply…',
+        '아직 답변을 정리하고 있어요…',
+      );
+  String get tutorRetryCta => _pick('Coba lagi', 'Try again', '다시 시도');
+  String get tutorScrollToBottomLabel =>
+      _pick('Ke bawah', 'Scroll to bottom', '맨 아래로');
+  String get tutorPlayAudioLabel => _pick('Putar suara', 'Play audio', '음성 재생');
+  String get tutorPlaySlowLabel =>
+      _pick('Putar pelan', 'Play slowly', '느리게 재생');
+  String get tutorCheckSpeechLabel =>
+      _pick('Cek ucapan', 'Check pronunciation', '발음 확인');
+  String get tutorCorrectionPrefix => _pick('Koreksi', 'Correction', '교정');
+  String get tutorNewChatConfirmTitle => _pick(
+        'Mulai chat baru?',
+        'Start a new chat?',
+        '새 대화를 시작할까요?',
+      );
+  String get tutorNewChatConfirmBody => _pick(
+        'Riwayat percakapan saat ini akan dihapus dari perangkat ini.',
+        'The current conversation history will be cleared from this device.',
+        '현재 대화 기록이 이 기기에서 삭제됩니다.',
+      );
+  String get tutorNewChatConfirmCta => _pick(
+        'Hapus & Mulai Baru',
+        'Clear & Start New',
+        '삭제하고 새로 시작',
+      );
+  String get tutorCancelCta => _pick('Batal', 'Cancel', '취소');
+  String get tutorErrorTimeout => _pick(
+        'Koneksi terlalu lama. Coba kirim ulang sebentar lagi.',
+        'Connection timed out. Please try again shortly.',
+        '응답 시간이 초과되었어요. 잠시 후 다시 시도해 주세요.',
+      );
+  String get tutorErrorNetwork => _pick(
+        'Tidak dapat terhubung ke server. Memakai mode lokal sementara.',
+        'Could not reach the server. Using local mode for now.',
+        '서버에 연결할 수 없어 임시로 로컬 모드를 사용해요.',
+      );
+  String get tutorErrorUnauthorized => _pick(
+        'Sesi masuk berakhir. Masuk ulang untuk memakai tutor online.',
+        'Session expired. Sign in again to use the online tutor.',
+        '로그인 세션이 만료되었어요. 온라인 튜터를 쓰려면 다시 로그인해 주세요.',
+      );
+  String get tutorErrorRateLimit => _pick(
+        'Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.',
+        'Too many requests. Wait a moment and try again.',
+        '요청이 너무 많아요. 잠시 후 다시 시도해 주세요.',
+      );
+  String get tutorErrorGeneric => _pick(
+        'Gagal memuat jawaban online. Coba lagi.',
+        'Could not load online reply. Please try again.',
+        '온라인 답변을 불러오지 못했어요. 다시 시도해 주세요.',
+      );
   List<String> get tutorStarterPrompts => switch (lang) {
         PreferredLanguage.id => const [
             'Siapa kamu?',

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ieum_app/core/feedback/voice_service.dart';
+import 'package:ieum_app/core/l10n/ieum_l10n.dart';
 import 'package:ieum_app/features/auth/auth_controller.dart';
 import 'package:ieum_app/features/tutor/voice/audio_level_source.dart';
 import 'package:ieum_app/features/tutor/voice/clause_speaker.dart';
@@ -248,19 +249,28 @@ class VoiceSessionController extends Notifier<VoiceSessionState> {
           case TutorTurnEventType.usage:
             latestQuota = event.quota;
           case TutorTurnEventType.error:
-            state = state.copyWith(statusBanner: event.errorMessage);
+            state = state.copyWith(
+              statusBanner: mapTutorErrorToFriendlyMessage(
+                event.errorMessage,
+                IeumL10n.of(profile.preferredLanguage),
+              ),
+            );
           case TutorTurnEventType.translation:
           case TutorTurnEventType.done:
             break;
         }
       },
       onError: (Object err) async {
+        final friendly = mapTutorErrorToFriendlyMessage(
+          err,
+          IeumL10n.of(profile.preferredLanguage),
+        );
         if (!receivedAny && !_disposed) {
-          await _runLocalFallbackTurn(prompt, banner: err.toString());
+          await _runLocalFallbackTurn(prompt, banner: friendly);
         } else if (!_disposed) {
           state = state.copyWith(
             orbState: OrbState.idle,
-            statusBanner: err.toString(),
+            statusBanner: friendly,
           );
         }
         if (!completer.isCompleted) {

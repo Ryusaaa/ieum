@@ -39,6 +39,7 @@ class PersistedStatsData {
 
 class ProgressStore {
   static const int _schemaVersion = 1;
+  static const int maxTutorMessages = 50;
   static const String legacyHangulMasteryKey = 'ieum.hangul.mastery';
 
   Future<void> _writeQueue = Future<void>.value();
@@ -85,6 +86,46 @@ class ProgressStore {
 
   static String dailyQuestKey(String accountKey, String dateKey) =>
       'ieum.quests.v1.$accountKey.$dateKey';
+
+  static String tutorHistoryKey(String accountKey) =>
+      'ieum.tutor.history.v1.$accountKey';
+
+  Future<List<Map<String, dynamic>>> loadTutorMessages(
+    String accountKey,
+  ) async {
+    final decoded = await _readJsonMap(tutorHistoryKey(accountKey));
+    if (decoded == null) {
+      return const [];
+    }
+    final rawList = decoded['messages'];
+    if (rawList is! List) {
+      return const [];
+    }
+    return [
+      for (final item in rawList)
+        if (item is Map<String, dynamic>) item,
+    ];
+  }
+
+  Future<bool> saveTutorMessages(
+    String accountKey,
+    List<Map<String, dynamic>> items,
+  ) {
+    final trimmed = items.length > maxTutorMessages
+        ? items.sublist(items.length - maxTutorMessages)
+        : items;
+    return _writeString(
+      tutorHistoryKey(accountKey),
+      jsonEncode({
+        'version': _schemaVersion,
+        'messages': trimmed,
+      }),
+    );
+  }
+
+  Future<bool> clearTutorMessages(String accountKey) {
+    return _enqueue((prefs) => prefs.remove(tutorHistoryKey(accountKey)));
+  }
 
   Future<PersistedSrsData?> loadSrsCards(String accountKey) async {
     final decoded = await _readJsonMap(srsCardsKey(accountKey));
