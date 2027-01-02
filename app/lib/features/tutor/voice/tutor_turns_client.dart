@@ -6,11 +6,13 @@ import 'package:http/http.dart' as http;
 import 'package:ieum_app/core/network/auth_refresh_interceptor.dart';
 import 'package:ieum_app/core/network/ieum_api_client.dart';
 import 'package:ieum_app/features/auth/auth_controller.dart';
+import 'package:ieum_app/features/tutor/tutor_book_context.dart';
 
 enum TutorTurnEventType {
   token,
   clause,
   correction,
+  citations,
   translation,
   usage,
   error,
@@ -59,6 +61,9 @@ class TutorQuotaStatus {
     required this.premiumMinutesLimit,
     required this.premiumEnabled,
     required this.fallbackOnly,
+    this.maxConcurrentPerUser = 2,
+    this.maxConcurrentGlobal = 20,
+    this.activeStreamsGlobal = 0,
   });
 
   final int chatRemainingToday;
@@ -69,6 +74,9 @@ class TutorQuotaStatus {
   final int premiumMinutesLimit;
   final bool premiumEnabled;
   final bool fallbackOnly;
+  final int maxConcurrentPerUser;
+  final int maxConcurrentGlobal;
+  final int activeStreamsGlobal;
 
   factory TutorQuotaStatus.fromJson(Map<String, dynamic> json) {
     return TutorQuotaStatus(
@@ -84,6 +92,12 @@ class TutorQuotaStatus {
           (json['premium_minutes_limit'] as num?)?.toInt() ?? 5,
       premiumEnabled: json['premium_enabled'] != false,
       fallbackOnly: json['fallback_only'] == true,
+      maxConcurrentPerUser:
+          (json['max_concurrent_per_user'] as num?)?.toInt() ?? 2,
+      maxConcurrentGlobal:
+          (json['max_concurrent_global'] as num?)?.toInt() ?? 20,
+      activeStreamsGlobal:
+          (json['active_streams_global'] as num?)?.toInt() ?? 0,
     );
   }
 }
@@ -96,6 +110,8 @@ class TutorTurnEvent {
     this.text = '',
     this.lang = 'ko',
     this.correction,
+    this.citations = const [],
+    this.bookContextStatus = '',
     this.quota,
     this.errorMessage = '',
   });
@@ -106,6 +122,8 @@ class TutorTurnEvent {
   final String text;
   final String lang;
   final TutorCorrectionCard? correction;
+  final List<TutorBookCitation> citations;
+  final String bookContextStatus;
   final TutorQuotaStatus? quota;
   final String errorMessage;
 }
@@ -118,6 +136,7 @@ abstract interface class TutorTurnsClient {
     List<Map<String, String>> history = const [],
     TutorSandboxDto? sandbox,
     String mode = 'cascade',
+    TutorBookContextDto? bookContext,
   });
 
   Future<TutorQuotaStatus> fetchQuota({required String accessToken});
@@ -148,6 +167,7 @@ class HttpTutorTurnsClient implements TutorTurnsClient {
     List<Map<String, String>> history = const [],
     TutorSandboxDto? sandbox,
     String mode = 'cascade',
+    TutorBookContextDto? bookContext,
   }) async* {
     final payload = jsonEncode({
       'prompt': prompt,
@@ -155,6 +175,7 @@ class HttpTutorTurnsClient implements TutorTurnsClient {
       'mode': mode,
       if (history.isNotEmpty) 'history': history,
       if (sandbox != null) 'sandbox': sandbox.toJson(),
+      if (bookContext != null) 'book_context': bookContext.toJson(),
     });
     final response = await _authRetry.sendStreamWithRetry(
       accessToken: accessToken,
@@ -260,6 +281,23 @@ class HttpTutorTurnsClient implements TutorTurnsClient {
         return TutorTurnEvent(
           type: TutorTurnEventType.correction,
           correction: TutorCorrectionCard.fromJson(map),
+        );
+      case 'citations':
+        final bookSlug = (map['book_slug'] as String? ?? '').trim();
+        final bookTitle = (map['book_title'] as String? ?? '').trim();
+        final status =
+            (map['book_context_status'] as String? ?? 'matched').trim();
+        final rawList = map['citations'] as List<dynamic>? ?? const [];
+        final parsed = rawList.whereType<Map>().map((entry) {
+          final normalized = Map<String, dynamic>.from(entry);
+          normalized['book_slug'] ??= bookSlug;
+          normalized['book_title'] ??= bookTitle;
+          return TutorBookCitation.fromJson(normalized);
+        }).toList(growable: false);
+        return TutorTurnEvent(
+          type: TutorTurnEventType.citations,
+          citations: parsed,
+          bookContextStatus: status,
         );
       case 'translation':
         return TutorTurnEvent(

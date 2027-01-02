@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:ieum_app/core/network/auth_refresh_interceptor.dart';
 import 'package:ieum_app/features/auth/auth_controller.dart';
+import 'package:ieum_app/features/tutor/tutor_book_context.dart';
 import 'package:ieum_app/models/profile_models.dart';
 
 class AuthTokensDto {
@@ -189,6 +190,9 @@ abstract interface class IeumApiClient {
     List<Map<String, String>> history = const [],
     TutorSandboxDto? sandbox,
     String? mode,
+    TutorBookContextDto? bookContext,
+    void Function(List<TutorBookCitation> citations, String status)?
+        onCitations,
   });
 
   Future<List<FriendDto>> listFriends(String accessToken);
@@ -399,6 +403,9 @@ class HttpIeumApiClient implements IeumApiClient {
     List<Map<String, String>> history = const [],
     TutorSandboxDto? sandbox,
     String? mode,
+    TutorBookContextDto? bookContext,
+    void Function(List<TutorBookCitation> citations, String status)?
+        onCitations,
   }) async* {
     final endpoint = (sandbox?.useSandboxMock ?? false)
         ? '$baseUrl/v1/tutor/sandbox/preview'
@@ -409,6 +416,7 @@ class HttpIeumApiClient implements IeumApiClient {
       if (history.isNotEmpty) 'history': history,
       if (sandbox != null) 'sandbox': sandbox.toJson(),
       if (mode != null) 'mode': mode,
+      if (bookContext != null) 'book_context': bookContext.toJson(),
     });
     final response = await _authRetry.sendStreamWithRetry(
       accessToken: accessToken,
@@ -422,7 +430,21 @@ class HttpIeumApiClient implements IeumApiClient {
       },
     );
     if (response.statusCode != 200) {
-      throw ApiException(response.statusCode, 'Tutor stream unavailable');
+      final errBody = await response.stream.bytesToString();
+      var message = 'Tutor stream unavailable';
+      if (errBody.trim().isNotEmpty) {
+        try {
+          final parsedErr = jsonDecode(errBody);
+          if (parsedErr is Map && parsedErr['error'] != null) {
+            message = parsedErr['error'].toString();
+          } else {
+            message = errBody.trim();
+          }
+        } catch (_) {
+          message = errBody.trim();
+        }
+      }
+      throw ApiException(response.statusCode, message);
     }
     final lines =
         response.stream.transform(utf8.decoder).transform(const LineSplitter());
@@ -440,6 +462,17 @@ class HttpIeumApiClient implements IeumApiClient {
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
       if (decoded.containsKey('error')) {
         throw ApiException(502, decoded['error'].toString());
+      }
+      if (decoded.containsKey('citations')) {
+        final rawCitations = decoded['citations'] as List<dynamic>? ?? const [];
+        final parsed = rawCitations
+            .whereType<Map>()
+            .map(
+                (e) => TutorBookCitation.fromJson(Map<String, dynamic>.from(e)))
+            .toList(growable: false);
+        final status = decoded['book_context_status'] as String? ?? 'matched';
+        onCitations?.call(parsed, status);
+        continue;
       }
       final tok = decoded['token'] as String?;
       if (tok != null && tok.isNotEmpty) {

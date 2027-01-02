@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ieum_app/core/feedback/voice_service.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
+import 'package:ieum_app/core/network/ieum_api_client.dart';
 import 'package:ieum_app/features/auth/auth_controller.dart';
+import 'package:ieum_app/features/tutor/tutor_book_context.dart';
 import 'package:ieum_app/features/tutor/voice/audio_level_source.dart';
 import 'package:ieum_app/features/tutor/voice/clause_speaker.dart';
 import 'package:ieum_app/features/tutor/voice/signal_orb_painter.dart';
@@ -214,9 +216,11 @@ class VoiceSessionController extends Notifier<VoiceSessionState> {
     }
 
     final history = _recentHistory(tutorState.messages);
+    final selectedBook = tutorState.selectedBook;
     final fullText = StringBuffer();
     TutorCorrectionCard? correction;
     TutorQuotaStatus? latestQuota;
+    var latestCitations = const <TutorBookCitation>[];
     var receivedAny = false;
 
     final completer = Completer<void>();
@@ -229,6 +233,7 @@ class VoiceSessionController extends Notifier<VoiceSessionState> {
           history: history,
           sandbox: tutorState.sandbox.toDto(profile.targetTopikLevel),
           mode: 'cascade',
+          bookContext: selectedBook?.toDto(),
         )
         .listen(
       (event) {
@@ -246,6 +251,8 @@ class VoiceSessionController extends Notifier<VoiceSessionState> {
             );
           case TutorTurnEventType.correction:
             correction = event.correction;
+          case TutorTurnEventType.citations:
+            latestCitations = event.citations;
           case TutorTurnEventType.usage:
             latestQuota = event.quota;
           case TutorTurnEventType.error:
@@ -253,6 +260,7 @@ class VoiceSessionController extends Notifier<VoiceSessionState> {
               statusBanner: mapTutorErrorToFriendlyMessage(
                 event.errorMessage,
                 IeumL10n.of(profile.preferredLanguage),
+                hasBookContext: selectedBook != null,
               ),
             );
           case TutorTurnEventType.translation:
@@ -264,8 +272,13 @@ class VoiceSessionController extends Notifier<VoiceSessionState> {
         final friendly = mapTutorErrorToFriendlyMessage(
           err,
           IeumL10n.of(profile.preferredLanguage),
+          hasBookContext: selectedBook != null,
         );
-        if (!receivedAny && !_disposed) {
+        final strictRemoteError = err is ApiException &&
+            (err.statusCode == 429 ||
+                (selectedBook != null &&
+                    (err.statusCode == 403 || err.statusCode == 404)));
+        if (!receivedAny && !strictRemoteError && !_disposed) {
           await _runLocalFallbackTurn(prompt, banner: friendly);
         } else if (!_disposed) {
           state = state.copyWith(
@@ -286,6 +299,7 @@ class VoiceSessionController extends Notifier<VoiceSessionState> {
                   assistantText: reply,
                   feedbackNote: correction?.explanationId,
                   isLive: true,
+                  citations: latestCitations,
                 );
           }
           state = state.copyWith(

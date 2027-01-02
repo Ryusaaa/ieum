@@ -14,6 +14,7 @@ import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/quests/daily_quest_controller.dart';
 import 'package:ieum_app/features/settings/settings_controller.dart';
 import 'package:ieum_app/features/tutor/voice/voice_session_controller.dart';
+import 'package:ieum_app/features/tutor/widgets/tutor_book_bar.dart';
 import 'package:ieum_app/features/tutor/widgets/tutor_composer.dart';
 import 'package:ieum_app/features/tutor/widgets/tutor_empty_state.dart';
 import 'package:ieum_app/features/tutor/widgets/tutor_header.dart';
@@ -374,6 +375,12 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                   },
                 ),
                 onToggleMode: () => _switchMode(!_isVoiceConversationMode),
+              ),
+              TutorBookBar(
+                l10n: l10n,
+                selectedBook: tutorState.selectedBook,
+                onSelectBook: (book) =>
+                    ref.read(tutorProvider.notifier).selectBook(book),
               ),
               if (_isVoiceConversationMode)
                 Expanded(

@@ -211,6 +211,40 @@ class TutorMessageBubble extends StatelessWidget {
             ),
           ),
         ],
+        if (!isStreamingTail && message.citations.isNotEmpty) ...[
+          const SizedBox(height: IeumSpace.xs),
+          Wrap(
+            spacing: IeumSpace.xs,
+            runSpacing: IeumSpace.xs,
+            children: [
+              for (final label in message.citations
+                  .map(
+                    (c) => c.bookTitle.isEmpty
+                        ? c.chapter
+                        : '${c.bookTitle} • ${c.chapter}',
+                  )
+                  .toSet())
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: IeumSpace.s,
+                    vertical: IeumSpace.xxs,
+                  ),
+                  decoration: BoxDecoration(
+                    color: tokens.surfaceMuted,
+                    borderRadius: BorderRadius.circular(IeumRadius.s),
+                    border: Border.all(color: tokens.border),
+                  ),
+                  child: Text(
+                    '${l10n.tutorBookSourcePrefix}: $label',
+                    style: textTheme.labelSmall?.copyWith(
+                      color: tokens.textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
         if (!isStreamingTail && message.text.isNotEmpty) ...[
           const SizedBox(height: IeumSpace.xs),
           Row(

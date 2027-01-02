@@ -10,6 +10,7 @@ import 'package:ieum_app/core/feedback/voice_service.dart';
 import 'package:ieum_app/core/network/auth_refresh_interceptor.dart';
 import 'package:ieum_app/core/network/ieum_api_client.dart';
 import 'package:ieum_app/features/auth/auth_controller.dart';
+import 'package:ieum_app/features/tutor/tutor_book_context.dart';
 import 'package:ieum_app/features/tutor/tutor_screen.dart';
 import 'package:ieum_app/features/tutor/voice/audio_level_source.dart';
 import 'package:ieum_app/features/tutor/voice/clause_speaker.dart';
@@ -95,6 +96,7 @@ class _StubTutorTurnsClient implements TutorTurnsClient {
     List<Map<String, String>> history = const [],
     TutorSandboxDto? sandbox,
     String mode = 'cascade',
+    TutorBookContextDto? bookContext,
   }) async* {
     yield const TutorTurnEvent(
       type: TutorTurnEventType.token,

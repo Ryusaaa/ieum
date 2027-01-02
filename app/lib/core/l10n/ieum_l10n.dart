@@ -895,6 +895,68 @@ class IeumL10n {
         'Too many requests. Wait a moment and try again.',
         '요청이 너무 많아요. 잠시 후 다시 시도해 주세요.',
       );
+  String get tutorErrorBusy => _pick(
+        'Tutor sedang ramai dipakai. Tunggu beberapa detik lalu coba lagi.',
+        'Tutor is busy right now. Please wait a few seconds and try again.',
+        '현재 튜터 이용자가 많아요. 몇 초 후 다시 시도해 주세요.',
+      );
+  String get tutorErrorDailyLimit => _pick(
+        'Batas penggunaan Tutor hari ini sudah tercapai. Lanjutkan besok ya.',
+        'Daily Tutor limit reached. Please continue tomorrow.',
+        '오늘의 튜터 이용 한도에 도달했어요. 내일 다시 이용해 주세요.',
+      );
+  String get tutorBookAccessDenied => _pick(
+        'Buku privat ini tidak bisa diakses oleh akun Anda.',
+        'This private book cannot be accessed by your account.',
+        '이 비공개 책은 현재 계정에서 접근할 수 없습니다.',
+      );
+  String get tutorBookNotFound => _pick(
+        'Buku yang dipilih tidak ditemukan di server.',
+        'The selected book was not found on the server.',
+        '선택한 책을 서버에서 찾을 수 없습니다.',
+      );
+  String get tutorBookSelectLabel => _pick(
+        'Pilih buku Pustaka',
+        'Choose Library book',
+        '서재 책 선택',
+      );
+  String tutorBookActivePrefix(String title) => _pick(
+        'Buku: $title',
+        'Book: $title',
+        '교재: $title',
+      );
+  String get tutorBookClearLabel => _pick(
+        'Lepas buku',
+        'Clear book',
+        '선택 해제',
+      );
+  String get tutorBookSheetTitle => _pick(
+        'Baca Materi dari Pustaka',
+        'Study from Library Book',
+        '서재 교재 연동',
+      );
+  String get tutorBookSheetSubtitle => _pick(
+        'Tutor hanya mengambil potongan bab yang relevan sebagai referensi.',
+        'Tutor retrieves only relevant chapter excerpts as study reference.',
+        '튜터가 질문과 관련된 장의 일부만 참고 자료로 사용합니다.',
+      );
+  String get tutorBookEmptyTitle => _pick(
+        'Belum ada buku tersedia',
+        'No books available yet',
+        '사용 가능한 책이 없습니다',
+      );
+  String get tutorBookEmptyBody => _pick(
+        'Unduh atau impor buku di menu Belajar > Pustaka terlebih dahulu.',
+        'Download or import a book in Study > Library first.',
+        '먼저 학습 > 서재 메뉴에서 책을 다운로드하거나 가져오세요.',
+      );
+  String get tutorBookSourcePrefix => _pick(
+        'Sumber',
+        'Source',
+        '출처',
+      );
+  String get tutorBookPrivateBadge => _pick('Privat', 'Private', '비공개');
+  String get tutorBookPublicBadge => _pick('Publik', 'Public', '공개');
   String get tutorErrorGeneric => _pick(
         'Gagal memuat jawaban online. Coba lagi.',
         'Could not load online reply. Please try again.',

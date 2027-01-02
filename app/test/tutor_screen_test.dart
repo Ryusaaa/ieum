@@ -9,6 +9,7 @@ import 'package:ieum_app/core/feedback/voice_service.dart';
 import 'package:ieum_app/core/network/ieum_api_client.dart';
 import 'package:ieum_app/core/widgets/ieum_formatted_text.dart';
 import 'package:ieum_app/features/auth/auth_controller.dart';
+import 'package:ieum_app/features/tutor/tutor_book_context.dart';
 import 'package:ieum_app/features/tutor/tutor_screen.dart';
 import 'package:ieum_app/features/tutor/voice/signal_orb.dart';
 import 'package:ieum_app/main.dart';
@@ -56,6 +57,9 @@ class _FailingTutorApiClient extends HttpIeumApiClient {
     List<Map<String, String>> history = const [],
     TutorSandboxDto? sandbox,
     String? mode,
+    TutorBookContextDto? bookContext,
+    void Function(List<TutorBookCitation> citations, String status)?
+        onCitations,
   }) async* {
     throw const SocketException('Failed host lookup: internal.host:8443');
   }

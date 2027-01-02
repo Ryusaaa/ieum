@@ -7,18 +7,64 @@ import 'package:ieum_app/core/l10n/ieum_l10n.dart';
 import 'package:ieum_app/core/network/ieum_api_client.dart';
 import 'package:ieum_app/features/auth/auth_controller.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
+import 'package:ieum_app/features/content/content_controller.dart';
+import 'package:ieum_app/features/content/content_models.dart';
 import 'package:ieum_app/features/practice/pronunciation_scorer.dart';
+import 'package:ieum_app/features/tutor/tutor_book_context.dart';
 import 'package:ieum_app/models/profile_models.dart';
 import 'package:ieum_app/state/progress_store.dart';
 import 'package:ieum_app/state/session_controller.dart';
 
-String mapTutorErrorToFriendlyMessage(Object error, IeumL10n l10n) {
+String mapTutorErrorToFriendlyMessage(
+  Object error,
+  IeumL10n l10n, {
+  bool hasBookContext = false,
+}) {
   if (error is TimeoutException) {
     return l10n.tutorErrorTimeout;
   }
   final lower = error.toString().toLowerCase();
   if (lower.contains('timeout') || lower.contains('timed out')) {
     return l10n.tutorErrorTimeout;
+  }
+  if (error is ApiException) {
+    if (error.statusCode == 403 && hasBookContext) {
+      return l10n.tutorBookAccessDenied;
+    }
+    if (error.statusCode == 404 && hasBookContext) {
+      return l10n.tutorBookNotFound;
+    }
+    if (error.statusCode == 429) {
+      if (lower.contains('tutor_busy') ||
+          lower.contains('user_concurrent') ||
+          lower.contains('voice_sessions_busy')) {
+        return l10n.tutorErrorBusy;
+      }
+      if (lower.contains('daily_chat_quota') ||
+          lower.contains('daily_cascade_quota') ||
+          lower.contains('daily_premium_quota')) {
+        return l10n.tutorErrorDailyLimit;
+      }
+      return l10n.tutorErrorRateLimit;
+    }
+  }
+  if (lower.contains('tutor_busy') ||
+      lower.contains('user_concurrent') ||
+      lower.contains('voice_sessions_busy')) {
+    return l10n.tutorErrorBusy;
+  }
+  if (lower.contains('daily_chat_quota') ||
+      lower.contains('daily_cascade_quota') ||
+      lower.contains('daily_premium_quota')) {
+    return l10n.tutorErrorDailyLimit;
+  }
+  if (lower.contains('private book access denied') ||
+      (hasBookContext && lower.contains('403'))) {
+    return l10n.tutorBookAccessDenied;
+  }
+  if (hasBookContext &&
+      (lower.contains('content book not found') || lower.contains('404'))) {
+    return l10n.tutorBookNotFound;
   }
   if (lower.contains('401') ||
       lower.contains('403') ||
@@ -48,6 +94,7 @@ class TutorMessage {
     this.feedbackNote,
     this.pronunciationScore,
     this.isLive = false,
+    this.citations = const [],
   });
 
   final bool isUser;
@@ -55,6 +102,7 @@ class TutorMessage {
   final String? feedbackNote;
   final int? pronunciationScore;
   final bool isLive;
+  final List<TutorBookCitation> citations;
 
   Map<String, dynamic> toJson() => {
         'isUser': isUser,
@@ -63,15 +111,22 @@ class TutorMessage {
         if (pronunciationScore != null)
           'pronunciationScore': pronunciationScore,
         'isLive': isLive,
+        if (citations.isNotEmpty)
+          'citations': [for (final c in citations) c.toJson()],
       };
 
   factory TutorMessage.fromJson(Map<String, dynamic> raw) {
+    final rawCitations = raw['citations'] as List<dynamic>? ?? const [];
     return TutorMessage(
       isUser: raw['isUser'] == true,
       text: (raw['text'] ?? '').toString(),
       feedbackNote: raw['feedbackNote']?.toString(),
       pronunciationScore: (raw['pronunciationScore'] as num?)?.toInt(),
       isLive: raw['isLive'] == true,
+      citations: rawCitations
+          .whereType<Map>()
+          .map((e) => TutorBookCitation.fromJson(Map<String, dynamic>.from(e)))
+          .toList(growable: false),
     );
   }
 }
@@ -445,6 +500,7 @@ class TutorState {
     this.statusNotice,
     this.sandbox = const TutorSandboxSettings(),
     this.savingSandbox = false,
+    this.selectedBook,
   });
 
   final List<TutorMessage> messages;
@@ -458,6 +514,7 @@ class TutorState {
   final String? statusNotice;
   final TutorSandboxSettings sandbox;
   final bool savingSandbox;
+  final SelectedTutorBook? selectedBook;
 
   TutorState copyWith({
     List<TutorMessage>? messages,
@@ -472,6 +529,8 @@ class TutorState {
     bool clearNotice = false,
     TutorSandboxSettings? sandbox,
     bool? savingSandbox,
+    SelectedTutorBook? selectedBook,
+    bool clearBook = false,
   }) {
     return TutorState(
       messages: messages ?? this.messages,
@@ -485,6 +544,7 @@ class TutorState {
       statusNotice: clearNotice ? null : (statusNotice ?? this.statusNotice),
       sandbox: sandbox ?? this.sandbox,
       savingSandbox: savingSandbox ?? this.savingSandbox,
+      selectedBook: clearBook ? null : (selectedBook ?? this.selectedBook),
     );
   }
 }
@@ -587,6 +647,14 @@ class TutorController extends Notifier<TutorState> {
     );
   }
 
+  void selectBook(SelectedTutorBook? book) {
+    state = state.copyWith(
+      selectedBook: book,
+      clearBook: book == null,
+      clearNotice: true,
+    );
+  }
+
   void clearConversation() {
     if (state.isStreaming) {
       return;
@@ -607,6 +675,7 @@ class TutorController extends Notifier<TutorState> {
     required String assistantText,
     String? feedbackNote,
     bool isLive = false,
+    List<TutorBookCitation> citations = const [],
   }) {
     final trimmedUser = userText.trim();
     final trimmedAssistant = assistantText.trim();
@@ -622,6 +691,7 @@ class TutorController extends Notifier<TutorState> {
           text: trimmedAssistant,
           feedbackNote: feedbackNote,
           isLive: isLive,
+          citations: citations,
         ),
     ]);
     state = state.copyWith(
@@ -769,7 +839,15 @@ class TutorController extends Notifier<TutorState> {
     final auth = ref.read(authProvider);
     final profile = ref.read(profileProvider);
     final lang = profile.preferredLanguage;
+    final selectedBook = state.selectedBook;
     final useRemote = !auth.isOfflineMode && auth.accessToken.isNotEmpty;
+
+    if (!useRemote && selectedBook != null) {
+      await _consumeOfflineBookReply(prompt, lang, selectedBook, auth.userId);
+      return;
+    }
+
+    var latestCitations = const <TutorBookCitation>[];
     final Stream<String> stream = useRemote
         ? ref.read(ieumApiClientProvider).streamTutor(
               accessToken: auth.accessToken,
@@ -777,6 +855,10 @@ class TutorController extends Notifier<TutorState> {
               languageCode: lang.code,
               history: history,
               sandbox: state.sandbox.toDto(profile.targetTopikLevel),
+              bookContext: selectedBook?.toDto(),
+              onCitations: (citations, _) {
+                latestCitations = citations;
+              },
             )
         : _fallbackClient.streamReply(
             prompt,
@@ -806,6 +888,21 @@ class TutorController extends Notifier<TutorState> {
           clearNotice: true,
         );
       }
+      if (latestCitations.isNotEmpty && state.messages.isNotEmpty) {
+        final updated = [...state.messages];
+        final tail = updated.last;
+        if (!tail.isUser) {
+          updated[updated.length - 1] = TutorMessage(
+            isUser: false,
+            text: tail.text,
+            feedbackNote: tail.feedbackNote,
+            pronunciationScore: tail.pronunciationScore,
+            isLive: tail.isLive,
+            citations: latestCitations,
+          );
+          state = state.copyWith(messages: updated);
+        }
+      }
       IeumFeedback.play(FeedbackType.tutorMsg);
       state = state.copyWith(
         isStreaming: false,
@@ -816,8 +913,45 @@ class TutorController extends Notifier<TutorState> {
       _persistMessages(state.messages);
     } catch (err) {
       IeumFeedback.play(FeedbackType.error);
-      final friendly = mapTutorErrorToFriendlyMessage(err, IeumL10n.of(lang));
+      final friendly = mapTutorErrorToFriendlyMessage(
+        err,
+        IeumL10n.of(lang),
+        hasBookContext: selectedBook != null,
+      );
+      final strictRemoteError = err is ApiException &&
+          (err.statusCode == 429 ||
+              (selectedBook != null &&
+                  (err.statusCode == 403 || err.statusCode == 404)));
+      if (strictRemoteError && buffer.isEmpty) {
+        final updated = [...state.messages];
+        if (updated.isNotEmpty &&
+            !updated.last.isUser &&
+            updated.last.text.isEmpty) {
+          updated.removeLast();
+        }
+        state = state.copyWith(
+          messages: updated,
+          isStreaming: false,
+          canRetry: err.statusCode == 429,
+          amplitude: 0,
+          characterState: IeumCharacterState.sadSoft,
+          statusNotice: friendly,
+        );
+        _persistMessages(updated);
+        return;
+      }
       if (buffer.isEmpty) {
+        if (selectedBook != null) {
+          await _consumeOfflineBookReply(
+            prompt,
+            lang,
+            selectedBook,
+            auth.userId,
+            notice: friendly,
+            canRetry: true,
+          );
+          return;
+        }
         final fallbackBuf = StringBuffer();
         await for (final tok in _fallbackClient.streamReply(
           prompt,
@@ -857,6 +991,80 @@ class TutorController extends Notifier<TutorState> {
         _persistMessages(state.messages);
       }
     }
+  }
+
+  Future<void> _consumeOfflineBookReply(
+    String prompt,
+    PreferredLanguage lang,
+    SelectedTutorBook selectedBook,
+    String currentUserId, {
+    String? notice,
+    bool canRetry = false,
+  }) async {
+    final l10n = IeumL10n.of(lang);
+    final bookStub = ContentBook(
+      id: selectedBook.slug,
+      slug: selectedBook.slug,
+      title: selectedBook.title,
+      kind: 'teks',
+      level: 'mixed',
+      visibility: selectedBook.visibility,
+      ownerId: selectedBook.ownerId,
+      version: 1,
+      itemCount: 0,
+      payloadBytes: 0,
+      updatedAt: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+    );
+    final allowed = filterAccessibleBooksForUser([bookStub], currentUserId);
+    if (allowed.isEmpty) {
+      final updated = [...state.messages];
+      if (updated.isNotEmpty &&
+          !updated.last.isUser &&
+          updated.last.text.isEmpty) {
+        updated.removeLast();
+      }
+      state = state.copyWith(
+        messages: updated,
+        isStreaming: false,
+        canRetry: false,
+        amplitude: 0,
+        characterState: IeumCharacterState.sadSoft,
+        statusNotice: l10n.tutorBookAccessDenied,
+      );
+      _persistMessages(updated);
+      return;
+    }
+    final items = await ref
+        .read(contentControllerProvider.notifier)
+        .loadOfflineItems(selectedBook.slug);
+    final res = selectOfflineBookReply(
+      book: bookStub,
+      items: items,
+      prompt: prompt,
+      language: lang,
+      chapter: selectedBook.chapter,
+    );
+    final parsed = _splitFeedback(res.reply);
+    final updated = [...state.messages];
+    updated[updated.length - 1] = TutorMessage(
+      isUser: false,
+      text: parsed.main,
+      feedbackNote: parsed.feedback,
+      isLive: false,
+      citations: res.citations,
+    );
+    final trimmed = _trimMessages(updated);
+    state = state.copyWith(
+      messages: trimmed,
+      isStreaming: false,
+      isLiveMode: false,
+      canRetry: canRetry,
+      amplitude: 0,
+      characterState: IeumCharacterState.idle,
+      statusNotice: notice,
+      clearNotice: notice == null,
+    );
+    _persistMessages(trimmed);
   }
 
   ({String main, String? feedback}) _splitFeedback(String raw) {

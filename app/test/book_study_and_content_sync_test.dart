@@ -15,6 +15,7 @@ import 'package:ieum_app/features/content/content_models.dart';
 import 'package:ieum_app/features/content/content_remote_client.dart';
 import 'package:ieum_app/features/content/content_repository.dart';
 import 'package:ieum_app/features/practice/topik_content_adapter.dart';
+import 'package:ieum_app/features/tutor/tutor_book_context.dart';
 import 'package:ieum_app/models/profile_models.dart';
 import 'package:ieum_app/state/srs_controller.dart';
 import 'package:ieum_app/theme/ieum_theme.dart';
@@ -176,6 +177,9 @@ class _FakeTranslateApiClient extends HttpIeumApiClient {
     List<Map<String, String>> history = const [],
     TutorSandboxDto? sandbox,
     String? mode,
+    TutorBookContextDto? bookContext,
+    void Function(List<TutorBookCitation> citations, String status)?
+        onCitations,
   }) async* {
     streamCalls++;
     lastMode = mode;
