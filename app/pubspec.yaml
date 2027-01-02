@@ -30,6 +30,7 @@ flutter:
   assets:
     - assets/audio/sfx/
     - assets/learning/
+    - assets/templates/
     - assets/characters/avatar/accessory/
     - assets/characters/avatar/base/
     - assets/characters/avatar/expression/

@@ -1,3 +1,4 @@
+import 'package:ieum_app/features/content/book_import_validator.dart';
 import 'package:ieum_app/models/profile_models.dart';
 
 class IeumL10n {
@@ -1372,4 +1373,74 @@ class IeumL10n {
   String get roomModeMissions => _pick('Misi', 'Missions', '미션');
   String get roomUnlockedLabel => _pick('Terbuka', 'Unlocked', '잠금 해제');
   String get roomLockedLabel => _pick('Terkunci', 'Locked', '잠김');
+
+  String formatBookImportIssue(BookImportIssue issue) {
+    final msg = switch (issue.code) {
+      BookImportIssueCode.emptyFile => _pick(
+          'File kosong, isi catatan atau pilih file lain.',
+          'File is empty. Add notes or choose another file.',
+          '파일이 비어 있습니다. 내용을 입력하거나 다른 파일을 선택하세요.',
+        ),
+      BookImportIssueCode.fileTooLarge => _pick(
+          'Ukuran file melebihi batas 50 MB.',
+          'File exceeds the 50 MB limit.',
+          '파일 크기가 50MB 제한을 초과했습니다.',
+        ),
+      BookImportIssueCode.unsupportedFormat => _pick(
+          'Format file tidak didukung (gunakan .md, .txt, .csv, .tsv, atau PDF berteks).',
+          'Unsupported format (use .md, .txt, .csv, .tsv, or text-based PDF).',
+          '지원하지 않는 형식입니다(.md, .txt, .csv, .tsv, 텍스트 PDF 사용).',
+        ),
+      BookImportIssueCode.invalidUtf8 => _pick(
+          'File teks harus menggunakan encoding UTF-8.',
+          'Text file must use UTF-8 encoding.',
+          '텍스트 파일은 UTF-8 인코딩이어야 합니다.',
+        ),
+      BookImportIssueCode.imageResidue => _pick(
+          'Hapus tag atau tautan gambar agar impor bersih.',
+          'Remove image tags or links for a clean import.',
+          '깔끔한 가져오기를 위해 이미지 태그나 링크를 제거하세요.',
+        ),
+      BookImportIssueCode.missingHangul => _pick(
+          'Kolom atau teks Korea wajib memuat huruf Hangul.',
+          'Korean column or prompt must contain Hangul.',
+          '한국어 항목에는 한글이 포함되어야 합니다.',
+        ),
+      BookImportIssueCode.missingMeaning => _pick(
+          'Arti atau terjemahan tidak boleh kosong.',
+          'Meaning or translation cannot be empty.',
+          '뜻이나 번역이 비어 있을 수 없습니다.',
+        ),
+      BookImportIssueCode.incompleteChoices => _pick(
+          'Soal pilihan ganda harus memiliki tepat 4 opsi.',
+          'Multiple-choice question must have exactly 4 options.',
+          '객관식 문항에는 정확히 4개의 선택지가 있어야 합니다.',
+        ),
+      BookImportIssueCode.duplicateOrEmptyChoices => _pick(
+          'Opsi pilihan ganda tidak boleh kosong atau ganda.',
+          'Multiple-choice options cannot be empty or duplicated.',
+          '객관식 선택지는 비어 있거나 중복될 수 없습니다.',
+        ),
+      BookImportIssueCode.missingAnswerKey => _pick(
+          'Tambahkan baris "Kunci: 1" sampai "4" (atau A–D).',
+          'Add an answer line such as "Kunci: 1" to "4" (or A–D).',
+          '"정답: 1"~"4"(또는 A–D) 줄을 추가하세요.',
+        ),
+      BookImportIssueCode.missingExplanation => _pick(
+          'Blok tata bahasa wajib memiliki baris penjelasan.',
+          'Grammar block must include an explanation line.',
+          '문법 블록에는 설명 줄이 반드시 필요합니다.',
+        ),
+      BookImportIssueCode.noExtractableItems => _pick(
+          'Tidak ditemukan kosakata, tata bahasa, soal, atau bacaan yang valid.',
+          'No valid vocabulary, grammar, quiz, or reading blocks found.',
+          '유효한 어휘, 문법, 문제 또는 읽기 항목을 찾지 못했습니다.',
+        ),
+    };
+    return _pick(
+      'Baris ${issue.line}: $msg',
+      'Line ${issue.line}: $msg',
+      '${issue.line}행: $msg',
+    );
+  }
 }

@@ -10,6 +10,7 @@ import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/core/widgets/ieum_popup_dialog.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
+import 'package:ieum_app/features/content/book_import_validator.dart';
 import 'package:ieum_app/features/content/content_import_controller.dart';
 import 'package:ieum_app/features/content/content_import_models.dart';
 import 'package:ieum_app/features/content/content_models.dart';
@@ -101,6 +102,19 @@ class _ContentImportUploadSheetState extends State<_ContentImportUploadSheet> {
       filename = 'notes$_pasteExt';
     } else {
       setState(() => _localError = 'Pilih path file atau tempel catatan');
+      return;
+    }
+
+    final validation = BookImportValidator.validateBytes(
+      filename: filename,
+      bytes: bytes,
+    );
+    if (!validation.isValid) {
+      final l10n =
+          IeumL10n.of(widget.ref.read(profileProvider).preferredLanguage);
+      final preview =
+          validation.issues.take(3).map(l10n.formatBookImportIssue).join('\n');
+      setState(() => _localError = preview);
       return;
     }
 
