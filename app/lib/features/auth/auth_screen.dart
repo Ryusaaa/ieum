@@ -103,32 +103,21 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   }
 
   Future<void> _promptLinkPassword(IeumL10n l10n) async {
-    final pwdController = TextEditingController();
+    var password = '';
     final submitted = await showIeumPopupDialog<bool>(
       context: context,
       icon: Icons.link_rounded,
       title: l10n.googleLinkTitle,
       secondaryLabel: l10n.contentCancelCta,
+      secondaryResult: false,
       primaryLabel: l10n.googleLinkCta,
-      onPrimary: () => Navigator.of(context).pop(true),
-      body: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(l10n.googleLinkBody),
-          const SizedBox(height: IeumSpace.s),
-          TextField(
-            controller: pwdController,
-            obscureText: true,
-            decoration: InputDecoration(
-              labelText: l10n.passwordLabel,
-              border: const OutlineInputBorder(),
-            ),
-          ),
-        ],
+      primaryResult: true,
+      body: _GoogleLinkPasswordBody(
+        message: l10n.googleLinkBody,
+        passwordLabel: l10n.passwordLabel,
+        onChanged: (value) => password = value,
       ),
     );
-    final password = pwdController.text;
-    pwdController.dispose();
     if (!mounted) {
       return;
     }
@@ -138,10 +127,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     }
     final ok =
         await ref.read(authProvider.notifier).linkGoogleWithPassword(password);
-    if (ok && mounted) {
-      _didAutoNavigate = true;
+    if (!mounted) {
+      return;
+    }
+    if (ok) {
       IeumFeedback.play(FeedbackType.correct);
-      context.go(IeumRoutes.home);
+      _redirectToHomeIfSignedIn();
+    } else {
+      IeumFeedback.play(FeedbackType.error);
     }
   }
 
@@ -496,6 +489,54 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           ),
         );
       }).toList(),
+    );
+  }
+}
+
+class _GoogleLinkPasswordBody extends StatefulWidget {
+  const _GoogleLinkPasswordBody({
+    required this.message,
+    required this.passwordLabel,
+    required this.onChanged,
+  });
+
+  final String message;
+  final String passwordLabel;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<_GoogleLinkPasswordBody> createState() =>
+      _GoogleLinkPasswordBodyState();
+}
+
+class _GoogleLinkPasswordBodyState extends State<_GoogleLinkPasswordBody> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(widget.message),
+        const SizedBox(height: IeumSpace.s),
+        TextField(
+          controller: _controller,
+          obscureText: true,
+          textInputAction: TextInputAction.done,
+          onChanged: widget.onChanged,
+          onSubmitted: (_) => Navigator.of(context).pop(true),
+          decoration: InputDecoration(
+            labelText: widget.passwordLabel,
+            border: const OutlineInputBorder(),
+          ),
+        ),
+      ],
     );
   }
 }

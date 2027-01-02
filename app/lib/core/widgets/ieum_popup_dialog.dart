@@ -10,8 +10,10 @@ Future<T?> showIeumPopupDialog<T>({
   String? badgeLabel,
   String? primaryLabel,
   VoidCallback? onPrimary,
+  T? primaryResult,
   String? secondaryLabel,
   VoidCallback? onSecondary,
+  T? secondaryResult,
   IconData? icon,
 }) {
   IeumFeedback.play(FeedbackType.open);
@@ -37,13 +39,13 @@ Future<T?> showIeumPopupDialog<T>({
                 badgeLabel: badgeLabel,
                 primaryLabel: primaryLabel,
                 onPrimary: () {
-                  Navigator.of(dialogContext).pop();
+                  Navigator.of(dialogContext).pop(primaryResult);
                   onPrimary?.call();
                 },
                 secondaryLabel: secondaryLabel,
                 onSecondary: () {
                   IeumFeedback.play(FeedbackType.close);
-                  Navigator.of(dialogContext).pop();
+                  Navigator.of(dialogContext).pop(secondaryResult);
                   onSecondary?.call();
                 },
                 icon: icon,

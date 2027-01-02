@@ -442,6 +442,12 @@ class AuthController extends Notifier<AuthSessionState> {
     } on ApiException catch (e) {
       state = state.copyWith(isLoading: false, errorMessage: e.message);
       return false;
+    } catch (_) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Tidak dapat terhubung untuk masuk dengan Google',
+      );
+      return false;
     }
   }
 

@@ -3,12 +3,14 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:ieum_app/core/network/ieum_api_client.dart';
 import 'package:ieum_app/features/auth/auth_controller.dart';
 import 'package:ieum_app/features/auth/auth_screen.dart';
 import 'package:ieum_app/features/auth/google_auth_client.dart';
+import 'package:ieum_app/routing/app_router.dart';
 import 'package:ieum_app/theme/ieum_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -41,9 +43,15 @@ class _StubGoogleIdentity implements GoogleIdentityAdapter {
 }
 
 class _StubGoogleApiClient implements GoogleAuthApiClient {
-  _StubGoogleApiClient({this.requireLink = false});
+  _StubGoogleApiClient({
+    this.requireLink = false,
+    this.linkError,
+  });
 
   final bool requireLink;
+  final Object? linkError;
+  int linkCalls = 0;
+  String? lastLinkedPassword;
 
   Map<String, dynamic> _authPayload(String username) => {
         'tokens': {
@@ -88,6 +96,11 @@ class _StubGoogleApiClient implements GoogleAuthApiClient {
     required String idToken,
     required String password,
   }) async {
+    linkCalls++;
+    lastLinkedPassword = password;
+    if (linkError != null) {
+      throw linkError!;
+    }
     final body = _authPayload('linked_user');
     return HttpGoogleAuthApiClient(
       httpClient: MockClient(
@@ -277,5 +290,144 @@ void main() {
 
     expect(find.text('Lanjutkan dengan Google'), findsOneWidget);
     expect(find.text('Lanjut Mode Offline'), findsOneWidget);
+  });
+
+  test(
+      'linkGoogleWithPassword resets loading and sets error on unexpected error',
+      () async {
+    final identity = _StubGoogleIdentity();
+    final stubApi = _StubGoogleApiClient(
+      requireLink: true,
+      linkError: Exception('network_down'),
+    );
+    final container = ProviderContainer(
+      overrides: [
+        googleIdentityAdapterProvider.overrideWithValue(identity),
+        googleAuthApiClientProvider.overrideWithValue(stubApi),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final firstOk =
+        await container.read(authProvider.notifier).loginWithGoogle();
+    expect(firstOk, isFalse);
+
+    final linked = await container
+        .read(authProvider.notifier)
+        .linkGoogleWithPassword('secret123');
+    expect(linked, isFalse);
+    expect(stubApi.linkCalls, 1);
+    expect(container.read(authProvider).isLoading, isFalse);
+    expect(container.read(authProvider).errorMessage, isNotNull);
+  });
+
+  testWidgets(
+      'AuthScreen links Google account on 409 without popping root route and navigates to home',
+      (tester) async {
+    final identity = _StubGoogleIdentity();
+    final stubApi = _StubGoogleApiClient(requireLink: true);
+    final router = GoRouter(
+      initialLocation: IeumRoutes.onboarding,
+      routes: [
+        GoRoute(
+          path: IeumRoutes.onboarding,
+          builder: (_, __) => const AuthScreen(),
+        ),
+        GoRoute(
+          path: IeumRoutes.home,
+          builder: (_, __) => const Scaffold(body: Text('HOME_READY')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          googleIdentityAdapterProvider.overrideWithValue(identity),
+          googleAuthApiClientProvider.overrideWithValue(stubApi),
+        ],
+        child: MaterialApp.router(
+          theme: IeumTheme.light(),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final googleBtn = find.text('Lanjutkan dengan Google');
+    await tester.ensureVisible(googleBtn);
+    await tester.tap(googleBtn);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Tautkan Akun Google'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).last, 'secret123');
+    await tester.tap(find.text('Tautkan'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(stubApi.linkCalls, 1);
+    expect(stubApi.lastLinkedPassword, 'secret123');
+    expect(find.text('HOME_READY'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'AuthScreen stays visible and shows error when Google link password is wrong',
+      (tester) async {
+    final identity = _StubGoogleIdentity();
+    final stubApi = _StubGoogleApiClient(
+      requireLink: true,
+      linkError: const ApiException(401, 'invalid email or password'),
+    );
+    final router = GoRouter(
+      initialLocation: IeumRoutes.onboarding,
+      routes: [
+        GoRoute(
+          path: IeumRoutes.onboarding,
+          builder: (_, __) => const AuthScreen(),
+        ),
+        GoRoute(
+          path: IeumRoutes.home,
+          builder: (_, __) => const Scaffold(body: Text('HOME_READY')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          googleIdentityAdapterProvider.overrideWithValue(identity),
+          googleAuthApiClientProvider.overrideWithValue(stubApi),
+        ],
+        child: MaterialApp.router(
+          theme: IeumTheme.light(),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final googleBtn = find.text('Lanjutkan dengan Google');
+    await tester.ensureVisible(googleBtn);
+    await tester.tap(googleBtn);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Tautkan Akun Google'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).last, 'wrong-pass');
+    await tester.tap(find.text('Tautkan'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(stubApi.linkCalls, 1);
+    expect(find.byType(AuthScreen), findsOneWidget);
+    expect(find.text('invalid email or password'), findsOneWidget);
+    expect(find.text('HOME_READY'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 }
