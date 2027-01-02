@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ieum_app/core/feedback/feedback_service.dart';
@@ -34,6 +35,7 @@ class TutorChatScreen extends ConsumerStatefulWidget {
 
 class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
   static const double _nearBottomThreshold = 80;
+  static const double _reattachBottomThreshold = 24;
   static const int _navIndexTutor = 3;
   static const Duration _sleepDelay = Duration(seconds: 30);
 
@@ -48,8 +50,13 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
   bool _isVoiceActive = false;
   int? _speakingMessageIndex;
   bool _isVoiceConversationMode = false;
-  bool _isNearBottom = true;
+  bool _autoFollow = true;
+  bool _isUserDragging = false;
+  bool _isProgrammaticJump = false;
+  bool _scrollFrameScheduled = false;
   bool _showScrollToBottom = false;
+  double _lastViewInsetBottom = 0;
+  int _lastMessageCount = 0;
   int _lastAutoSpokenIndex = -1;
 
   @override
@@ -69,22 +76,82 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
     });
   }
 
+  void _setShowScrollToBottom(bool show) {
+    if (!mounted || _showScrollToBottom == show) {
+      return;
+    }
+    setState(() => _showScrollToBottom = show);
+  }
+
+  void _handleScrollNotification(ScrollNotification notification) {
+    if (!mounted || _isProgrammaticJump) {
+      return;
+    }
+    if (notification is ScrollStartNotification) {
+      if (notification.dragDetails != null) {
+        _isUserDragging = true;
+      }
+      return;
+    }
+    if (notification is UserScrollNotification) {
+      if (notification.direction == ScrollDirection.forward) {
+        _autoFollow = false;
+        if (notification.metrics.maxScrollExtent > 0) {
+          _setShowScrollToBottom(true);
+        }
+      } else if (notification.direction == ScrollDirection.reverse) {
+        final distance =
+            notification.metrics.maxScrollExtent - notification.metrics.pixels;
+        if (distance <= _reattachBottomThreshold) {
+          _autoFollow = true;
+          _setShowScrollToBottom(false);
+        }
+      }
+      return;
+    }
+    if (notification is ScrollUpdateNotification) {
+      if (notification.dragDetails != null &&
+          (notification.scrollDelta ?? 0) < 0) {
+        _autoFollow = false;
+        if (notification.metrics.maxScrollExtent > 0) {
+          _setShowScrollToBottom(true);
+        }
+      }
+      return;
+    }
+    if (notification is ScrollEndNotification) {
+      _isUserDragging = false;
+      final distance =
+          notification.metrics.maxScrollExtent - notification.metrics.pixels;
+      if (notification.metrics.maxScrollExtent <= 0 ||
+          distance <= _reattachBottomThreshold) {
+        _autoFollow = true;
+        _setShowScrollToBottom(false);
+      } else {
+        _autoFollow = false;
+        _setShowScrollToBottom(true);
+      }
+    }
+  }
+
   void _onScrollChanged() {
-    if (!mounted || !_scrollController.hasClients) {
+    if (!mounted ||
+        !_scrollController.hasClients ||
+        _isProgrammaticJump ||
+        _isUserDragging) {
       return;
     }
     final pos = _scrollController.position;
     if (!pos.hasContentDimensions) {
       return;
     }
-    final nearBottom =
-        (pos.maxScrollExtent - pos.pixels) <= _nearBottomThreshold;
-    final showBtn = !nearBottom && pos.maxScrollExtent > 0;
-    if (_isNearBottom != nearBottom || _showScrollToBottom != showBtn) {
-      setState(() {
-        _isNearBottom = nearBottom;
-        _showScrollToBottom = showBtn;
-      });
+    final distance = pos.maxScrollExtent - pos.pixels;
+    if (pos.maxScrollExtent <= 0 || distance <= _reattachBottomThreshold) {
+      _autoFollow = true;
+      _setShowScrollToBottom(false);
+    } else if (distance > _nearBottomThreshold) {
+      _autoFollow = false;
+      _setShowScrollToBottom(true);
     }
   }
 
@@ -153,24 +220,34 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
   }
 
   void _scrollToBottom({bool force = false}) {
-    if (!force && !_isNearBottom) {
+    if (force) {
+      _autoFollow = true;
+      _isUserDragging = false;
+      _setShowScrollToBottom(false);
+    }
+    if (!force && (!_autoFollow || _isUserDragging)) {
       return;
     }
+    if (_scrollFrameScheduled) {
+      return;
+    }
+    _scrollFrameScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scrollFrameScheduled = false;
       if (!mounted || !_scrollController.hasClients) {
         return;
       }
-      if (!force && !_isNearBottom) {
+      if (!_autoFollow || _isUserDragging) {
         return;
       }
-      final maxExtent = _scrollController.position.maxScrollExtent;
-      _scrollController.jumpTo(maxExtent);
-      if (_showScrollToBottom) {
-        setState(() {
-          _isNearBottom = true;
-          _showScrollToBottom = false;
-        });
+      final pos = _scrollController.position;
+      if (!pos.hasContentDimensions) {
+        return;
       }
+      _isProgrammaticJump = true;
+      _scrollController.jumpTo(pos.maxScrollExtent);
+      _isProgrammaticJump = false;
+      _setShowScrollToBottom(false);
     });
   }
 
@@ -191,7 +268,7 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
       return;
     }
     _isSubmitting = true;
-    _isNearBottom = true;
+    _autoFollow = true;
     unawaited(_stopVoiceOver());
     if (overrideText == null) {
       _inputController.clear();
@@ -331,11 +408,20 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
     final koreanTtsReady = voiceService is! TtsVoiceOverService ||
         voiceService.diagnostics.value.koreanAvailable;
     final l10n = IeumL10n.of(profile.preferredLanguage);
-    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final viewInsetBottom = MediaQuery.viewInsetsOf(context).bottom;
+    final keyboardOpen = viewInsetBottom > 0;
+    final keyboardChanged = viewInsetBottom != _lastViewInsetBottom;
+    _lastViewInsetBottom = viewInsetBottom;
+    final messageCount = tutorState.messages.length;
+    final messagesGrew = messageCount > _lastMessageCount;
+    _lastMessageCount = messageCount;
     final inlineStatus = tutorState.statusNotice ??
         (!koreanTtsReady ? l10n.ttsCheckMissing : null);
 
-    if (tutorState.isStreaming && _isNearBottom) {
+    if (_autoFollow &&
+        !_isUserDragging &&
+        messageCount > 0 &&
+        (tutorState.isStreaming || keyboardChanged || messagesGrew)) {
       _scrollToBottom();
     }
 
@@ -404,9 +490,18 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                           speakingMessageIndex: _speakingMessageIndex,
                           showScrollToBottom: _showScrollToBottom,
                           onScrollToBottom: () => _scrollToBottom(force: true),
+                          onScrollNotification: _handleScrollNotification,
                           onMetricsChanged: () {
-                            if (_isNearBottom) {
+                            if (_autoFollow && !_isUserDragging) {
                               _scrollToBottom();
+                            } else if (_scrollController.hasClients) {
+                              final pos = _scrollController.position;
+                              if (pos.hasContentDimensions &&
+                                  pos.maxScrollExtent <= 0 &&
+                                  (_showScrollToBottom || !_autoFollow)) {
+                                _autoFollow = true;
+                                _setShowScrollToBottom(false);
+                              }
                             }
                           },
                           onQuickReply: _submit,
@@ -434,7 +529,7 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                   onToggleMic: _toggleMic,
                   onRetry: tutorState.canRetry
                       ? () {
-                          _isNearBottom = true;
+                          _autoFollow = true;
                           ref.read(tutorProvider.notifier).retryLast();
                         }
                       : null,

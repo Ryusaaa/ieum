@@ -21,6 +21,7 @@ class TutorMessageList extends StatelessWidget {
     required this.onStopVoice,
     required this.onCheckSpeech,
     this.onMetricsChanged,
+    this.onScrollNotification,
   });
 
   static const double _scrollBtnMinHeight = 48;
@@ -41,6 +42,7 @@ class TutorMessageList extends StatelessWidget {
   final VoidCallback onStopVoice;
   final ValueChanged<String> onCheckSpeech;
   final VoidCallback? onMetricsChanged;
+  final ValueChanged<ScrollNotification>? onScrollNotification;
 
   @override
   Widget build(BuildContext context) {
@@ -57,37 +59,43 @@ class TutorMessageList extends StatelessWidget {
             onMetricsChanged?.call();
             return false;
           },
-          child: ListView.builder(
-            controller: controller,
-            padding: const EdgeInsets.fromLTRB(
-              IeumSpace.m,
-              IeumSpace.mMinus,
-              IeumSpace.m,
-              IeumSpace.s,
-            ),
-            itemCount: itemCount,
-            itemBuilder: (_, idx) {
-              if (idx >= messages.length) {
-                return _QuickReplyRow(
-                  chips: l10n.quickReplies.take(_maxQuickReplies).toList(),
-                  tokens: tokens,
-                  textTheme: textTheme,
-                  onTap: onQuickReply,
-                );
-              }
-              final msg = messages[idx];
-              final isLast = idx == messages.length - 1;
-              return TutorMessageBubble(
-                message: msg,
-                l10n: l10n,
-                isStreamingTail: isLast && isStreaming,
-                isSpeakingThis: speakingMessageIndex == idx && isVoiceActive,
-                onPlayVoice: () => onPlayVoice(idx, msg.text),
-                onPlaySlow: () => onPlaySlow(idx, msg.text),
-                onStopVoice: onStopVoice,
-                onCheckSpeech: onCheckSpeech,
-              );
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (notification) {
+              onScrollNotification?.call(notification);
+              return false;
             },
+            child: ListView.builder(
+              controller: controller,
+              padding: const EdgeInsets.fromLTRB(
+                IeumSpace.m,
+                IeumSpace.mMinus,
+                IeumSpace.m,
+                IeumSpace.s,
+              ),
+              itemCount: itemCount,
+              itemBuilder: (_, idx) {
+                if (idx >= messages.length) {
+                  return _QuickReplyRow(
+                    chips: l10n.quickReplies.take(_maxQuickReplies).toList(),
+                    tokens: tokens,
+                    textTheme: textTheme,
+                    onTap: onQuickReply,
+                  );
+                }
+                final msg = messages[idx];
+                final isLast = idx == messages.length - 1;
+                return TutorMessageBubble(
+                  message: msg,
+                  l10n: l10n,
+                  isStreamingTail: isLast && isStreaming,
+                  isSpeakingThis: speakingMessageIndex == idx && isVoiceActive,
+                  onPlayVoice: () => onPlayVoice(idx, msg.text),
+                  onPlaySlow: () => onPlaySlow(idx, msg.text),
+                  onStopVoice: onStopVoice,
+                  onCheckSpeech: onCheckSpeech,
+                );
+              },
+            ),
           ),
         ),
         if (showScrollToBottom)

@@ -61,6 +61,25 @@ class _FailingTutorApiClient extends HttpIeumApiClient {
   }
 }
 
+class _ControlledTutorApiClient extends HttpIeumApiClient {
+  _ControlledTutorApiClient(this._streamFactory)
+      : super(baseUrl: 'https://api.example.test');
+
+  final Stream<String> Function() _streamFactory;
+
+  @override
+  Stream<String> streamTutor({
+    required String accessToken,
+    required String prompt,
+    required String languageCode,
+    List<Map<String, String>> history = const [],
+    TutorSandboxDto? sandbox,
+    String? mode,
+  }) {
+    return _streamFactory();
+  }
+}
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -394,5 +413,160 @@ void main() {
     expect(plain, contains('• Poin penting untuk 이음'));
     expect(plain, isNot(contains('**')));
     expect(plain, isNot(contains('`')));
+  });
+
+  testWidgets(
+      'User can drag up slightly while streaming without being snapped back to bottom',
+      (WidgetTester tester) async {
+    final controller = StreamController<String>();
+    addTearDown(() async {
+      if (!controller.isClosed) {
+        await controller.close();
+      }
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authProvider.overrideWith(_OnlineAuthController.new),
+          ieumApiClientProvider.overrideWithValue(
+            _ControlledTutorApiClient(() => controller.stream),
+          ),
+        ],
+        child: MaterialApp(
+          theme: IeumTheme.light(),
+          home: const TutorChatScreen(),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(TutorChatScreen)),
+    );
+    final notifier = container.read(tutorProvider.notifier);
+    for (var i = 0; i < 12; i++) {
+      notifier.appendExternalExchange(
+        userText: 'Pertanyaan latihan nomor $i untuk scroll panjang',
+        assistantText:
+            '안녕하세요! Penjelasan tutor nomor $i yang cukup panjang agar daftar chat bisa digulir ke atas.',
+        isLive: true,
+      );
+    }
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    await tester.enterText(find.byType(TextField), 'Jelaskan partikel 은/는');
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Kirim'));
+    await tester.pump();
+
+    controller.add('안녕하세요!\nPenjelasan awal partikel 은/는 ');
+    await tester.pump(const Duration(milliseconds: 50));
+
+    final scrollable = find.byType(Scrollable).first;
+    final state = tester.state<ScrollableState>(scrollable);
+    expect(state.position.pixels, closeTo(state.position.maxScrollExtent, 1.0));
+
+    await tester.drag(find.byType(ListView), const Offset(0, 50));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    final offsetAfterDrag = state.position.pixels;
+    expect(offsetAfterDrag, lessThan(state.position.maxScrollExtent));
+
+    for (var chunk = 0; chunk < 4; chunk++) {
+      controller.add(
+        '\nContoh kalimat tambahan $chunk: 저는 학생입니다. 이 책은 재미있어요.',
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    expect(state.position.pixels, lessThanOrEqualTo(offsetAfterDrag + 1.0));
+    expect(state.position.pixels, lessThan(state.position.maxScrollExtent));
+    expect(find.text('Ke bawah'), findsOneWidget);
+
+    await controller.close();
+    await tester.pump(const Duration(milliseconds: 200));
+
+    await tester.tap(find.text('Ke bawah'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+
+    expect(state.position.pixels, closeTo(state.position.maxScrollExtent, 1.0));
+    expect(find.text('Ke bawah'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Chat keeps bottom visible when keyboard opens and preserves scrolled-up offset',
+      (WidgetTester tester) async {
+    final insetNotifier = ValueNotifier<double>(0);
+    addTearDown(insetNotifier.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: ValueListenableBuilder<double>(
+          valueListenable: insetNotifier,
+          builder: (_, inset, child) => MediaQuery(
+            data: MediaQueryData(
+              size: const Size(390, 844),
+              viewInsets: EdgeInsets.only(bottom: inset),
+            ),
+            child: child!,
+          ),
+          child: MaterialApp(
+            useInheritedMediaQuery: true,
+            theme: IeumTheme.light(),
+            home: const TutorChatScreen(),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(TutorChatScreen)),
+    );
+    final notifier = container.read(tutorProvider.notifier);
+    for (var i = 0; i < 12; i++) {
+      notifier.appendExternalExchange(
+        userText: 'Pesan pengguna $i untuk uji keyboard dan scroll',
+        assistantText:
+            '안녕하세요! Balasan tutor nomor $i yang cukup panjang untuk menguji perilaku keyboard.',
+      );
+    }
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final scrollable = find.byType(Scrollable).first;
+    final state = tester.state<ScrollableState>(scrollable);
+    expect(state.position.pixels, closeTo(state.position.maxScrollExtent, 1.0));
+    expect(find.text('Ke bawah'), findsNothing);
+
+    insetNotifier.value = 300;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(state.position.pixels, closeTo(state.position.maxScrollExtent, 1.0));
+    expect(find.text('Ke bawah'), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    await tester.drag(find.byType(ListView), const Offset(0, 220));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(state.position.pixels, lessThan(state.position.maxScrollExtent));
+    expect(find.text('Ke bawah'), findsOneWidget);
+
+    insetNotifier.value = 0;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    insetNotifier.value = 280;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(state.position.pixels, lessThan(state.position.maxScrollExtent));
+    expect(tester.takeException(), isNull);
   });
 }
