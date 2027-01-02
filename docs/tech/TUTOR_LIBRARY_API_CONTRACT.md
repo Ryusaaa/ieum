@@ -1,6 +1,6 @@
 # Kontrak API: Tutor Membaca Pustaka (`/v1/tutor/*`)
 
-Status dokumen: `Proposed` (menunggu persetujuan pengguna sebelum implementasi kode di `ieum-backend` dan `ieum`).
+Status dokumen: `Approved` (disetujui pengguna; mencakup batas laju, kuota harian, dan batas konkurensi untuk chat teks maupun mode ngobrol/suara).
 
 ## 1. Header & Status
 
@@ -117,16 +117,34 @@ data: {"book_slug":"tata_bahasa_dasar_user1","book_title":"Tata Bahasa Dasar","b
 - Jika `book_context_status == "no_match"`, backend mengirim `0` potongan (opsional menyertakan daftar hingga `8` nama bab yang tersedia pada buku tersebut) dan menginstruksikan Tutor menyatakan secara jujur bahwa topik tidak ditemukan di buku terpilih tanpa mengarang sitasi bab.
 - `FakeProvider` (dipakai di `PreviewSandbox` dan tes otomatis) secara deterministik menyebut nama bab dari potongan yang cocok ketika `book_context_status == "matched"`.
 
-## 5. Aturan Otorisasi & Penolakan Akses Antarpengguna
+## 5. Aturan Otorisasi, Pembatasan Beban (Chat & Ngobrol), dan Penolakan Akses Antarpengguna
 
 Urutan evaluasi keamanan ketat **sebelum** menulis header SSE `200 OK`:
 
 1. `401 Unauthorized` — JWT tidak ada, tidak valid, atau kedaluwarsa.
 2. `400 Bad Request` — JSON rusak, `prompt` kosong atau `> 1000` rune, `book_slug` tidak cocok pola, atau `book_context` pada `mode == "translate"`.
-3. `429 Too Many Requests` — melebihi batas kuota Tutor (menyertakan header `Retry-After`).
+3. `429 Too Many Requests` — batas konkurensi aktif (per pengguna maupun global), batas laju per menit, atau kuota harian chat/ngobrol terlampaui (selalu menyertakan header `Retry-After`).
 4. `404 Not Found` — `{"error":"content book not found"}` bila `book_slug` tidak ada.
 5. `403 Forbidden` — `{"error":"forbidden: private book access denied"}` bila pengguna tidak berhak.
 6. `200 OK` — header `text/event-stream` baru ditulis di tahap ini.
+
+### Pembatasan beban untuk banyak pengguna bersamaan (Chat & Ngobrol)
+
+Diterapkan pada **`POST /v1/tutor/stream`** (chat teks), **`POST /v1/tutor/turns`** (ngobrol/suara cascade), dan **`POST /v1/tutor/voice/sessions`** (sesi suara realtime):
+
+| Variabel Env | Default | Cakupan | Respons jika terlampaui |
+|---|---|---|---|
+| `TUTOR_CHAT_PER_MIN` | `20` | Permintaan chat/ngobrol per menit per pengguna | `429` (`chat_rate_limit_exceeded`, `Retry-After`) |
+| `TUTOR_CHAT_PER_DAY` | `200` | Permintaan chat/ngobrol per hari per pengguna | `429` (`daily_chat_quota_exceeded`, `Retry-After`) |
+| `TUTOR_CASCADE_MINUTES_PER_DAY` | `30` | Menit mode ngobrol (cascade) per hari per pengguna | `429` (`daily_cascade_quota_exceeded`, `Retry-After`) |
+| `TUTOR_PREMIUM_MINUTES_PER_DAY` | `5` | Menit sesi suara realtime per hari per pengguna | `429` (`daily_premium_quota_exceeded`, `Retry-After`) |
+| `TUTOR_MAX_CONCURRENT_PER_USER` | `2` | Stream chat/ngobrol aktif bersamaan per pengguna | `429` (`user_concurrent_limit_exceeded`, `Retry-After: 2`) |
+| `TUTOR_MAX_CONCURRENT_GLOBAL` | `20` | Total stream chat/ngobrol aktif bersamaan seluruh pengguna | `429` (`tutor_busy_try_again`, `Retry-After: 3`) |
+| `TUTOR_MAX_CONCURRENT_VOICE_SESSIONS` | `20` | Total sesi suara realtime aktif bersamaan seluruh pengguna | `429` (`voice_sessions_busy_try_again`, `Retry-After: 5`) |
+
+- Slot konkurensi dilepas otomatis (`defer`) segera setelah stream selesai atau koneksi klien terputus (`r.Context().Done()`).
+- Permintaan yang ditolak pada tahap `403`/`404` tidak membocorkan slot konkurensi.
+- `GET /v1/tutor/quota` tetap menjadi titik baca kuota harian/konkurensi pengguna (ditambah informasi `max_concurrent_per_user`, `max_concurrent_global`, `active_streams_global`, dan `max_concurrent_voice_sessions` yang kompatibel mundur).
 
 ### Matriks otorisasi (`canAccessBookForTutor(userID, book, allowedUserIDs)`)
 
@@ -256,10 +274,11 @@ Jelaskan perbedaan partikel 은/는 dan 이/가 dari buku ini
   - Unit test fallback offline terbatas (`<= 5` potongan, `<= 2000` rune) yang menyebut bab.
   - Unit test pesan error `403` dan `404` saat `book_context` aktif.
 
-## 10. Keputusan Terbuka untuk Persetujuan Pengguna
+## 10. Keputusan Disetujui Pengguna
 
-Sebelum implementasi kode dimulai pada `ieum-backend` dan `ieum`, mohon konfirmasi tiga poin berikut:
+Keputusan berikut telah disetujui pengguna sebagai dasar implementasi di `ieum-backend` dan `ieum`:
 
-1. **Perluasan endpoint Tutor yang ada:** setuju menambahkan objek opsional `book_context` dan metadata/event `citations` langsung ke `/v1/tutor/stream`, `/v1/tutor/turns`, dan `/v1/tutor/sandbox/preview` tanpa membuat rute HTTP baru?
-2. **Kode status akses buku privat milik orang lain:** setuju memakai `403 Forbidden` (konsisten dengan `GET /v1/content/books/{slug}`) dengan aturan tegas `owner_id` eksklusif pemilik (bahkan `CONTENT_ALLOWED_USER_IDS` tidak boleh membuka buku privat milik user lain), atau memilih `404 Not Found` untuk anti-enumerasi?
-3. **Anggaran potongan & perilaku `no_match`:** setuju dengan batas `5` potongan, `450` rune per potongan, `2000` rune total per permintaan, dan perilaku `no_match` (`0` potongan, menyatakan jujur topik tidak ditemukan tanpa mengarang sitasi bab)?
+1. **Perluasan endpoint Tutor yang ada:** menambahkan objek opsional `book_context` dan metadata/event `citations` langsung ke `/v1/tutor/stream`, `/v1/tutor/turns`, dan `/v1/tutor/sandbox/preview` tanpa membuat rute HTTP baru.
+2. **Kode status akses buku privat milik orang lain:** memakai `403 Forbidden` (selaras dengan `GET /v1/content/books/{slug}`) dengan aturan tegas `owner_id` eksklusif pemilik (anggota `CONTENT_ALLOWED_USER_IDS` pun ditolak untuk buku privat milik pengguna lain).
+3. **Anggaran potongan & perilaku `no_match`:** batas `5` potongan, `450` rune per potongan, `2000` rune total per permintaan, dan perilaku `no_match` (`0` potongan, menyatakan jujur topik tidak ditemukan tanpa mengarang sitasi bab).
+4. **Batas laju & konkurensi chat serta ngobrol:** menegakkan rate limit per menit, kuota harian, batas stream bersamaan per pengguna (`TUTOR_MAX_CONCURRENT_PER_USER`), batas stream bersamaan global (`TUTOR_MAX_CONCURRENT_GLOBAL`), serta batas sesi suara aktif global (`TUTOR_MAX_CONCURRENT_VOICE_SESSIONS`) pada `/v1/tutor/stream`, `/v1/tutor/turns`, dan `/v1/tutor/voice/sessions`.
