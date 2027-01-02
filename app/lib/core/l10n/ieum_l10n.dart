@@ -1372,4 +1372,84 @@ class IeumL10n {
   String get roomModeMissions => _pick('Misi', 'Missions', '미션');
   String get roomUnlockedLabel => _pick('Terbuka', 'Unlocked', '잠금 해제');
   String get roomLockedLabel => _pick('Terkunci', 'Locked', '잠김');
+  String get onboardingWelcomeTitle => _pick(
+        'Selamat datang di Ieum',
+        'Welcome to Ieum',
+        '이음에 오신 것을 환영해요',
+      );
+  String get onboardingGoalTitle => _pick(
+        'Target TOPIK (1–6)',
+        'TOPIK Goal (1–6)',
+        '목표 TOPIK 급수 (1–6)',
+      );
+  String get onboardingGoalSubtitle => _pick(
+        'Atur level & tanggal ujian agar Sesi Hari Ini menyesuaikan ritme belajarmu.',
+        'Pick a level & exam date so Today Session adapts your daily pace.',
+        '목표 급수와 시험일을 정하면 오늘의 학습 속도가 자동으로 맞춰져요.',
+      );
+  String topikBandLabel(int level) => level <= 2
+      ? _pick('TOPIK I • Dasar', 'TOPIK I • Basic', 'TOPIK I • 초급')
+      : level <= 4
+          ? _pick(
+              'TOPIK II • Menengah',
+              'TOPIK II • Intermediate',
+              'TOPIK II • 중급',
+            )
+          : _pick('TOPIK II • Lanjut', 'TOPIK II • Advanced', 'TOPIK II • 고급');
+  String get examDateOptionalLabel => _pick(
+        'Tanggal Ujian (Opsional)',
+        'Exam Date (Optional)',
+        '시험일 (선택)',
+      );
+  String get examDateNotSetLabel => _pick(
+        'Belum ditentukan',
+        'Not set yet',
+        '아직 설정 안 함',
+      );
+  String get examDatePickCta => _pick('Pilih', 'Pick', '선택');
+  String get examDateClearLabel =>
+      _pick('Hapus tanggal', 'Clear date', '날짜 지우기');
+  String examCountdownBadge(int days) {
+    if (days == 0) {
+      return _pick('Hari H', 'Exam day', '오늘 시험');
+    }
+    if (days > 0) {
+      return 'H-$days';
+    }
+    return _pick('Lewat', 'Passed', '지남');
+  }
+
+  String todaySessionGoalSummary(
+    int level,
+    int maxReviews,
+    int? daysLeft,
+    bool isSprint,
+  ) {
+    if (isSprint && daysLeft != null) {
+      return _pick(
+        'Sprint Ujian (H-$daysLeft) • Target TOPIK $level • Maks $maxReviews review',
+        'Exam Sprint (D-$daysLeft) • TOPIK $level Goal • Max $maxReviews reviews',
+        '시험 집중 (D-$daysLeft) • TOPIK $level 목표 • 최대 $maxReviews복습',
+      );
+    }
+    if (daysLeft != null && daysLeft >= 0) {
+      return _pick(
+        'Target TOPIK $level • H-$daysLeft • Maks $maxReviews review',
+        'TOPIK $level Goal • D-$daysLeft • Max $maxReviews reviews',
+        'TOPIK $level 목표 • D-$daysLeft • 최대 $maxReviews복습',
+      );
+    }
+    return _pick(
+      'Target TOPIK $level • Maks $maxReviews review harian',
+      'TOPIK $level Goal • Max $maxReviews daily reviews',
+      'TOPIK $level 목표 • 일일 최대 $maxReviews복습',
+    );
+  }
+
+  String targetAndExamLabel(int level, int? daysLeft, int userLevel) {
+    if (daysLeft != null && daysLeft >= 0) {
+      return 'Target TOPIK $level • ${examCountdownBadge(daysLeft)} • Lv.$userLevel';
+    }
+    return targetAndLevel(level, userLevel);
+  }
 }

@@ -1,6 +1,41 @@
 import 'package:ieum_app/domain/review_item.dart';
 import 'package:ieum_app/domain/sm2_scheduler.dart';
 
+class TodaySessionPace {
+  const TodaySessionPace({
+    required this.targetTopikLevel,
+    required this.maxDueReviews,
+    required this.maxWeakItems,
+    required this.newGrammarLimit,
+    required this.newHangulLimit,
+    required this.newVocabLimit,
+    required this.prioritizeVocabOverHangul,
+    required this.isExamSprint,
+    this.daysUntilExam,
+  });
+
+  const TodaySessionPace.standard()
+      : targetTopikLevel = 1,
+        maxDueReviews = LearningEngine.maxDueReviews,
+        maxWeakItems = LearningEngine.maxWeakItems,
+        newGrammarLimit = LearningEngine.newGrammarLimit,
+        newHangulLimit = LearningEngine.newHangulLimit,
+        newVocabLimit = LearningEngine.newVocabLimit,
+        prioritizeVocabOverHangul = false,
+        isExamSprint = false,
+        daysUntilExam = null;
+
+  final int targetTopikLevel;
+  final int maxDueReviews;
+  final int maxWeakItems;
+  final int newGrammarLimit;
+  final int newHangulLimit;
+  final int newVocabLimit;
+  final bool prioritizeVocabOverHangul;
+  final bool isExamSprint;
+  final int? daysUntilExam;
+}
+
 class TodaySessionPlan {
   const TodaySessionPlan({
     required this.dueReviews,
@@ -8,6 +43,7 @@ class TodaySessionPlan {
     required this.newItems,
     required this.totalDueBacklog,
     required this.newMaterialDeferred,
+    this.pace = const TodaySessionPace.standard(),
   });
 
   final List<ReviewItem> dueReviews;
@@ -15,6 +51,7 @@ class TodaySessionPlan {
   final List<ReviewItem> newItems;
   final int totalDueBacklog;
   final bool newMaterialDeferred;
+  final TodaySessionPace pace;
 
   List<ReviewItem> get queue => [...dueReviews, ...weakItems, ...newItems];
 }
@@ -56,19 +93,92 @@ class LearningEngine {
   static const int newHangulLimit = 3;
   static const int newVocabLimit = 10;
   static const int backlogDeferThreshold = 30;
+  static const int examSprintDays = 14;
+  static const int examMidHorizonDays = 45;
+
+  static TodaySessionPace resolvePace({
+    int targetTopikLevel = 1,
+    DateTime? targetExamDate,
+    required DateTime now,
+  }) {
+    final level = targetTopikLevel.clamp(1, 6);
+    var dueCap = switch (level) {
+      1 => 20,
+      2 => 22,
+      3 || 4 => 25,
+      _ => 30,
+    };
+    var weakCap = switch (level) {
+      1 || 2 => 5,
+      3 || 4 => 6,
+      _ => 7,
+    };
+    final grammarCap = level >= 3 ? 2 : 1;
+    final hangulCap = switch (level) {
+      1 || 2 => 3,
+      3 || 4 => 2,
+      _ => 1,
+    };
+    var vocabCap = switch (level) {
+      1 => 10,
+      2 => 12,
+      3 || 4 => 14,
+      _ => 16,
+    };
+    final prioritizeVocab = level >= 3;
+
+    int? daysLeft;
+    var isSprint = false;
+    if (targetExamDate != null) {
+      final today = DateTime(now.year, now.month, now.day);
+      final examDay = DateTime(
+        targetExamDate.year,
+        targetExamDate.month,
+        targetExamDate.day,
+      );
+      daysLeft = examDay.difference(today).inDays;
+      if (daysLeft >= 0 && daysLeft <= examSprintDays) {
+        isSprint = true;
+        dueCap = (dueCap + 5).clamp(20, 35);
+        weakCap = (weakCap + 2).clamp(5, 9);
+      } else if (daysLeft > examSprintDays && daysLeft <= examMidHorizonDays) {
+        dueCap += 4;
+        vocabCap += 2;
+      }
+    }
+
+    return TodaySessionPace(
+      targetTopikLevel: level,
+      maxDueReviews: dueCap,
+      maxWeakItems: weakCap,
+      newGrammarLimit: grammarCap,
+      newHangulLimit: hangulCap,
+      newVocabLimit: vocabCap,
+      prioritizeVocabOverHangul: prioritizeVocab,
+      isExamSprint: isSprint,
+      daysUntilExam: daysLeft,
+    );
+  }
 
   static TodaySessionPlan buildTodaySession({
     required List<ReviewItem> reviewPool,
     List<ReviewItem> newGrammar = const [],
     List<ReviewItem> newHangul = const [],
     List<ReviewItem> newVocab = const [],
+    int targetTopikLevel = 1,
+    DateTime? targetExamDate,
     required DateTime now,
   }) {
+    final pace = resolvePace(
+      targetTopikLevel: targetTopikLevel,
+      targetExamDate: targetExamDate,
+      now: now,
+    );
     final allDue = reviewPool.where((i) => i.isDueAt(now)).toList()
       ..sort((a, b) => a.srsState.dueAt.compareTo(b.srsState.dueAt));
 
     final totalDueBacklog = allDue.length;
-    final dueReviews = _interleaveByKind(allDue, maxDueReviews);
+    final dueReviews = _interleaveByKind(allDue, pace.maxDueReviews);
     final selectedIds = <String>{for (final item in dueReviews) item.id};
 
     final weakPool = reviewPool
@@ -80,12 +190,13 @@ class LearningEngine {
             ? lapseCmp
             : a.srsState.dueAt.compareTo(b.srsState.dueAt);
       });
-    final weakItems = weakPool.take(maxWeakItems).toList();
+    final weakItems = weakPool.take(pace.maxWeakItems).toList();
     for (final item in weakItems) {
       selectedIds.add(item.id);
     }
 
-    final deferNew = totalDueBacklog > backlogDeferThreshold;
+    final deferNew = totalDueBacklog > backlogDeferThreshold ||
+        (pace.isExamSprint && (dueReviews.isNotEmpty || weakItems.isNotEmpty));
     final newItems = deferNew
         ? const <ReviewItem>[]
         : _pickNewMaterial(
@@ -93,6 +204,7 @@ class LearningEngine {
             newHangul: newHangul,
             newVocab: newVocab,
             excludedIds: selectedIds,
+            pace: pace,
           );
 
     return TodaySessionPlan(
@@ -101,6 +213,7 @@ class LearningEngine {
       newItems: newItems,
       totalDueBacklog: totalDueBacklog,
       newMaterialDeferred: deferNew,
+      pace: pace,
     );
   }
 
@@ -146,21 +259,31 @@ class LearningEngine {
     required List<ReviewItem> newHangul,
     required List<ReviewItem> newVocab,
     required Set<String> excludedIds,
+    required TodaySessionPace pace,
   }) {
     final grammarCandidates =
         newGrammar.where((i) => !excludedIds.contains(i.id)).toList();
     if (grammarCandidates.isNotEmpty) {
-      return grammarCandidates.take(newGrammarLimit).toList();
+      return grammarCandidates.take(pace.newGrammarLimit).toList();
     }
     final hangulCandidates =
         newHangul.where((i) => !excludedIds.contains(i.id)).toList();
-    if (hangulCandidates.isNotEmpty) {
-      return hangulCandidates.take(newHangulLimit).toList();
-    }
     final vocabCandidates =
         newVocab.where((i) => !excludedIds.contains(i.id)).toList();
+    if (pace.prioritizeVocabOverHangul) {
+      if (vocabCandidates.isNotEmpty) {
+        return vocabCandidates.take(pace.newVocabLimit).toList();
+      }
+      if (hangulCandidates.isNotEmpty) {
+        return hangulCandidates.take(pace.newHangulLimit).toList();
+      }
+      return const [];
+    }
+    if (hangulCandidates.isNotEmpty) {
+      return hangulCandidates.take(pace.newHangulLimit).toList();
+    }
     if (vocabCandidates.isNotEmpty) {
-      return vocabCandidates.take(newVocabLimit).toList();
+      return vocabCandidates.take(pace.newVocabLimit).toList();
     }
     return const [];
   }

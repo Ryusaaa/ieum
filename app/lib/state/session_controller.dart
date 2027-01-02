@@ -9,6 +9,7 @@ import 'package:ieum_app/state/progress_store.dart';
 
 class ProfileController extends Notifier<UserProfile> {
   bool _disposed = false;
+  bool _hasLocalGoalEdit = false;
   String _accountKey = 'local';
   StudyStreakState _streakState = const StudyStreakState();
   DailyExpLedger _expLedger = const DailyExpLedger();
@@ -71,8 +72,20 @@ class ProfileController extends Notifier<UserProfile> {
     String accountKey, {
     required bool resetBeforeLoad,
   }) async {
-    final saved = await ref.read(progressStoreProvider).loadStats(accountKey);
-    if (_disposed || _accountKey != accountKey || saved == null) {
+    final store = ref.read(progressStoreProvider);
+    final saved = await store.loadStats(accountKey);
+    final savedGoal = await store.loadStudyGoal(accountKey);
+    if (_disposed || _accountKey != accountKey) {
+      return;
+    }
+    if (savedGoal != null && !_hasLocalGoalEdit) {
+      state = state.copyWith(
+        targetTopikLevel: savedGoal.targetTopikLevel.clamp(1, 6),
+        targetExamDate: savedGoal.targetExamDate,
+        clearTargetExamDate: savedGoal.targetExamDate == null,
+      );
+    }
+    if (saved == null) {
       return;
     }
     if (resetBeforeLoad) {
@@ -184,7 +197,31 @@ class ProfileController extends Notifier<UserProfile> {
   }
 
   void setTargetTopikLevel(int level) {
-    state = state.copyWith(targetTopikLevel: level);
+    final clamped = level.clamp(1, 6);
+    _hasLocalGoalEdit = true;
+    state = state.copyWith(targetTopikLevel: clamped);
+    unawaited(_persistStudyGoal());
+  }
+
+  void setTargetExamDate(DateTime? date) {
+    final normalized =
+        date == null ? null : DateTime(date.year, date.month, date.day);
+    _hasLocalGoalEdit = true;
+    state = state.copyWith(
+      targetExamDate: normalized,
+      clearTargetExamDate: normalized == null,
+    );
+    unawaited(_persistStudyGoal());
+  }
+
+  Future<void> _persistStudyGoal() {
+    return ref.read(progressStoreProvider).saveStudyGoal(
+          _accountKey,
+          PersistedStudyGoal(
+            targetTopikLevel: state.targetTopikLevel,
+            targetExamDate: state.targetExamDate,
+          ),
+        );
   }
 
   void applyProfile(UserProfile profile, {bool fromServer = false}) {
@@ -219,6 +256,7 @@ class ProfileController extends Notifier<UserProfile> {
       math.max(baseLevel, profile.stats.level),
       (mergedExp ~/ 100) + 1,
     );
+    final preservedExamDate = profile.targetExamDate ?? state.targetExamDate;
     _accountKey = targetAccount;
     _streakState = StudyStreakState(
       streakDays: mergedStreak,
@@ -226,6 +264,8 @@ class ProfileController extends Notifier<UserProfile> {
       lastStudyDateKey: sameAccount ? _streakState.lastStudyDateKey : null,
     );
     state = profile.copyWith(
+      targetExamDate: preservedExamDate,
+      clearTargetExamDate: preservedExamDate == null,
       stats: ProfileStats(
         level: mergedLevel,
         exp: mergedExp,
@@ -233,6 +273,9 @@ class ProfileController extends Notifier<UserProfile> {
         longestStreakDays: _streakState.longestStreakDays,
       ),
     );
+    if (preservedExamDate != null) {
+      unawaited(_persistStudyGoal());
+    }
     _hydrateFuture = _mergeServerWithDisk(targetAccount, profile.stats);
   }
 
@@ -242,8 +285,16 @@ class ProfileController extends Notifier<UserProfile> {
   ) async {
     final store = ref.read(progressStoreProvider);
     final saved = await store.loadStats(accountKey);
+    final savedGoal = await store.loadStudyGoal(accountKey);
     if (_disposed || _accountKey != accountKey) {
       return;
+    }
+    if (savedGoal != null && !_hasLocalGoalEdit) {
+      state = state.copyWith(
+        targetTopikLevel: savedGoal.targetTopikLevel.clamp(1, 6),
+        targetExamDate: savedGoal.targetExamDate,
+        clearTargetExamDate: savedGoal.targetExamDate == null,
+      );
     }
     if (saved != null) {
       final mergedExp = math.max(state.stats.exp, saved.exp);

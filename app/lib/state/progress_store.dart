@@ -101,6 +101,16 @@ class PersistedTopikResult {
   }
 }
 
+class PersistedStudyGoal {
+  const PersistedStudyGoal({
+    required this.targetTopikLevel,
+    this.targetExamDate,
+  });
+
+  final int targetTopikLevel;
+  final DateTime? targetExamDate;
+}
+
 class ProgressStore {
   static const int _schemaVersion = 1;
   static const int _hangulStageSchemaVersion = 2;
@@ -181,6 +191,48 @@ class ProgressStore {
 
   static String topikHistoryKey(String accountKey) =>
       'ieum.topik.history.v1.$accountKey';
+
+  static String studyGoalKey(String accountKey) =>
+      'ieum.study_goal.v1.$accountKey';
+
+  Future<PersistedStudyGoal?> loadStudyGoal(String accountKey) async {
+    final decoded = await _readJsonMap(studyGoalKey(accountKey));
+    if (decoded == null) {
+      return null;
+    }
+    final level =
+        ((decoded['targetTopikLevel'] as num?)?.toInt() ?? 1).clamp(1, 6);
+    final rawDate = decoded['targetExamDate']?.toString();
+    final parsed = rawDate == null ? null : DateTime.tryParse(rawDate);
+    return PersistedStudyGoal(
+      targetTopikLevel: level,
+      targetExamDate: parsed == null
+          ? null
+          : DateTime(parsed.year, parsed.month, parsed.day),
+    );
+  }
+
+  Future<bool> saveStudyGoal(
+    String accountKey,
+    PersistedStudyGoal goal,
+  ) {
+    final normalizedDate = goal.targetExamDate == null
+        ? null
+        : DateTime(
+            goal.targetExamDate!.year,
+            goal.targetExamDate!.month,
+            goal.targetExamDate!.day,
+          );
+    return _writeString(
+      studyGoalKey(accountKey),
+      jsonEncode({
+        'version': _schemaVersion,
+        'targetTopikLevel': goal.targetTopikLevel.clamp(1, 6),
+        if (normalizedDate != null)
+          'targetExamDate': normalizedDate.toIso8601String(),
+      }),
+    );
+  }
 
   Future<List<PersistedTopikResult>> loadTopikHistory(
     String accountKey,

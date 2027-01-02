@@ -13,6 +13,7 @@ import 'package:ieum_app/features/auth/auth_controller.dart';
 import 'package:ieum_app/features/settings/settings_controller.dart';
 import 'package:ieum_app/models/profile_models.dart';
 import 'package:ieum_app/routing/app_router.dart';
+import 'package:ieum_app/state/progress_store.dart';
 import 'package:ieum_app/state/session_controller.dart';
 import 'package:ieum_app/state/srs_controller.dart';
 import 'package:ieum_app/state/topik_controller.dart';
@@ -29,6 +30,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   int? _pendingTopikLevel;
   String? _appliedBanner;
+
+  Future<void> _pickExamDate(UserProfile profile) async {
+    final now = ref.read(progressClockProvider)();
+    final today = DateTime(now.year, now.month, now.day);
+    final initial = profile.targetExamDate != null &&
+            !profile.targetExamDate!.isBefore(today)
+        ? profile.targetExamDate!
+        : today.add(const Duration(days: 30));
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: today,
+      lastDate: DateTime(today.year + 3, 12, 31),
+    );
+    if (picked != null && mounted) {
+      ref.read(profileProvider.notifier).setTargetExamDate(picked);
+    }
+  }
+
+  String _formatExamDate(DateTime date) {
+    final y = date.year.toString().padLeft(4, '0');
+    final m = date.month.toString().padLeft(2, '0');
+    final d = date.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
 
   Future<void> _applyTargetTopik(int level, IeumL10n l10n) async {
     IeumFeedback.play(FeedbackType.open);
@@ -127,6 +153,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       Text(l10n.targetTopikTitle, style: textTheme.titleMedium),
                       const SizedBox(height: IeumSpace.s),
                       _buildTopikLevels(tokens, selectedLevel),
+                      const SizedBox(height: IeumSpace.s),
+                      _buildExamDateRow(
+                        tokens: tokens,
+                        profile: profile,
+                        l10n: l10n,
+                        textTheme: textTheme,
+                      ),
                       const SizedBox(height: IeumSpace.s),
                       VoxelButton(
                         label: l10n.applyTargetCta,
@@ -536,6 +569,86 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         );
       }),
+    );
+  }
+
+  Widget _buildExamDateRow({
+    required IeumThemeTokens tokens,
+    required UserProfile profile,
+    required IeumL10n l10n,
+    required TextTheme textTheme,
+  }) {
+    final now = ref.read(progressClockProvider)();
+    final daysLeft = profile.daysUntilExam(now);
+    final examDate = profile.targetExamDate;
+    return PressableBlock(
+      padding: const EdgeInsets.symmetric(
+        horizontal: IeumSpace.m,
+        vertical: IeumSpace.sPlus,
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.event_outlined,
+            size: 20,
+            color: tokens.textSecondary,
+          ),
+          const SizedBox(width: IeumSpace.s),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.examDateOptionalLabel,
+                  style: textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: tokens.textPrimary,
+                  ),
+                ),
+                Text(
+                  examDate == null
+                      ? l10n.examDateNotSetLabel
+                      : '${_formatExamDate(examDate)}${daysLeft != null ? ' • ${l10n.examCountdownBadge(daysLeft)}' : ''}',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: tokens.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (examDate != null)
+            IconButton(
+              key: const ValueKey('settings_exam_date_clear_btn'),
+              onPressed: () =>
+                  ref.read(profileProvider.notifier).setTargetExamDate(null),
+              tooltip: l10n.examDateClearLabel,
+              icon: Icon(
+                Icons.close_rounded,
+                size: 18,
+                color: tokens.textSecondary,
+              ),
+            ),
+          PressableBlock(
+            key: const ValueKey('settings_exam_date_btn'),
+            onTap: () => _pickExamDate(profile),
+            feedbackType: FeedbackType.open,
+            backgroundColor: tokens.surfaceMuted,
+            borderColor: tokens.border,
+            borderRadius: IeumRadius.s,
+            padding: const EdgeInsets.symmetric(
+              horizontal: IeumSpace.sPlus,
+              vertical: IeumSpace.xsPlus,
+            ),
+            child: Text(
+              l10n.examDatePickCta,
+              style: textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: tokens.textPrimary,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

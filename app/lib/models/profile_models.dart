@@ -201,6 +201,7 @@ class UserProfile {
     required this.preferredLanguage,
     required this.avatarConfig,
     required this.stats,
+    this.targetExamDate,
   });
 
   final String userId;
@@ -210,6 +211,17 @@ class UserProfile {
   final PreferredLanguage preferredLanguage;
   final AvatarConfig avatarConfig;
   final ProfileStats stats;
+  final DateTime? targetExamDate;
+
+  int? daysUntilExam(DateTime now) {
+    final exam = targetExamDate;
+    if (exam == null) {
+      return null;
+    }
+    final today = DateTime(now.year, now.month, now.day);
+    final examDay = DateTime(exam.year, exam.month, exam.day);
+    return examDay.difference(today).inDays;
+  }
 
   String get effectiveUsername {
     if (username.trim().isNotEmpty) {
@@ -230,6 +242,8 @@ class UserProfile {
     PreferredLanguage? preferredLanguage,
     AvatarConfig? avatarConfig,
     ProfileStats? stats,
+    DateTime? targetExamDate,
+    bool clearTargetExamDate = false,
   }) {
     return UserProfile(
       userId: userId ?? this.userId,
@@ -239,10 +253,15 @@ class UserProfile {
       preferredLanguage: preferredLanguage ?? this.preferredLanguage,
       avatarConfig: avatarConfig ?? this.avatarConfig,
       stats: stats ?? this.stats,
+      targetExamDate:
+          clearTargetExamDate ? null : (targetExamDate ?? this.targetExamDate),
     );
   }
 
   factory UserProfile.fromJson(Map<String, dynamic> json) {
+    final rawExamDate = json['target_exam_date']?.toString();
+    final parsedExamDate =
+        rawExamDate == null ? null : DateTime.tryParse(rawExamDate);
     return UserProfile(
       userId: json['user_id'] as String,
       username: json['username'] as String? ?? '',
@@ -253,6 +272,13 @@ class UserProfile {
       avatarConfig:
           AvatarConfig.fromJson(json['avatar_config'] as Map<String, dynamic>),
       stats: ProfileStats.fromJson(json['stats'] as Map<String, dynamic>),
+      targetExamDate: parsedExamDate == null
+          ? null
+          : DateTime(
+              parsedExamDate.year,
+              parsedExamDate.month,
+              parsedExamDate.day,
+            ),
     );
   }
 
@@ -265,6 +291,8 @@ class UserProfile {
       'preferred_language': preferredLanguage.code,
       'avatar_config': avatarConfig.toJson(),
       'stats': stats.toJson(),
+      if (targetExamDate != null)
+        'target_exam_date': targetExamDate!.toIso8601String(),
     };
   }
 }

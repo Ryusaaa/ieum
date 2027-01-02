@@ -25,6 +25,7 @@ import 'package:ieum_app/features/quests/daily_quest_controller.dart';
 import 'package:ieum_app/features/rewards/celebration_dialog.dart';
 import 'package:ieum_app/models/profile_models.dart';
 import 'package:ieum_app/routing/app_router.dart';
+import 'package:ieum_app/state/progress_store.dart';
 import 'package:ieum_app/state/session_controller.dart';
 import 'package:ieum_app/state/srs_controller.dart';
 
@@ -320,8 +321,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   ),
                 ),
                 Text(
-                  l10n.targetAndLevel(
+                  l10n.targetAndExamLabel(
                     profile.targetTopikLevel,
+                    profile.daysUntilExam(ref.read(progressClockProvider)()),
                     profile.stats.level,
                   ),
                   maxLines: 1,

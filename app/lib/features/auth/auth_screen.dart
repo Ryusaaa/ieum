@@ -9,10 +9,12 @@ import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/stagger_in.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
 import 'package:ieum_app/features/auth/auth_controller.dart';
+import 'package:ieum_app/features/auth/study_goal_card.dart';
 import 'package:ieum_app/features/avatar/avatar_state.dart';
 import 'package:ieum_app/features/avatar/voxel_avatar.dart';
 import 'package:ieum_app/models/profile_models.dart';
 import 'package:ieum_app/routing/app_router.dart';
+import 'package:ieum_app/state/progress_store.dart';
 import 'package:ieum_app/state/session_controller.dart';
 
 class AuthScreen extends ConsumerStatefulWidget {
@@ -81,6 +83,24 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       context.go(IeumRoutes.home);
     } else {
       IeumFeedback.play(FeedbackType.error);
+    }
+  }
+
+  Future<void> _pickOnboardingExamDate(UserProfile profile) async {
+    final now = ref.read(progressClockProvider)();
+    final today = DateTime(now.year, now.month, now.day);
+    final initial = profile.targetExamDate != null &&
+            !profile.targetExamDate!.isBefore(today)
+        ? profile.targetExamDate!
+        : today.add(const Duration(days: 30));
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: today,
+      lastDate: DateTime(today.year + 3, 12, 31),
+    );
+    if (picked != null && mounted) {
+      ref.read(profileProvider.notifier).setTargetExamDate(picked);
     }
   }
 
@@ -168,6 +188,20 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               StaggerIn(
                 index: 0,
                 child: _buildHeroCard(tokens, profile, l10n, textTheme),
+              ),
+              const SizedBox(height: IeumSpace.m),
+              StudyGoalSelectorCard(
+                keyPrefix: 'onboarding',
+                l10n: l10n,
+                selectedLevel: profile.targetTopikLevel,
+                targetExamDate: profile.targetExamDate,
+                now: ref.read(progressClockProvider)(),
+                onSelectLevel: (level) => ref
+                    .read(profileProvider.notifier)
+                    .setTargetTopikLevel(level),
+                onPickExamDate: () => _pickOnboardingExamDate(profile),
+                onClearExamDate: () =>
+                    ref.read(profileProvider.notifier).setTargetExamDate(null),
               ),
               const SizedBox(height: IeumSpace.m),
               StaggerIn(index: 1, child: _buildModeToggle(tokens, l10n)),
@@ -336,6 +370,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   ],
                 ),
                 const SizedBox(height: IeumSpace.xs),
+                Text(
+                  l10n.onboardingWelcomeTitle,
+                  style: textTheme.labelMedium?.copyWith(
+                    color: tokens.primaryAction,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 Text(
                   l10n.wordmark,
                   style: textTheme.headlineMedium?.copyWith(

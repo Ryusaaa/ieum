@@ -31,11 +31,17 @@ class TodaySessionScreen extends ConsumerStatefulWidget {
 
 class _TodaySessionScreenState extends ConsumerState<TodaySessionScreen> {
   TodaySessionPlan? _plan;
+  int? _planLevel;
+  DateTime? _planExamDate;
   int _index = 0;
   bool _revealed = false;
   final List<TodaySessionAttempt> _attempts = [];
 
-  TodaySessionPlan _buildPlan(DateTime now) {
+  TodaySessionPlan _buildPlan(
+    DateTime now, {
+    required int targetTopikLevel,
+    required DateTime? targetExamDate,
+  }) {
     final srsState = ref.read(srsProvider);
     final hangulProgress = ref.read(hangulMasteryProvider);
     final grammarProgress = ref.read(grammarCheckpointProvider);
@@ -134,6 +140,8 @@ class _TodaySessionScreenState extends ConsumerState<TodaySessionScreen> {
       newGrammar: newGrammar,
       newHangul: newHangul,
       newVocab: newVocab,
+      targetTopikLevel: targetTopikLevel,
+      targetExamDate: targetExamDate,
       now: now,
     );
   }
@@ -202,8 +210,27 @@ class _TodaySessionScreenState extends ConsumerState<TodaySessionScreen> {
     final lang = ref.watch(
       profileProvider.select((p) => p.preferredLanguage),
     );
+    final targetLevel = ref.watch(
+      profileProvider.select((p) => p.targetTopikLevel),
+    );
+    final targetExamDate = ref.watch(
+      profileProvider.select((p) => p.targetExamDate),
+    );
     final l10n = IeumL10n.of(lang);
-    final plan = _plan ??= _buildPlan(ref.read(progressClockProvider)());
+    if (_plan == null ||
+        (_attempts.isEmpty &&
+            (_planLevel != targetLevel || _planExamDate != targetExamDate))) {
+      _planLevel = targetLevel;
+      _planExamDate = targetExamDate;
+      _plan = _buildPlan(
+        ref.read(progressClockProvider)(),
+        targetTopikLevel: targetLevel,
+        targetExamDate: targetExamDate,
+      );
+      _index = 0;
+      _revealed = false;
+    }
+    final plan = _plan!;
     final queue = plan.queue;
     final finished = _index >= queue.length;
 
@@ -216,6 +243,28 @@ class _TodaySessionScreenState extends ConsumerState<TodaySessionScreen> {
               child: ListView(
                 padding: const EdgeInsets.all(IeumSpace.m),
                 children: [
+                  Container(
+                    key: const ValueKey('today_session_goal_banner'),
+                    padding: const EdgeInsets.all(IeumSpace.sPlus),
+                    decoration: BoxDecoration(
+                      color: tokens.surface,
+                      borderRadius: BorderRadius.circular(IeumRadius.m),
+                      border: Border.all(color: tokens.border),
+                    ),
+                    child: Text(
+                      l10n.todaySessionGoalSummary(
+                        plan.pace.targetTopikLevel,
+                        plan.pace.maxDueReviews,
+                        plan.pace.daysUntilExam,
+                        plan.pace.isExamSprint,
+                      ),
+                      style: textTheme.bodySmall?.copyWith(
+                        color: tokens.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: IeumSpace.s),
                   if (plan.newMaterialDeferred) ...[
                     Container(
                       padding: const EdgeInsets.all(IeumSpace.sPlus),
