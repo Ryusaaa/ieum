@@ -1,6 +1,6 @@
 # Spesifikasi Simulasi Ujian TOPIK (Ieum)
 
-Status dokumen: `Proposed` (menunggu persetujuan pengguna sebelum implementasi kode).
+Status dokumen: `Approved` (disetujui pengguna pada 2027-01-02 mengikuti format NIIED).
 Acuan keputusan terkait: `D-015` di [DESIGN_DECISIONS.md](../DESIGN_DECISIONS.md), [CONTENT_POLICY.md](CONTENT_POLICY.md), dan [BOOK_CREDITS.md](../BOOK_CREDITS.md).
 
 ---
