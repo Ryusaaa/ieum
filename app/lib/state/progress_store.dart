@@ -106,6 +106,8 @@ class ProgressStore {
   static const int _hangulStageSchemaVersion = 2;
   static const int maxTutorMessages = 50;
   static const String legacyHangulMasteryKey = 'ieum.hangul.mastery';
+  static const String importTutorialSeenKey =
+      'ieum.content.import_tutorial_seen.v1';
 
   static int stageToPercent(int stage) => switch (stage.clamp(0, 4)) {
         1 => 20,
@@ -463,6 +465,21 @@ class ProgressStore {
             stage: migrateLegacyPercentToStage(e.value),
           ),
     };
+  }
+
+  Future<bool> hasSeenImportTutorial() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(importTutorialSeenKey) ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  Future<bool> markImportTutorialSeen() {
+    return _enqueue((prefs) => prefs.setBool(importTutorialSeenKey, true));
   }
 
   Future<String?> readRawString(String key) async {

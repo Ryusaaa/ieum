@@ -1372,4 +1372,71 @@ class IeumL10n {
   String get roomModeMissions => _pick('Misi', 'Missions', '미션');
   String get roomUnlockedLabel => _pick('Terbuka', 'Unlocked', '잠금 해제');
   String get roomLockedLabel => _pick('Terkunci', 'Locked', '잠김');
+  String get importTutorialTitle => _pick(
+        'Panduan Impor File',
+        'File Import Guide',
+        '파일 가져오기 안내',
+      );
+  String get importTutorialReopenCta => _pick('Panduan', 'Guide', '안내');
+  String get importTutorialStep1Title => _pick(
+        '1. Pilih Format yang Didukung',
+        '1. Pick a Supported Format',
+        '1. 지원 형식 선택',
+      );
+  String get importTutorialStep1Body => _pick(
+        'Gunakan .md, .txt, .csv, .tsv (UTF-8), atau PDF berteks hingga 50 MB.',
+        'Use .md, .txt, .csv, .tsv (UTF-8), or text-based PDF up to 50 MB.',
+        '.md, .txt, .csv, .tsv(UTF-8) 또는 50MB 이하 텍스트 PDF를 사용하세요.',
+      );
+  String get importTutorialStep2Title => _pick(
+        '2. Ikuti Struktur Blok Bersih',
+        '2. Follow Clean Block Structure',
+        '2. 깔끔한 블록 구조 맞추기',
+      );
+  String get importTutorialStep2Body => _pick(
+        'Pisahkan bab dengan #, pakai tabel kosakata, "Pola:" untuk tata bahasa, 4 opsi + "Kunci:", dan tanpa gambar.',
+        'Separate chapters with #, use vocab tables, "Pola:" for grammar, 4 choices + "Kunci:", and no images.',
+        '#으로 장을 나누고, 어휘 표·"Pola:" 문법·4지선다+"Kunci:"를 사용하며 이미지는 빼주세요.',
+      );
+  String get importTutorialStep3Title => _pick(
+        '3. Unggah, Tinjau & Terbitkan Privat',
+        '3. Upload, Review & Publish Privately',
+        '3. 업로드, 검토 및 비공개 게시',
+      );
+  String get importTutorialStep3Body => _pick(
+        'Pilih path file atau tempel catatan, perbaiki baris jika ada error, lalu tinjau hasil sebelum terbit ke pustaka pribadimu.',
+        'Pick a file path or paste notes, fix any line-numbered error, then review before publishing to your private library.',
+        '파일 경로를 입력하거나 내용을 붙여넣고, 행 오류를 고친 뒤 개인 보관함에 게시하세요.',
+      );
+  String get importTutorialDownloadTemplateCta => _pick(
+        'Unduh Template (.md)',
+        'Download Template (.md)',
+        '템플릿 다운로드 (.md)',
+      );
+  String get importTutorialCopyPromptCta => _pick(
+        'Salin Prompt Konversi',
+        'Copy Conversion Prompt',
+        '변환 프롬프트 복사',
+      );
+  String get importTutorialUseTemplateCta => _pick(
+        'Isi Contoh ke Editor',
+        'Fill Example in Editor',
+        '편집기에 예시 채우기',
+      );
+  String get importTutorialDoneCta => _pick('Mengerti', 'Got It', '확인');
+  String importTutorialTemplateSaved(String path) => _pick(
+        'Template tersimpan: $path',
+        'Template saved: $path',
+        '템플릿 저장됨: $path',
+      );
+  String get importTutorialPromptCopied => _pick(
+        'Prompt konversi disalin ke clipboard.',
+        'Conversion prompt copied to clipboard.',
+        '변환 프롬프트가 복사되었습니다.',
+      );
+  String get importTutorialSaveFailed => _pick(
+        'Gagal menyimpan template.',
+        'Failed to save template.',
+        '템플릿 저장에 실패했습니다.',
+      );
 }

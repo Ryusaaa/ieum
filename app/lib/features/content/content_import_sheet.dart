@@ -10,9 +10,11 @@ import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/core/widgets/ieum_popup_dialog.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
 import 'package:ieum_app/core/widgets/voxel_button.dart';
+import 'package:ieum_app/features/content/book_import_tutorial_dialog.dart';
 import 'package:ieum_app/features/content/content_import_controller.dart';
 import 'package:ieum_app/features/content/content_import_models.dart';
 import 'package:ieum_app/features/content/content_models.dart';
+import 'package:ieum_app/state/progress_store.dart';
 import 'package:ieum_app/state/session_controller.dart';
 
 Future<void> showContentImportUploadSheet(
@@ -67,6 +69,47 @@ class _ContentImportUploadSheetState extends State<_ContentImportUploadSheet> {
   String _pasteExt = '.md';
   String _localError = '';
   bool _submitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _maybeShowFirstTimeTutorial();
+    });
+  }
+
+  Future<void> _maybeShowFirstTimeTutorial() async {
+    if (!mounted) {
+      return;
+    }
+    final store = widget.ref.read(progressStoreProvider);
+    final seen = await store.hasSeenImportTutorial();
+    if (!mounted || seen) {
+      return;
+    }
+    await store.markImportTutorialSeen();
+    if (!mounted) {
+      return;
+    }
+    await _openTutorial();
+  }
+
+  Future<void> _openTutorial() async {
+    await showBookImportTutorialDialog(
+      context: context,
+      ref: widget.ref,
+      onUseTemplate: (template) {
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          _pasteExt = '.md';
+          _pasteController.text = template;
+          _localError = '';
+        });
+      },
+    );
+  }
 
   @override
   void dispose() {
@@ -155,12 +198,48 @@ class _ContentImportUploadSheetState extends State<_ContentImportUploadSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              l10n.contentImportBookCta,
-              style: textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: tokens.textPrimary,
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.contentImportBookCta,
+                    style: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: tokens.textPrimary,
+                    ),
+                  ),
+                ),
+                PressableBlock(
+                  key: const ValueKey('import_tutorial_reopen_btn'),
+                  onTap: _openTutorial,
+                  feedbackType: FeedbackType.open,
+                  backgroundColor: tokens.surfaceMuted,
+                  borderColor: tokens.border,
+                  borderRadius: IeumRadius.s,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: IeumSpace.sPlus,
+                    vertical: IeumSpace.xsPlus,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.help_outline_rounded,
+                        size: 16,
+                        color: tokens.primaryAction,
+                      ),
+                      const SizedBox(width: IeumSpace.xxs),
+                      Text(
+                        l10n.importTutorialReopenCta,
+                        style: textTheme.labelMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: tokens.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: IeumSpace.xs),
             Container(
