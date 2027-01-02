@@ -6,6 +6,7 @@ import 'package:ieum_app/core/feedback/feedback_service.dart';
 import 'package:ieum_app/core/l10n/ieum_l10n.dart';
 import 'package:ieum_app/core/theme/ieum_tokens.dart';
 import 'package:ieum_app/core/widgets/pressable_block.dart';
+import 'package:ieum_app/features/social/friend_profile_screen.dart';
 import 'package:ieum_app/features/social/social_controller.dart';
 import 'package:ieum_app/models/profile_models.dart';
 import 'package:ieum_app/routing/app_router.dart';
@@ -200,6 +201,24 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
     );
   }
 
+  void _openFriendProfile(SocialFriend friend) {
+    IeumFeedback.play(FeedbackType.tap);
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      context.push(IeumRoutes.friendProfilePath(friend.username),
+          extra: friend);
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => FriendProfileScreen(
+          username: friend.username,
+          summary: friend,
+        ),
+      ),
+    );
+  }
+
   Widget _buildWeeklyBoard(
     IeumThemeTokens tokens,
     UserProfile profile,
@@ -213,6 +232,7 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
         username: profile.effectiveUsername,
         level: profile.stats.level,
         streak: profile.stats.streakDays,
+        friend: null as SocialFriend?,
       ),
       for (final f in social.acceptedFriends)
         (
@@ -220,6 +240,7 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
           username: f.username,
           level: f.level,
           streak: f.streakDays,
+          friend: f as SocialFriend?,
         ),
     ]..sort((a, b) => b.level.compareTo(a.level));
 
@@ -234,6 +255,9 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
       children: [
         for (var i = 0; i < entries.length; i++) ...[
           PressableBlock(
+            onTap: entries[i].friend == null
+                ? null
+                : () => _openFriendProfile(entries[i].friend!),
             padding: const EdgeInsets.all(IeumSpace.sPlus),
             child: Row(
               children: [
@@ -670,67 +694,65 @@ class _SocialFeedsScreenState extends ConsumerState<SocialFeedsScreen> {
               itemBuilder: (_, idx) {
                 final friend = visibleFriends[idx];
                 final avatarId = avatarIds[idx % avatarIds.length];
-                return Container(
-                  width: 118,
+                return PressableBlock(
+                  onTap: friend.isAccepted
+                      ? () => _openFriendProfile(friend)
+                      : null,
+                  backgroundColor: tokens.surface,
+                  borderColor: tokens.border,
+                  borderRadius: IeumRadius.m,
                   padding: const EdgeInsets.all(IeumSpace.s),
-                  decoration: BoxDecoration(
-                    color: tokens.surface,
-                    borderRadius: BorderRadius.circular(IeumRadius.m),
-                    border: Border.all(
-                      color: tokens.border,
-                      width: tokens.cardBorderWidth,
+                  child: SizedBox(
+                    width: 102,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(IeumSpace.xxs),
+                          decoration: BoxDecoration(
+                            color: tokens.surfaceMuted,
+                            borderRadius: BorderRadius.circular(IeumRadius.s),
+                            border: Border.all(color: tokens.border),
+                          ),
+                          child: Image.asset(
+                            AssetCatalog.resolve(avatarId),
+                            width: 36,
+                            height: 36,
+                            cacheWidth: 72,
+                            cacheHeight: 72,
+                          ),
+                        ),
+                        const SizedBox(height: IeumSpace.xs),
+                        Text(
+                          friend.displayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.labelMedium?.copyWith(
+                            color: tokens.textPrimary,
+                          ),
+                        ),
+                        Text(
+                          '@${friend.username}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.labelSmall,
+                        ),
+                        const SizedBox(height: IeumSpace.xxs),
+                        Text(
+                          friend.isOutgoingRequest
+                              ? l10n.pendingRequestLabel
+                              : 'Lv.${friend.level} • ${l10n.daysLabel(friend.streakDays)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.labelSmall?.copyWith(
+                            color: friend.isOutgoingRequest
+                                ? tokens.textSecondary
+                                : tokens.primaryAction,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ),
-                    boxShadow: IeumShadows.blockLip(
-                      color: tokens.border,
-                      depth: IeumElevation.subtle,
-                    ),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(IeumSpace.xxs),
-                        decoration: BoxDecoration(
-                          color: tokens.surfaceMuted,
-                          borderRadius: BorderRadius.circular(IeumRadius.s),
-                          border: Border.all(color: tokens.border),
-                        ),
-                        child: Image.asset(
-                          AssetCatalog.resolve(avatarId),
-                          width: 36,
-                          height: 36,
-                        ),
-                      ),
-                      const SizedBox(height: IeumSpace.xs),
-                      Text(
-                        friend.displayName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.labelMedium?.copyWith(
-                          color: tokens.textPrimary,
-                        ),
-                      ),
-                      Text(
-                        '@${friend.username}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.labelSmall,
-                      ),
-                      const SizedBox(height: IeumSpace.xxs),
-                      Text(
-                        friend.isOutgoingRequest
-                            ? l10n.pendingRequestLabel
-                            : 'Lv.${friend.level} • ${l10n.daysLabel(friend.streakDays)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.labelSmall?.copyWith(
-                          color: friend.isOutgoingRequest
-                              ? tokens.textSecondary
-                              : tokens.primaryAction,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
                   ),
                 );
               },

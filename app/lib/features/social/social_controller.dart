@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ieum_app/core/network/auth_refresh_interceptor.dart';
 import 'package:ieum_app/core/network/ieum_api_client.dart';
 import 'package:ieum_app/features/auth/auth_controller.dart';
+import 'package:ieum_app/features/social/friend_profile_models.dart';
 import 'package:ieum_app/features/social/social_socket_client.dart';
 import 'package:ieum_app/state/session_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -160,20 +161,30 @@ class SocialState {
 class SocialController extends Notifier<SocialState> {
   static const String _friendsKey = 'ieum.social.friends';
   static const String _feedsKey = 'ieum.social.feeds';
+  static const int maxCachedFriends = 50;
+  static const int maxCachedFeedPosts = 30;
 
   bool _disposed = false;
   bool _realtimeActive = false;
   late SocialSocketClient _socketClient;
   StreamSubscription<Map<String, dynamic>>? _wsSub;
   Timer? _reconnectTimer;
+  final FriendProfileMemoryCache _profileCache = FriendProfileMemoryCache();
+  String _cachedAccountId = '';
 
   @override
   SocialState build() {
     _disposed = false;
+    final currentUserId = ref.watch(authProvider.select((a) => a.userId));
+    if (_cachedAccountId != currentUserId) {
+      _cachedAccountId = currentUserId;
+      _profileCache.clear();
+    }
     _socketClient = ref.read(socialSocketClientProvider);
     ref.onDispose(() {
       _disposed = true;
       _realtimeActive = false;
+      _profileCache.clear();
       _reconnectTimer?.cancel();
       unawaited(_wsSub?.cancel());
       unawaited(_socketClient.disconnect());
@@ -574,7 +585,10 @@ class SocialController extends Notifier<SocialState> {
               .map((e) => SocialFeedPost.fromJson(e as Map<String, dynamic>))
               .toList();
       if (!_disposed) {
-        state = state.copyWith(friends: friends, posts: posts);
+        state = state.copyWith(
+          friends: friends.take(maxCachedFriends).toList(growable: false),
+          posts: posts.take(maxCachedFeedPosts).toList(growable: false),
+        );
       }
     } on MissingPluginException {
       return;
@@ -583,16 +597,61 @@ class SocialController extends Notifier<SocialState> {
     }
   }
 
+  Future<FriendProfileDetail> loadFriendProfile(
+    String rawUsername, {
+    bool forceRefresh = false,
+  }) async {
+    final normalized =
+        rawUsername.trim().replaceFirst(RegExp(r'^@+'), '').toLowerCase();
+    if (!forceRefresh) {
+      final fresh = _profileCache.getFresh(normalized);
+      if (fresh != null) {
+        return fresh;
+      }
+    }
+    final staleEntry = _profileCache.getEntry(normalized);
+    final auth = ref.read(authProvider);
+    try {
+      final result = await ref.read(ieumApiClientProvider).getFriendProfile(
+            accessToken: auth.accessToken,
+            username: normalized,
+            ifNoneMatch: staleEntry?.detail.etag,
+          );
+      if (result.notModified && staleEntry != null) {
+        _profileCache.touch(normalized);
+        return staleEntry.detail;
+      }
+      final detail = result.detail;
+      if (detail == null) {
+        throw const ApiException(502, 'Empty friend profile response');
+      }
+      _profileCache.put(normalized, detail);
+      return detail;
+    } on ApiException catch (e) {
+      if (e.statusCode == 403) {
+        _profileCache.remove(normalized);
+        unawaited(syncFromBackend());
+      }
+      rethrow;
+    }
+  }
+
+  void clearFriendProfileCache() {
+    _profileCache.clear();
+  }
+
   Future<void> _saveLocal() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      final boundedFriends = state.friends.take(maxCachedFriends).toList();
+      final boundedPosts = state.posts.take(maxCachedFeedPosts).toList();
       await prefs.setString(
         _friendsKey,
-        jsonEncode(state.friends.map((e) => e.toJson()).toList()),
+        jsonEncode(boundedFriends.map((e) => e.toJson()).toList()),
       );
       await prefs.setString(
         _feedsKey,
-        jsonEncode(state.posts.map((e) => e.toJson()).toList()),
+        jsonEncode(boundedPosts.map((e) => e.toJson()).toList()),
       );
     } on MissingPluginException {
       return;

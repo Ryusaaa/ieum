@@ -1367,6 +1367,87 @@ class IeumL10n {
       _pick('Menunggu Konfirmasi', 'Pending Sent', '보낸 요청');
   String get socialEmptyOutgoing => _pick('Tidak ada permintaan tertunda.',
       'No pending sent requests.', '대기 중인 보낸 요청이 없어요.');
+  String get friendProfileTitle => _pick(
+        'Profil Teman',
+        'Friend Profile',
+        '친구 프로필',
+      );
+  String friendProfileTargetLabel(int level) => _pick(
+        'Target TOPIK $level',
+        'Target TOPIK $level',
+        '목표 TOPIK $level급',
+      );
+  String friendProfileSinceLabel(String date) => _pick(
+        'Berteman sejak $date',
+        'Friends since $date',
+        '$date부터 친구',
+      );
+  String get friendProfileExpLabel => _pick('EXP', 'EXP', '경험치');
+  String get friendProfileCurrentStreakLabel => _pick(
+        'Streak Saat Ini',
+        'Current Streak',
+        '현재 연속 학습',
+      );
+  String get friendProfileLongestStreakLabel => _pick(
+        'Streak Terpanjang',
+        'Longest Streak',
+        '최장 연속 학습',
+      );
+  String get friendProfileStatsTitle => _pick(
+        'Statistik Belajar',
+        'Study Statistics',
+        '학습 통계',
+      );
+  String get friendProfileTotalCardsLabel => _pick(
+        'Total Kartu',
+        'Total Cards',
+        '전체 카드',
+      );
+  String get friendProfileMasteredCardsLabel => _pick(
+        'Kartu Dikuasai',
+        'Mastered Cards',
+        '숙달 카드',
+      );
+  String get friendProfileTopikAttemptsLabel => _pick(
+        'Percobaan TOPIK',
+        'TOPIK Attempts',
+        'TOPIK 응시',
+      );
+  String get friendProfileAvgScoreLabel => _pick(
+        'Rata-rata Skor',
+        'Average Score',
+        '평균 점수',
+      );
+  String get friendProfileReadinessLabel => _pick(
+        'Kesiapan TOPIK',
+        'TOPIK Readiness',
+        'TOPIK 준비도',
+      );
+  String get friendProfileOfflineNotice => _pick(
+        'Mode offline aktif. Hubungkan internet untuk melihat EXP dan statistik belajar lengkap.',
+        'Offline mode active. Connect to the internet to view EXP and full study statistics.',
+        '오프라인 모드입니다. 경험치와 전체 학습 통계를 보려면 인터넷에 연결하세요.',
+      );
+  String get friendProfileForbiddenError => _pick(
+        'Detail profil hanya dapat dilihat setelah pertemanan diterima.',
+        'Profile details are only visible after the friend request is accepted.',
+        '친구 요청이 수락된 후에만 프로필 상세를 볼 수 있습니다.',
+      );
+  String get friendProfileRateLimitError => _pick(
+        'Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.',
+        'Too many requests. Wait a moment and try again.',
+        '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.',
+      );
+  String get friendProfileLoadError => _pick(
+        'Gagal memuat detail profil teman. Coba lagi.',
+        'Could not load friend profile details. Please try again.',
+        '친구 프로필을 불러오지 못했습니다. 다시 시도해 주세요.',
+      );
+  String get friendProfileRefreshLabel => _pick(
+        'Segarkan',
+        'Refresh',
+        '새로고침',
+      );
   String get roomModeArrange => _pick('Atur', 'Arrange', '배치');
   String get roomModeInventory => _pick('Inventori', 'Inventory', '인벤토리');
   String get roomModeMissions => _pick('Misi', 'Missions', '미션');

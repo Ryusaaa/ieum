@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:ieum_app/core/network/auth_refresh_interceptor.dart';
 import 'package:ieum_app/features/auth/auth_controller.dart';
+import 'package:ieum_app/features/social/friend_profile_models.dart';
 import 'package:ieum_app/models/profile_models.dart';
 
 class AuthTokensDto {
@@ -192,6 +193,12 @@ abstract interface class IeumApiClient {
   });
 
   Future<List<FriendDto>> listFriends(String accessToken);
+
+  Future<FriendProfileFetchResult> getFriendProfile({
+    required String accessToken,
+    required String username,
+    String? ifNoneMatch,
+  });
 
   Future<FriendDto> addFriend({
     required String accessToken,
@@ -468,6 +475,52 @@ class HttpIeumApiClient implements IeumApiClient {
     return rawList
         .map((e) => FriendDto.fromJson(e as Map<String, dynamic>))
         .toList();
+  }
+
+  @override
+  Future<FriendProfileFetchResult> getFriendProfile({
+    required String accessToken,
+    required String username,
+    String? ifNoneMatch,
+  }) async {
+    final encoded = Uri.encodeComponent(
+      username.trim().replaceFirst(RegExp(r'^@+'), '').toLowerCase(),
+    );
+    final res = await _authRetry.sendWithRetry(
+      accessToken: accessToken,
+      execute: (token) => _client.get(
+        Uri.parse('$baseUrl/v1/social/friends/$encoded'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Accept-Encoding': 'gzip',
+          if (ifNoneMatch != null && ifNoneMatch.isNotEmpty)
+            'If-None-Match': ifNoneMatch,
+        },
+      ).timeout(const Duration(seconds: 8)),
+    );
+    final resEtag = res.headers['etag'] ?? '';
+    if (res.statusCode == 304) {
+      return FriendProfileFetchResult(
+        notModified: true,
+        etag: resEtag.isNotEmpty ? resEtag : (ifNoneMatch ?? ''),
+      );
+    }
+    final decoded = jsonDecode(utf8.decode(res.bodyBytes));
+    final body = decoded is Map<String, dynamic>
+        ? decoded
+        : decoded is Map
+            ? Map<String, dynamic>.from(decoded)
+            : <String, dynamic>{};
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw ApiException(
+        res.statusCode,
+        body['error'] as String? ?? 'Failed to load friend profile',
+      );
+    }
+    return FriendProfileFetchResult(
+      detail: FriendProfileDetail.fromJson(body, etag: resEtag),
+      etag: resEtag,
+    );
   }
 
   @override

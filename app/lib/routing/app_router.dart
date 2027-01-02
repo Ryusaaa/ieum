@@ -11,6 +11,8 @@ import 'package:ieum_app/features/profile/avatar_cosmetics_screen.dart';
 import 'package:ieum_app/features/room/voxel_room_screen.dart';
 import 'package:ieum_app/features/settings/settings_screen.dart';
 import 'package:ieum_app/features/social/add_friend_screen.dart';
+import 'package:ieum_app/features/social/friend_profile_screen.dart';
+import 'package:ieum_app/features/social/social_controller.dart';
 import 'package:ieum_app/features/social/social_feeds_screen.dart';
 import 'package:ieum_app/screens/flashcard_screen.dart';
 import 'package:ieum_app/screens/hangul_screen.dart';
@@ -39,6 +41,7 @@ class IeumRoutes {
   static const String settings = '/settings';
   static const String socialFeeds = '/social/feeds';
   static const String addFriend = '/social/add';
+  static const String friendProfile = '/social/friends/:username';
   static const String voxelRoom = '/room';
   static const String contentLibrary = '/library';
   static const String contentBookStudy = '/library/:slug';
@@ -47,6 +50,8 @@ class IeumRoutes {
   static const String avatarDebug = '/debug/avatar';
 
   static String contentBookStudyPath(String slug) => '/library/$slug';
+  static String friendProfilePath(String username) =>
+      '/social/friends/${Uri.encodeComponent(username)}';
 }
 
 GoRouter buildAppRouter() {
@@ -162,6 +167,18 @@ GoRouter buildAppRouter() {
         pageBuilder: (_, state) => buildIeumTransitionPage(
           state: state,
           child: const AddFriendScreen(),
+        ),
+      ),
+      GoRoute(
+        path: IeumRoutes.friendProfile,
+        pageBuilder: (_, state) => buildIeumTransitionPage(
+          state: state,
+          child: FriendProfileScreen(
+            username: state.pathParameters['username'] ?? '',
+            summary: state.extra is SocialFriend
+                ? state.extra as SocialFriend
+                : null,
+          ),
         ),
       ),
       GoRoute(
