@@ -1,3 +1,4 @@
+import 'dart:ui' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ieum_app/main.dart';
@@ -9,6 +10,15 @@ Future<void> _pumpTransition(WidgetTester tester) async {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() {
+    TestWidgetsFlutterBinding.instance.platformDispatcher.localeTestValue =
+        const Locale('id', 'ID');
+  });
+  tearDown(() {
+    TestWidgetsFlutterBinding.instance.platformDispatcher
+        .clearLocaleTestValue();
+  });
   testWidgets(
       'navigates from auth to dashboard, profile, settings, and switches l10n',
       (WidgetTester tester) async {

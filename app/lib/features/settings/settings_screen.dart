@@ -122,7 +122,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       Text(l10n.interfaceLangTitle,
                           style: textTheme.titleMedium),
                       const SizedBox(height: IeumSpace.s),
-                      _buildLanguageSelector(tokens, profile.preferredLanguage),
+                      _buildLanguageSelector(
+                        tokens,
+                        profile.preferredLanguage,
+                        profile.isManualLanguage,
+                        l10n,
+                      ),
                       const SizedBox(height: IeumSpace.m),
                       Text(l10n.targetTopikTitle, style: textTheme.titleMedium),
                       const SizedBox(height: IeumSpace.s),
@@ -473,34 +478,67 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget _buildLanguageSelector(
     IeumThemeTokens tokens,
     PreferredLanguage current,
+    bool isManualLanguage,
+    IeumL10n l10n,
   ) {
-    return Row(
-      children: PreferredLanguage.values.map((lang) {
-        final active = lang == current;
-        final isLast = lang == PreferredLanguage.ko;
-        return Expanded(
-          child: Padding(
-            padding: EdgeInsets.only(right: isLast ? 0 : IeumSpace.s),
-            child: PressableBlock(
-              onTap: () => ref.read(profileProvider.notifier).setLanguage(lang),
-              feedbackType: FeedbackType.toggle,
-              backgroundColor: active ? tokens.selectedFill : tokens.surface,
-              borderColor: active ? tokens.selectedBorder : tokens.border,
-              borderRadius: IeumRadius.s,
-              padding: const EdgeInsets.symmetric(vertical: IeumSpace.m),
-              child: Center(
-                child: Text(
-                  lang.label,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: active ? tokens.onSelectedFill : tokens.textPrimary,
-                  ),
-                ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PressableBlock(
+          key: const ValueKey('settings_lang_device'),
+          onTap: () => ref.read(profileProvider.notifier).useDeviceLanguage(),
+          feedbackType: FeedbackType.toggle,
+          backgroundColor:
+              !isManualLanguage ? tokens.selectedFill : tokens.surface,
+          borderColor:
+              !isManualLanguage ? tokens.selectedBorder : tokens.border,
+          borderRadius: IeumRadius.s,
+          padding: const EdgeInsets.symmetric(vertical: IeumSpace.sPlus),
+          child: Center(
+            child: Text(
+              l10n.followDeviceLanguageLabel,
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: !isManualLanguage
+                    ? tokens.onSelectedFill
+                    : tokens.textPrimary,
               ),
             ),
           ),
-        );
-      }).toList(),
+        ),
+        const SizedBox(height: IeumSpace.s),
+        Row(
+          children: PreferredLanguage.values.map((lang) {
+            final active = lang == current;
+            final isLast = lang == PreferredLanguage.ko;
+            return Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(right: isLast ? 0 : IeumSpace.s),
+                child: PressableBlock(
+                  onTap: () =>
+                      ref.read(profileProvider.notifier).setLanguage(lang),
+                  feedbackType: FeedbackType.toggle,
+                  backgroundColor:
+                      active ? tokens.selectedFill : tokens.surface,
+                  borderColor: active ? tokens.selectedBorder : tokens.border,
+                  borderRadius: IeumRadius.s,
+                  padding: const EdgeInsets.symmetric(vertical: IeumSpace.m),
+                  child: Center(
+                    child: Text(
+                      lang.label,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color:
+                            active ? tokens.onSelectedFill : tokens.textPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      ],
     );
   }
 

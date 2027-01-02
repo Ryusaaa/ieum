@@ -1,3 +1,4 @@
+import 'dart:ui' show Locale;
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -100,7 +101,14 @@ class _StubGoogleApiClient implements GoogleAuthApiClient {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  tearDown(() {
+    TestWidgetsFlutterBinding.instance.platformDispatcher
+        .clearLocaleTestValue();
+  });
+
   setUp(() {
+    TestWidgetsFlutterBinding.instance.platformDispatcher.localeTestValue =
+        const Locale('id', 'ID');
     SharedPreferences.setMockInitialValues({});
   });
 

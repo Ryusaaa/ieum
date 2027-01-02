@@ -1372,4 +1372,6 @@ class IeumL10n {
   String get roomModeMissions => _pick('Misi', 'Missions', '미션');
   String get roomUnlockedLabel => _pick('Terbuka', 'Unlocked', '잠금 해제');
   String get roomLockedLabel => _pick('Terkunci', 'Locked', '잠김');
+  String get followDeviceLanguageLabel =>
+      _pick('Ikuti Perangkat', 'Follow Device', '기기 언어 따르기');
 }

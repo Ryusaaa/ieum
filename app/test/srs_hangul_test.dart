@@ -1,3 +1,4 @@
+import 'dart:ui' show Locale;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,6 +24,15 @@ class _SpyVoiceOver implements VoiceOverService {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() {
+    TestWidgetsFlutterBinding.instance.platformDispatcher.localeTestValue =
+        const Locale('id', 'ID');
+  });
+  tearDown(() {
+    TestWidgetsFlutterBinding.instance.platformDispatcher
+        .clearLocaleTestValue();
+  });
   testWidgets(
       'opens hangul roadmap island, triggers voice over, and reviews offline SRS card',
       (WidgetTester tester) async {

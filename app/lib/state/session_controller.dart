@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show Locale;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ieum_app/core/l10n/device_language_resolver.dart';
 import 'package:ieum_app/domain/study_streak.dart';
 import 'package:ieum_app/features/auth/auth_controller.dart';
 import 'package:ieum_app/models/profile_models.dart';
@@ -9,10 +11,13 @@ import 'package:ieum_app/state/progress_store.dart';
 
 class ProfileController extends Notifier<UserProfile> {
   bool _disposed = false;
+  bool _manualLanguageTouched = false;
+  PreferredLanguage? _manualLanguage;
   String _accountKey = 'local';
   StudyStreakState _streakState = const StudyStreakState();
   DailyExpLedger _expLedger = const DailyExpLedger();
   Future<void> _hydrateFuture = Future<void>.value();
+  Future<void> _languageHydrateFuture = Future<void>.value();
 
   @override
   UserProfile build() {
@@ -24,24 +29,28 @@ class ProfileController extends Notifier<UserProfile> {
         _switchAccount(next);
       }
     });
+    final deviceLang =
+        resolveLanguageFromLocale(ref.read(deviceLocaleProvider));
     _hydrateFuture = _hydrateAccount(_accountKey, resetBeforeLoad: false);
-    return _defaultProfile();
+    _languageHydrateFuture = _hydrateManualLanguage();
+    return _defaultProfile(deviceLang);
   }
 
-  static UserProfile _defaultProfile() {
-    return const UserProfile(
+  static UserProfile _defaultProfile(PreferredLanguage deviceLang) {
+    return UserProfile(
       userId: 'local-preview',
       username: 'pembelajar_ieum',
       displayName: 'Pembelajar Ieum',
       targetTopikLevel: 1,
-      preferredLanguage: PreferredLanguage.id,
-      avatarConfig: AvatarConfig(
+      preferredLanguage: deviceLang,
+      isManualLanguage: false,
+      avatarConfig: const AvatarConfig(
         base: 'default',
         preset: 'preset_01',
         palette: {'background': '#26346E', 'accent': '#F7D46E'},
         layers: AvatarLayers(),
       ),
-      stats: ProfileStats(
+      stats: const ProfileStats(
         level: 1,
         exp: 0,
         streakDays: 0,
@@ -50,7 +59,29 @@ class ProfileController extends Notifier<UserProfile> {
     );
   }
 
-  Future<void> ensureHydrated() => _hydrateFuture;
+  Future<void> ensureHydrated() =>
+      Future.wait([_hydrateFuture, _languageHydrateFuture]);
+
+  Future<void> _hydrateManualLanguage() async {
+    final savedCode =
+        await ref.read(progressStoreProvider).loadManualLanguage();
+    if (_disposed ||
+        _manualLanguageTouched ||
+        savedCode == null ||
+        savedCode.trim().isEmpty) {
+      return;
+    }
+    try {
+      final parsed = PreferredLanguage.fromCode(savedCode.trim());
+      _manualLanguage = parsed;
+      state = state.copyWith(
+        preferredLanguage: parsed,
+        isManualLanguage: true,
+      );
+    } on ArgumentError {
+      return;
+    }
+  }
 
   void _switchAccount(String nextAccount) {
     _accountKey = nextAccount;
@@ -180,7 +211,40 @@ class ProfileController extends Notifier<UserProfile> {
   }
 
   void setLanguage(PreferredLanguage language) {
-    state = state.copyWith(preferredLanguage: language);
+    _manualLanguageTouched = true;
+    _manualLanguage = language;
+    state = state.copyWith(
+      preferredLanguage: language,
+      isManualLanguage: true,
+    );
+    unawaited(
+      ref.read(progressStoreProvider).saveManualLanguage(language.code),
+    );
+  }
+
+  void useDeviceLanguage() {
+    _manualLanguageTouched = true;
+    _manualLanguage = null;
+    final deviceLang =
+        resolveLanguageFromLocale(ref.read(deviceLocaleProvider));
+    state = state.copyWith(
+      preferredLanguage: deviceLang,
+      isManualLanguage: false,
+    );
+    unawaited(ref.read(progressStoreProvider).clearManualLanguage());
+  }
+
+  void syncDeviceLocale(Locale? locale) {
+    if (_manualLanguage != null) {
+      return;
+    }
+    final deviceLang = resolveLanguageFromLocale(locale);
+    if (state.preferredLanguage != deviceLang || state.isManualLanguage) {
+      state = state.copyWith(
+        preferredLanguage: deviceLang,
+        isManualLanguage: false,
+      );
+    }
   }
 
   void setTargetTopikLevel(int level) {
@@ -189,6 +253,9 @@ class ProfileController extends Notifier<UserProfile> {
 
   void applyProfile(UserProfile profile, {bool fromServer = false}) {
     final auth = ref.read(authProvider);
+    final effectiveLang = _manualLanguage ??
+        resolveLanguageFromLocale(ref.read(deviceLocaleProvider));
+    final manualActive = _manualLanguage != null;
     final targetAccount = ProgressStore.resolveAccountKey(
       isSignedIn: auth.isSignedIn || profile.userId != 'local-preview',
       isOfflineMode: fromServer ? false : auth.isOfflineMode,
@@ -197,7 +264,10 @@ class ProfileController extends Notifier<UserProfile> {
     );
     if (!fromServer) {
       _accountKey = targetAccount;
-      state = profile;
+      state = profile.copyWith(
+        preferredLanguage: effectiveLang,
+        isManualLanguage: manualActive,
+      );
       _streakState = StudyStreakState(
         streakDays: profile.stats.streakDays,
         longestStreakDays: profile.stats.longestStreakDays,
@@ -226,6 +296,8 @@ class ProfileController extends Notifier<UserProfile> {
       lastStudyDateKey: sameAccount ? _streakState.lastStudyDateKey : null,
     );
     state = profile.copyWith(
+      preferredLanguage: effectiveLang,
+      isManualLanguage: manualActive,
       stats: ProfileStats(
         level: mergedLevel,
         exp: mergedExp,

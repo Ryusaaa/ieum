@@ -201,6 +201,7 @@ class UserProfile {
     required this.preferredLanguage,
     required this.avatarConfig,
     required this.stats,
+    this.isManualLanguage = false,
   });
 
   final String userId;
@@ -210,6 +211,7 @@ class UserProfile {
   final PreferredLanguage preferredLanguage;
   final AvatarConfig avatarConfig;
   final ProfileStats stats;
+  final bool isManualLanguage;
 
   String get effectiveUsername {
     if (username.trim().isNotEmpty) {
@@ -230,6 +232,7 @@ class UserProfile {
     PreferredLanguage? preferredLanguage,
     AvatarConfig? avatarConfig,
     ProfileStats? stats,
+    bool? isManualLanguage,
   }) {
     return UserProfile(
       userId: userId ?? this.userId,
@@ -239,6 +242,7 @@ class UserProfile {
       preferredLanguage: preferredLanguage ?? this.preferredLanguage,
       avatarConfig: avatarConfig ?? this.avatarConfig,
       stats: stats ?? this.stats,
+      isManualLanguage: isManualLanguage ?? this.isManualLanguage,
     );
   }
 

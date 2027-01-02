@@ -9,6 +9,7 @@ import 'package:ieum_app/core/feedback/voice_service.dart';
 import 'package:ieum_app/features/auth/auth_controller.dart';
 import 'package:ieum_app/features/settings/settings_controller.dart';
 import 'package:ieum_app/routing/app_router.dart';
+import 'package:ieum_app/state/session_controller.dart';
 import 'package:ieum_app/theme/ieum_theme.dart';
 
 void main() {
@@ -39,6 +40,14 @@ class _IeumAppState extends ConsumerState<IeumApp> with WidgetsBindingObserver {
     if (_voiceOver is TtsVoiceOverService) {
       unawaited(_voiceOver.init());
     }
+  }
+
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    final primary = locales != null && locales.isNotEmpty
+        ? locales.first
+        : WidgetsBinding.instance.platformDispatcher.locale;
+    ref.read(profileProvider.notifier).syncDeviceLocale(primary);
   }
 
   @override

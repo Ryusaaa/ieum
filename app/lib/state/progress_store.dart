@@ -106,6 +106,7 @@ class ProgressStore {
   static const int _hangulStageSchemaVersion = 2;
   static const int maxTutorMessages = 50;
   static const String legacyHangulMasteryKey = 'ieum.hangul.mastery';
+  static const String manualLanguageKey = 'ieum.settings.manual_language';
 
   static int stageToPercent(int stage) => switch (stage.clamp(0, 4)) {
         1 => 20,
@@ -464,6 +465,14 @@ class ProgressStore {
           ),
     };
   }
+
+  Future<String?> loadManualLanguage() => readRawString(manualLanguageKey);
+
+  Future<bool> saveManualLanguage(String code) =>
+      writeRawString(manualLanguageKey, code);
+
+  Future<bool> clearManualLanguage() =>
+      _enqueue((prefs) => prefs.remove(manualLanguageKey));
 
   Future<String?> readRawString(String key) async {
     try {

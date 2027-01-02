@@ -1,3 +1,4 @@
+import 'dart:ui' show Locale;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -96,7 +97,14 @@ class _MidStreamHttpClient extends http.BaseClient {
 }
 
 void main() {
+  tearDown(() {
+    TestWidgetsFlutterBinding.instance.platformDispatcher
+        .clearLocaleTestValue();
+  });
+
   setUp(() {
+    TestWidgetsFlutterBinding.instance.platformDispatcher.localeTestValue =
+        const Locale('id', 'ID');
     SharedPreferences.setMockInitialValues({
       'ieum.auth.signed_in': true,
       'ieum.auth.offline_mode': false,

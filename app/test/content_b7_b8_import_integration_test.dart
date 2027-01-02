@@ -1,3 +1,4 @@
+import 'dart:ui' show Locale;
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -218,7 +219,14 @@ class _StubImportClient implements ContentImportClient {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  tearDown(() {
+    TestWidgetsFlutterBinding.instance.platformDispatcher
+        .clearLocaleTestValue();
+  });
+
   setUp(() {
+    TestWidgetsFlutterBinding.instance.platformDispatcher.localeTestValue =
+        const Locale('id', 'ID');
     SharedPreferences.setMockInitialValues({});
   });
 
