@@ -1,6 +1,6 @@
 # Kontrak API: Detail Profil Teman (`/v1/social/friends/{username}`)
 
-Status dokumen: `Proposed` (menunggu persetujuan pengguna sebelum implementasi kode di `ieum-backend` dan `ieum`).
+Status dokumen: `Approved` (disetujui pengguna; mencakup optimasi data & cache ringan agar aplikasi tetap hemat memori dan penyimpanan).
 
 ## 1. Header & Status
 
@@ -23,8 +23,8 @@ Status dokumen: `Proposed` (menunggu persetujuan pengguna sebelum implementasi k
   - Dinormalisasi dengan trim spasi, menghapus maksimal satu awalan `@`, lalu lowercase.
   - Divalidasi ketat dengan regex `^[a-z0-9_]{1,64}$`. Format kosong atau tidak sesuai pola mengembalikan `400 Bad Request` (`{"error":"invalid username"}`).
 - **Header:**
-  - Permintaan: `Authorization: Bearer <access_token>`
-  - Respons: `Content-Type: application/json; charset=utf-8`, `Cache-Control: private, no-store`, `Vary: Authorization`
+  - Permintaan: `Authorization: Bearer <access_token>`, `Accept-Encoding: gzip`, serta opsional `If-None-Match` (untuk hemat bandwidth via `304 Not Modified`).
+  - Respons: `Content-Type: application/json; charset=utf-8`, `ETag`, `Cache-Control: private, no-cache`, `Vary: Accept-Encoding, Authorization`, serta `Content-Encoding: gzip` bila didukung klien. Evaluasi `If-None-Match` selalu dilakukan **setelah** pemeriksaan `401`, `429`, `400`, dan `403`.
 - **Batas laju (rate limit):** `60` permintaan/menit per `user_id` (memakai pola token bucket seperti `/v1/content/*`), mengembalikan `429 Too Many Requests` + header `Retry-After: 1` jika terlampaui untuk mencegah scraping/probing.
 
 ## 3. Skema Respons (`200 OK`) & Batas Privasi (`Tanpa Email`)
@@ -146,7 +146,11 @@ LIMIT 1
   - Saat offline (`auth.isOfflineMode` atau tanpa token): tampilkan info ringkas yang sudah ada di `SocialFriend` (`username`, `displayName`, `level`, `streakDays`) beserta catatan bahwa EXP dan statistik lengkap membutuhkan koneksi online (**dilarang** mengarang angka EXP/statistik palsu).
   - Saat `403`: tampilkan pesan ramah 3 bahasa (`id`/`en`/`ko`) bahwa detail profil hanya tersedia untuk teman yang sudah diterima, lalu segarkan daftar teman.
   - Saat `429`: tampilkan pesan batas sementara ramah.
-- Seluruh string UI baru wajib tersedia dalam `id`, `en`, dan `ko` di `IeumL10n`.
+- **Optimasi data & cache ringan:**
+  - Klien mengambil detail profil teman **hanya saat dibuka (on-demand)** tanpa prefetch daftar teman.
+  - Detail profil teman **tidak pernah disimpan ke penyimpanan disk (`SharedPreferences`)**; hanya disimpan di cache memori sementara maksimal `10` entri (LRU) dengan TTL `60` detik, otomatis dibersihkan saat ganti akun, logout, atau `403`, serta memakai ulang `ETag` (`If-None-Match` → `304 Not Modified`) agar transfer data minimal.
+  - Cache daftar teman & feed pada `SharedPreferences` dibatasi maksimal `50` teman dan `30` postingan agar tidak membengkak.
+  - Gambar avatar teman didekode sesuai ukuran tampil (`cacheWidth`/`cacheHeight`) agar hemat RAM.
 
 ## 7. Rencana Berkas & Matriks Pengujian Lintas Repo (Pasca-Persetujuan)
 
@@ -170,10 +174,11 @@ LIMIT 1
 
 Menambah satu rute baru `GET /v1/social/friends/{username}` tanpa mengubah struktur atau perilaku `GET /v1/social/friends`, `POST /v1/social/friends`, `POST /v1/social/friends/respond`, maupun `GET /v1/social/feeds`.
 
-## 9. Keputusan Terbuka untuk Persetujuan Pengguna
+## 9. Keputusan Disetujui Pengguna
 
-Sebelum implementasi kode dimulai pada `ieum-backend` dan `ieum`, mohon konfirmasi tiga poin berikut:
+Keputusan berikut telah disetujui pengguna sebagai dasar implementasi di `ieum-backend` dan `ieum`:
 
-1. **Rute & payload:** setuju memakai `GET /v1/social/friends/{username}` yang mengembalikan `username`, `display_name`, `target_topik_level`, `avatar_config`, `friends_since`, dan `stats` (`level`, `exp`, `streak_days`, `longest_streak_days`, `total_cards`, `mastered_cards`, `topik_attempts`, `avg_topik_score`, `readiness_percent`) tanpa `email` dan tanpa `user_id`?
-2. **Kode status anti-enumerasi:** setuju memakai `403 Forbidden` seragam (`forbidden: accepted friendship required`) untuk semua kondisi selain teman `accepted` (termasuk `pending`, `blocked`, orang asing, maupun username tak dikenal agar tidak membocorkan keberadaan akun), atau lebih memilih membedakan `404 Not Found` untuk username tidak ada dan `403` untuk relasi non-accepted?
-3. **Mode offline & angka 0 nyata:** setuju bahwa saat offline layar detail hanya menampilkan info dasar yang sudah ada di perangkat disertai info butuh koneksi (tanpa mengarang EXP/statistik palsu), dan saat online menampilkan angka nyata `0` bila teman belum pernah sinkronisasi SRS/TOPIK ke server?
+1. **Rute & payload:** memakai `GET /v1/social/friends/{username}` yang mengembalikan `username`, `display_name`, `target_topik_level`, `avatar_config`, `friends_since`, dan `stats` (`level`, `exp`, `streak_days`, `longest_streak_days`, `total_cards`, `mastered_cards`, `topik_attempts`, `avg_topik_score`, `readiness_percent`) tanpa `email` dan tanpa `user_id`.
+2. **Kode status anti-enumerasi:** memakai `403 Forbidden` seragam (`forbidden: accepted friendship required`) untuk semua kondisi selain teman `accepted` (termasuk `pending`, `blocked`, orang asing, maupun username tak dikenal agar tidak membocorkan keberadaan akun).
+3. **Mode offline & angka 0 nyata:** saat offline layar detail hanya menampilkan info dasar yang sudah ada di perangkat disertai info butuh koneksi (tanpa mengarang EXP/statistik palsu), dan saat online menampilkan angka nyata `0` bila teman belum pernah sinkronisasi SRS/TOPIK ke server.
+4. **Optimasi data & cache ringan:** muat on-demand dengan `ETag`/`304` + `gzip`, tanpa menyimpan detail profil teman di disk, cache memori LRU maks. `10` entri / `60` detik, batas cache list sosial (`<= 50` teman, `<= 30` post), serta `cacheWidth`/`cacheHeight` pada aset avatar.
